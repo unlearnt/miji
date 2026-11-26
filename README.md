@@ -11,7 +11,7 @@ A miji is the secret martial-arts manual a fighter keeps and adds to for life. H
 | Skill | Name | What it does |
 | --- | --- | --- |
 | `miji` | 秘籍 | Checks every skill in the project, adopts new ones as `miji-<name>`, merges overlapping ones, keeps the catalog and changelog |
-| `miji-transfer` | 传授 | Copies a skill from your personal `~/.claude/skills/` into the project as `miji-<name>` |
+| `miji-transfer` | 传授 | Copies a skill into the project as `miji-<name>`, from your personal `~/.claude/skills/` or from a git repository URL |
 | `miji-forge` | 悟道 | Questions you until a new skill of your own is worked out, then drafts it (using `skill-creator` for drafting and testing when it is installed) |
 | `miji-cultivate` | 修炼 | Finds well-regarded skills online that do the same job as your most-used ones, and brings in the ones you choose |
 | `miji-cleanse` | 淬炼 | Finds skills that are not being used and archives the ones you agree to drop |
@@ -152,6 +152,7 @@ The skills call these; you rarely need to.
 | --- | --- |
 | `organizer.py scan --home H --live L [--record]` | Lists every skill with its status and flags as JSON |
 | `organizer.py review --home H --id ID --title T [--doc LABEL PATH] [--diff LABEL OLD NEW] [--wait]` | Builds a review page; with `--wait`, serves it locally and prints your feedback when you submit |
+| `organizer.py discover --root DIR` | Lists the skills found under a folder, such as a cloned repository |
 | `organizer.py transfer --home H --source NAME_OR_PATH [--as NAME]` | Copies a skill into the inbox as `miji-<name>` |
 | `organizer.py stamp --live L [--remove]` | Adds or removes the usage-logging line |
 | `organizer.py usage --home H --live L [--days N]` | Summarises the usage log per skill |

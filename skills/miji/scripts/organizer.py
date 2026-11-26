@@ -17,6 +17,7 @@ OWN_SKILLS = {"miji", "miji-transfer", "miji-cleanse", "miji-cultivate", "miji-f
 USAGE_LOG = "usage.jsonl"
 DEFAULT_USAGE_WINDOW_DAYS = 30
 SECONDS_PER_DAY = 86400
+MAX_DISCOVER_DEPTH = 5
 LOG_MARKER = "<!-- miji:log -->"
 LOGGER = Path(__file__).resolve().parent / "log_use.py"
 FRONTMATTER = re.compile(r"^---\s*\n(.*?)\n---\s*(?:\n|$)", re.S)
@@ -118,6 +119,24 @@ def with_name(text, name):
     if not found:
         block = f"name: {name}\n{block}"
     return text[:m.start(1)] + block + text[m.end(1):]
+
+def cmd_discover(a):
+    """List every skill folder under a directory (such as a cloned repository) without the agent reading each one."""
+    root = Path(a.root).expanduser().resolve()
+    if not root.is_dir():
+        sys.exit(f"Not a directory: {root}")
+    found = []
+    for md in sorted(root.rglob("SKILL.md")):
+        rel = md.parent.relative_to(root)
+        if set(rel.parts) & SKIP or len(rel.parts) > MAX_DISCOVER_DEPTH:
+            continue
+        text = md.read_text(encoding="utf-8", errors="replace")
+        meta = frontmatter(text)
+        found.append({"path": str(md.parent), "folder": md.parent.name, "name": meta.get("name", md.parent.name),
+                      "description": meta.get("description", ""), "lines": len(text.splitlines()),
+                      "files": sum(1 for _ in files_of(md.parent)), "is_root": md.parent == root})
+    json.dump({"root": str(root), "skills": found}, sys.stdout, indent=1)
+    print()
 
 def cmd_transfer(a):
     """Copy a skill from outside the project into the inbox as miji-<name>. The source is only read."""
@@ -349,6 +368,9 @@ def main():
     r.add_argument("--wait", action="store_true", help="serve the page and block until the person submits feedback")
     r.add_argument("--timeout", type=int, default=DEFAULT_WAIT_SECONDS, help="seconds to wait with --wait")
     r.set_defaults(fn=cmd_review)
+    d = sub.add_parser("discover")
+    d.add_argument("--root", required=True, help="a folder to search for skills, such as a cloned repository")
+    d.set_defaults(fn=cmd_discover)
     t = sub.add_parser("transfer")
     t.add_argument("--home", required=True)
     t.add_argument("--source", required=True, help="a skill name in ~/.claude/skills, or a path to a skill folder")

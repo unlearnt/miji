@@ -12,7 +12,7 @@ miji has one purpose, keeping this project's skills organized and understood by 
 | Skill | What it does |
 | --- | --- |
 | `miji` (this one) | Checks every skill the project has, adopts new ones, merges overlapping ones, keeps the catalog and changelog |
-| `miji-transfer` | Brings a personal skill into the project as `miji-<name>`, then hands it to this skill |
+| `miji-transfer` | Brings a personal skill, or one from a git repository URL, into the project as `miji-<name>`, then hands it to this skill |
 | `miji-cleanse` | Finds skills that are not being used and archives the ones the person agrees to drop |
 | `miji-forge` | Questions the person until a new skill of their own is worked out, drafts it, and hands the draft to this skill |
 | `miji-cultivate` | Finds well-regarded skills on the internet that do the same job as the most-used ones, and hands the chosen finds to this skill to merge in |
@@ -399,6 +399,6 @@ Tell the person, briefly: what was adopted, merged or left alone; what is still 
 | File | What it is |
 | --- | --- |
 | `SKILL.md` | These instructions |
-| `scripts/organizer.py` | TOOL: `scan` reports what changed, `review` builds a review page and collects the feedback, `transfer` copies an outside skill into the inbox (used by the `miji-transfer` skill), `stamp` adds the usage-logging line to live skills, `usage` summarises the log (used by the `miji-cleanse` and `miji-cultivate` skills) |
+| `scripts/organizer.py` | TOOL: `scan` reports what changed, `review` builds a review page and collects the feedback, `discover` lists the skills in a folder and `transfer` copies an outside skill into the inbox (both used by the `miji-transfer` skill), `stamp` adds the usage-logging line to live skills, `usage` summarises the log (used by the `miji-cleanse` and `miji-cultivate` skills) |
 | `scripts/log_use.py` | Appends one line to the usage log. Run by the agent from the logging line in each skill |
 | `assets/review.html` | Template for the review page, filled in by `review` |
