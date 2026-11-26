@@ -1,11 +1,11 @@
 ---
 name: miji-cleanse
-description: Find the skills in the current project that are not really being used, from a log of actual skill calls, and archive the ones the user agrees to drop. Also turns that usage log on or off. Use when the user wants to cleanse, detox, prune or declutter their project skills, asks which skills they actually use or never use, or wants to start or stop tracking skill usage.
+description: Find the skills in the current project that are not really being used, from a log of actual skill calls, and archive the ones the user agrees to drop. Also turns that usage log on or off. Use when the user wants to cleanse, detox, prune or declutter their project skills, asks which skills they actually use or never use, or wants to start or stop tracking skill usage (淬炼).
 ---
 
-# miji-cleanse
+# miji-cleanse (淬炼)
 
-A manual full of techniques nobody practises is harder to use. This skill finds the project skills that are not earning their place, from evidence instead of guesswork, and clears out the ones the person agrees to drop.
+淬炼 is tempering: quenching the blade to drive out its impurities, so that what remains is harder. A manual full of techniques nobody practises is harder to use. This skill finds the project skills that are not earning their place, from evidence instead of guesswork, and clears out the ones the person agrees to drop.
 
 It is a companion to the miji skill. TOOL is `../miji/scripts/organizer.py` relative to this skill's own folder; if it is missing, say miji must be installed beside this skill, and stop. PROJECT, LIVE and HOME mean what they mean in miji: PROJECT is the nearest folder at or above the working directory containing `.claude/` or `.git/`, LIVE is `PROJECT/.claude/skills/`, HOME is `PROJECT/.claude/miji/`. Never create, edit, move or delete anything under `~/.claude/`.
 

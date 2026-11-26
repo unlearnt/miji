@@ -14,7 +14,7 @@ A miji is the secret martial-arts manual a fighter keeps and adds to for life. H
 | `miji-transfer` | 传授 | Copies a skill from your personal `~/.claude/skills/` into the project as `miji-<name>` |
 | `miji-forge` | 悟道 | Questions you until a new skill of your own is worked out, then drafts it (using `skill-creator` for drafting and testing when it is installed) |
 | `miji-cultivate` | 修炼 | Finds well-regarded skills online that do the same job as your most-used ones, and brings in the ones you choose |
-| `miji-cleanse` | | Finds skills that are not being used and archives the ones you agree to drop |
+| `miji-cleanse` | 淬炼 | Finds skills that are not being used and archives the ones you agree to drop |
 
 The four companions never change a live skill themselves. They prepare something (a copy, a draft, a download, a list) and hand it to `miji`, which is the only path into the manual.
 
