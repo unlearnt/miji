@@ -1,6 +1,6 @@
 ---
 name: miji-cleanse
-description: Find the skills in the current project that are not really being used, from a log of actual skill calls, and archive the ones the user agrees to drop. Also turns that usage log on or off. Use when the user wants to cleanse, detox, prune or declutter their project skills, asks which skills they actually use or never use, or wants to start or stop tracking skill usage (淬炼).
+description: Find the skills in the current project that are not really being used, from a log of actual skill calls, and archive the ones the user agrees to drop. Also turns that usage log on or off. Use when the user wants to cleanse, detox, prune or declutter their project skills, asks which skills they actually use or never use, or wants to start or stop tracking skill usage (淬炼). Not for merging overlapping skills (miji) or for personal skills in ~/.claude, which it never touches.
 ---
 
 # miji-cleanse (淬炼)
@@ -14,14 +14,14 @@ It is a companion to the miji skill. TOOL is `../miji/scripts/organizer.py` rela
 This skill is one part of miji, which has a single purpose: keeping this project's skills organized and understood by the person who owns them. Three rules hold in every part.
 
 - **The person decides.** For every decision that is theirs to make, ask one question at a time and give your recommendation with it. Settle by reading the files whatever can be settled that way. Keep asking until no question is open and they have no doubt left; an unsure answer is another question, not a yes.
-- **Approved on the review page before anything changes.** Once the decisions are made, write them up as a spec, show it on the review page, and take comments until the person approves it there. Only then change a live skill. (Where text is rewritten, the miji skill adds a second review of the exact diff; a cleanse only moves folders, so the spec is the whole of it.)
+- **Approved on the review page before anything changes.** Once the decisions are made, write them up as a spec, show it on the review page, and take comments until the person approves it there. Only then change a live skill. Where text is rewritten, the miji skill adds a second review of the exact diff. A cleanse is what miji calls an archive unit: it only moves folders, so one approved spec review is the whole gate. (miji's other exception is a simple adoption, which needs a yes in chat; nothing here is one.)
 - **The manual stays readable.** A run is not finished until `HOME/CATALOG.md` and the changelog show what changed, in the formats the miji skill defines, and you have told the person where to read them. If the catalog does not exist yet, load the miji skill and build it first.
 
 ## The usage log
 
 Evidence comes from `HOME/usage.jsonl`: one appended line per skill use, holding the time and the skill name. Lines are only ever added.
 
-The log is written by a script, `log_use.py` in miji's `scripts/` folder. Every skill in the project is logged, whatever its name and however it got there. Each one carries one marked line just under its frontmatter telling the agent to run that script with the skill's name when the skill is used. The script prints nothing, so a use costs one short command and no output. Never write to the log by hand and never read it into context; ask TOOL for a summary.
+The log is written by a script, `log_use.py` in miji's `scripts/` folder. Every editable skill in the project is logged, whatever its name and however it got there; the exceptions are miji's own five, which are never modified and never candidates, and linked skills, which cannot be edited in place. Each logged skill carries one marked line just under its frontmatter telling the agent to run that script with the skill's name when the skill is used. The script prints nothing, so a use costs one short command and no output. Never write to the log by hand and never read it into context; ask TOOL for a summary.
 
 Logging is on for a skill when the scan shows `logs_usage: true` for it:
 
@@ -36,9 +36,9 @@ python3 TOOL stamp --live LIVE
 python3 TOOL scan --home HOME --live LIVE --record
 ```
 
-`stamp` is safe to repeat: it adds the line where it is missing, corrects it where the skill was renamed, and leaves the rest of each file alone. It skips any skill that is a symlink or its own git repository and lists it; tell the person those are not counted.
+`stamp` is safe to repeat: it adds the line where it is missing, corrects it where the skill was renamed, and leaves the rest of each file alone, keeping its line endings. It lists what it skipped and why under `skipped`: miji's own skills, linked skills, a skill with no frontmatter, and one whose name is not a valid skill name (the name goes into a shell command, so it is not trusted). Tell the person the skipped ones are not counted; `usage` reports them as `not-logged` rather than `unused`.
 
-People also drop skills straight into LIVE without going through miji. Those have no logging line until `stamp` runs again, so when the scan shows a live skill with `logs_usage: false` while others have it, run `stamp` before judging anything, and expect that skill to come back `too-new`. `stamp --remove` takes the line out of every skill and leaves the log in place.
+People also drop skills straight into LIVE without going through miji. Those have no logging line until `stamp` runs again, so when the scan shows an editable live skill (not one of miji's own) with `logs_usage: false` while others have it, run `stamp` before judging anything, and expect that skill to come back `too-new`. `stamp --remove` takes the line out of every skill and leaves the log in place.
 
 Tell the person that the log is one person's usage on one machine, so they may prefer to add `HOME/usage.jsonl` to `.gitignore`. Do not edit `.gitignore` unasked.
 
@@ -61,6 +61,7 @@ Logging starts from the moment it is turned on. With no history there is nothing
    | `too-new` | Added or edited within the window | Too early to judge; leave |
    | `log-too-short` | The log covers less than the window | Report counts so far, propose nothing |
    | `no-log` | No usage recorded at all | Logging is off or just started |
+   | `not-logged` | The skill has no logging line (linked, skipped by `stamp`, or not stamped yet) | Its count means nothing; never a candidate on usage alone |
    | `protected` | The miji skills themselves (miji, miji-transfer, miji-cleanse, miji-cultivate, miji-forge) | Never a candidate; their counts are for information |
 
    `not_in_project` lists logged names that match no live skill, usually ones since renamed or archived.
@@ -75,21 +76,26 @@ Logging starts from the moment it is turned on. With no history there is nothing
 
 3. **Ask.** Take the candidates one at a time: give the evidence, your recommendation, and what they would lose (the requests that skill answers, and whether another skill covers them). The decisions are theirs: archive or keep, and for a keep, whether anything should change so it gets used (a sharper description, a merge through miji). Nothing is archived without a clear yes for that skill; if they hesitate, keep it and say it can be looked at again next time.
 
-4. **Spec and review.** Write `HOME/staging/cleanse-<date>/SPEC.md`: for each skill decided on, its name, the usage numbers, what it was for, the decision (archive or keep) and the person's reason, and for each archive the folder it will move to and how to restore it. Show it on the review page and handle the feedback as the miji skill describes under Review and Handling feedback:
+4. **Spec and review.** Write `HOME/staging/cleanse-<date>/SPEC.md`: for each skill decided on, its name, the usage numbers, what it was for, the decision (archive or keep) and the person's reason, and for each archive how to restore it. Beside it write `HOME/staging/cleanse-<date>/UNIT.json` listing the skills to archive, `{"remove": ["<skill>", "<other skill>"]}`; `apply` takes the list from this file, so it has to be on the page the person approves. Show both on the review page and handle the feedback as the miji skill describes under "3. Review gate one: the spec" and "4. Handling feedback":
 
    ```bash
    python3 TOOL review --home HOME --id cleanse-<date> --round 1 --wait \
      --title "Spec: cleanse unused skills" \
-     --doc "Spec" HOME/staging/cleanse-<date>/SPEC.md
+     --doc "Spec" HOME/staging/cleanse-<date>/SPEC.md \
+     --doc "Unit" HOME/staging/cleanse-<date>/UNIT.json
    ```
 
-   Archive nothing until the page comes back `DECISION: approved`. Remove the staging folder afterwards.
+   Archive nothing until the page comes back `DECISION: approved` with no general note left open. If a second cleanse is needed on the same day, give it a new id (`cleanse-<date>-2`); an applied review cannot be used again.
 
-5. **Archive.** For each skill the approved spec archives:
+5. **Archive.** Archive every skill the approved spec archives in one `apply`:
 
-   - If it is a symlink or resolves outside PROJECT, do not move it; tell the person where it really lives.
-   - Move `LIVE/<skill>/` to `HOME/archive/<date>-<skill>-cleanse/`. Move, never delete.
-   - Write a changelog entry of type `archived` in the format the miji skill defines under Changelog, with the usage numbers as the reason, the round the spec was approved in, and the restore step (move the folder back into LIVE).
+   ```bash
+   python3 TOOL apply --home HOME --live LIVE --id cleanse-<date> --review cleanse-<date>
+   ```
+
+   It checks the approval and that the spec and `UNIT.json` are unchanged since the page was built, copies each skill to `HOME/archive/<date>-cleanse-<date>/live/` and checks the copy before taking it out of LIVE, and moves the spec, `UNIT.json` and the review into that archive folder too. It refuses miji's own skills and git submodules. A symlinked skill is only unlinked, its target left where it is and recorded in `APPLIED.json`; tell the person where it really lives. Then:
+
+   - Write a changelog entry of type `archived` in the format the miji skill defines under Changelog, with the usage numbers as the reason, the round the spec was approved in, and the restore step (copy the folder from the archive back into LIVE).
    - Update `HOME/CATALOG.md`: move the entry to the "Archived" section with the date, the reason and the archive folder, and adjust the counts.
 
    Then record the new state:

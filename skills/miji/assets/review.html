@@ -61,7 +61,7 @@ function draw(){const L=$('#list');L.textContent='';$('#count').textContent=note
  notes.forEach((n,i)=>{n.row.classList.add('noted');const c=el('div','card');
   c.append(el('div','sub',`${i+1}. [${n.intent}] ${n.doc} · line ${n.line}`),el('q','',n.quote),el('div','',n.note));
   const x=el('button','x','Remove');x.onclick=()=>{notes.splice(i,1);draw()};c.append(x);L.append(c)})}
-function send(decision){let t=`MIJI REVIEW ${D.id} round ${D.round}\nDECISION: ${decision}\n`;
+function send(decision){let t=`MIJI REVIEW ${D.id} round ${D.round} nonce ${D.nonce}\nDECISION: ${decision}\n`;
  const g=$('#general').value.trim();if(g)t+=`GENERAL: ${g}\n`;
  notes.forEach((n,i)=>{t+=`\n${i+1}. [${n.intent}] file: ${n.doc} | section: ${n.section||'(top)'} | line: ${n.line}${n.removed?' (removed text)':''}\n   quote: "${n.quote}"\n   note: ${n.note||'(none)'}\n`});
  const o=$('#out');o.style.display='block';$('#general').style.display='none';o.value=t;o.select();

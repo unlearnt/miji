@@ -1,6 +1,6 @@
 ---
 name: miji
-description: Organize the agent skills of the current project (its .claude/skills folder, never the personal ~/.claude one). Checks every skill the project has, adopts new ones into the manual as miji-<name>, merges overlapping ones, and keeps a catalog and changelog. Use after installing or copying a skill into the project, and whenever the user wants to see what skills they have, add or import a skill, find duplicate or overlapping skills, merge or tidy skills, or review how their skills have changed, even if they don't say "organize".
+description: Organize the agent skills of the current project (its .claude/skills, never the personal ~/.claude). Checks skills against each other, adopts new ones into the manual as miji-<name>, merges overlapping ones, and keeps a catalog and changelog. Use after installing or copying a skill into the project, or when the user wants to organize or tidy their project skills, find duplicate or overlapping skills, merge skills, or review how their skills have changed, even if they don't say "organize". Not for bringing a skill in from ~/.claude or a URL (miji-transfer), writing a new one (miji-forge), or a quick question about one skill.
 ---
 
 # miji
@@ -23,20 +23,21 @@ These hold in this skill and in every companion, for every change to a skill.
 
 **1. The person decides.** Skills shape how their agent behaves, so a silent or half-understood change is worse than a duplicate. For every decision that is theirs to make, ask one question at a time and give your recommendation with it. Settle by reading the files whatever can be settled that way. Keep asking until no question is open and they have no doubt left; an unsure answer ("I guess", "whatever you think") is another question, not a yes.
 
-**2. Two approvals before anything changes.** Once the decisions are made, write them up as a spec and show it on the review page until the person approves it. Then show the exact text changes on a second review page until the person approves those too. The spec says what is intended; the diff shows what will really be written, and the second check is what catches a result that drifted from the intent. Only then touch LIVE. The one exception is a simple adoption (see below), which needs only a yes.
+**2. Two approvals before anything changes.** Once the decisions are made, write them up as a spec and show it on the review page until the person approves it. Then show the exact text changes on a second review page until the person approves those too. The spec says what is intended; the diff shows what will really be written, and the second check is what catches a result that drifted from the intent. Only then touch LIVE. Exactly two kinds of unit need less: a simple adoption (see Simple adoption) needs a yes in chat, because nothing about what the skill does changes; an archive unit (see Archive units), which is also what `miji-cleanse` runs, needs one approved review of its spec, because it rewrites no text and so has no diff to show.
 
 **3. The manual stays readable.** The catalog is how the person knows what their manual contains. A run is not finished until `HOME/CATALOG.md` and the changelog show what changed and you have told the person where to read them.
 
 ## In the manual or not yet
 
-A skill named `miji-<name>` is in the manual: it has been checked against the others, brought up to the manual's standard, and approved by the person. Any other skill in the project is **pending**: the person installed or copied it in, and it has not been through this skill yet.
+A skill is in the manual when `apply` put it live, which the manifest records, or when it is one of miji's own five skills. Such a skill is named `miji-<name>`: it has been checked against the others, brought up to the manual's standard, and approved by the person. Any other skill in the project is **pending**: the person installed or copied it in, and it has not been through this skill yet. That includes a `miji-<name>` folder someone dropped into LIVE or renamed by hand, because the name alone says nothing about whether it was reviewed. (A manifest written by an older miji records no adoptions, so its `miji-*` skills show as pending once; confirm with the person that they were adopted before, and take each through Simple adoption with no rename.)
 
-Each run of this skill takes every pending skill through the same path, **grill → spec → spec review → test → diff review → apply**, and each ends one of two ways:
+Each run of this skill takes every pending skill through the same path, **grill → spec → spec review → test → diff review → apply**, and each ends one of three ways:
 
 - **Merged** into a skill the manual already has, when the two do the same job.
 - **Adopted** as `miji-<name>`: renamed, and improved where needed so it fits the rest of the manual.
+- **Archived**, when the manual already covers it or the person does not want it (see Archive units).
 
-Either way, what goes live carries the `miji-` prefix. The prefix also keeps a personal skill of the same name from overriding it (see Same name in two places).
+What goes live carries the `miji-` prefix. The prefix also keeps a personal skill of the same name from overriding it (see Same name in two places).
 
 ## Folders
 
@@ -48,13 +49,13 @@ Personal skills in `~/.claude/skills/` are shared by every project on the machin
 | --- | --- |
 | `PROJECT/.claude/skills/` | LIVE: this project's skills, pending ones included |
 | `PROJECT/.claude/miji/` | HOME: everything this skill owns |
-| `HOME/inbox/` | Skills that are waiting but not active: where the companion skills put transferred, fetched and drafted skills, and where the person can drop a skill they do not want live until it is reviewed |
+| `HOME/inbox/` | Skills that are waiting but not active: where the companion skills put transferred, fetched and drafted skills, and where the person can drop a skill they do not want live until it is reviewed. A transferred skill has an origin record beside its folder, `<name>.origin.json`, saying where it came from; it is not part of the skill and never goes live |
 | `HOME/CATALOG.md` | The catalog for humans |
 | `HOME/changelog/` | One entry per change, plus its diff |
-| `HOME/archive/` | Snapshots of skills as they were before each change, and processed inbox items |
-| `HOME/staging/` | Specs and the skills built from them; nothing here is live |
-| `HOME/reviews/` | Generated review pages and the feedback received for each |
-| `HOME/manifest.json` | Last recorded state of LIVE, written by the tool |
+| `HOME/archive/` | One folder per applied unit, `<date>-<id>/`, written by `apply`: the old live versions (`live/`), the inbox item it used up and its origin record (`inbox/`), the unit's spec, `UNIT.json`, test notes and other staging files (`staging/`), the review pages and feedback it was approved on (`reviews/`), and `APPLIED.json`, the record of what was done and on what approval |
+| `HOME/staging/` | One folder per unit: its `UNIT.json`, spec, and the skill built from it; nothing here is live |
+| `HOME/reviews/` | Generated review pages, the nonce and the hashes of the files each one showed (`<id>-r<N>.json`), and the feedback received for each |
+| `HOME/manifest.json` | Last recorded state of LIVE and which skills were adopted, written by the tool |
 | `HOME/usage.jsonl` | Append-only log of skill uses, written by `scripts/log_use.py`. Do not read it into context; the `miji-cleanse` skill summarises it |
 
 If PROJECT is a git repository, the catalog, changelog and archive are worth committing so teammates see the same history; suggest adding `HOME/reviews/` and `HOME/staging/` to `.gitignore`, but do not edit `.gitignore` unasked.
@@ -80,12 +81,14 @@ It prints JSON: every live skill with `status` (`new`, `changed`, `unchanged`, `
 
 | Flag | Meaning |
 | --- | --- |
-| `in_manual` | Named `miji` or `miji-<name>`. A live skill without it is pending. Every inbox skill is pending whatever its name, since it has not been approved yet |
-| `editable` | False for a symlink or a folder that is its own git repository |
+| `in_manual` | Put live by `apply` (recorded in the manifest), or one of miji's own five. A live skill without it is pending, whatever its name. Always false in the inbox |
+| `link_kind` | `symlink`, `git-repo` (the folder is its own repository), `submodule`, or null for a plain folder |
+| `editable` | True only for a plain folder (`link_kind` null) |
+| `origin` | Inbox only: the origin record beside the item, with `origin` (where it came from) and `is_local`. `transfer` writes it, with `source`; `miji-forge` writes `origin: forged`. Null for something dropped in by hand, which counts as not local |
 | `shadowed_by_personal` | A personal skill has the same name and overrides it |
 | `logs_usage` | Carries the usage-logging line |
 
-A separate `personal` list gives the name and description of each personal skill, for the overlap check and the catalog's last section. Use the scan instead of reading every skill, and read a full `SKILL.md` only when you need its body.
+A separate `personal` list gives the name and description of each personal skill, for the overlap check and the catalog's last section. The scan is the overview: it saves reading every skill to see what is there. Bodies are read only where a step below says so, in the overlap check and the risk screen.
 
 The tool refuses to run when LIVE or HOME is under `~/.claude`. That is deliberate; do not work around it.
 
@@ -95,15 +98,16 @@ If Python is unavailable, do the same by hand: list the folders, read each front
 
 Every run checks the whole collection, not only what is new.
 
-1. **Report.** Say what the scan found: how many skills are in the manual, which are pending (live without the prefix, or in the inbox), which changed or disappeared since last time.
+1. **Report.** Say what the scan found: how many skills are in the manual, which are pending (live with `in_manual: false`, or in the inbox), which changed or disappeared since last time.
 2. **Check for overlap** across all of it (see Overlap check): each pending skill against the manual, and the manual's own skills against each other, since two skills can drift into the same job over time.
-3. **Propose the work as units**, in an order, and get the person's agreement to the list before starting. A unit is one outcome: a merge of two or more skills, or an adoption. Say for each adoption whether it is simple or needs the full review, and why.
-4. **Take each unit through its path**: a simple adoption through Simple adoption, everything else through the full path below. Finish one before starting the next.
+3. **Propose the work as units**, in an order, and get the person's agreement to the list before starting. A unit is one outcome: a merge of two or more skills, an adoption, or an archive (skills taken out of LIVE or the inbox with no text rewritten). Say for each adoption whether it is simple or needs the full review, and why.
+4. **Take each unit through its path**: a simple adoption through Simple adoption, an archive through Archive units, everything else through the full path below. Finish one before starting the next.
 5. **Update the catalog and changelog, and record** (rule 3).
 
 Special cases:
 
-- **A pending skill that is not `editable`** (a symlink, or a folder that is its own git repository): see Linked skills.
+- **A pending skill that is not `editable`** (any `link_kind`): see Linked skills.
+- **A live `miji-<name>` skill with `in_manual: false`**: someone put it there or renamed it by hand. It is pending like any other, and can be a simple adoption with no rename when it qualifies.
 - **A skill in the manual that the person edited by hand** (`changed`): read the change, check it still meets the manual's standard, update its catalog entry, and write a changelog entry of type `observed`. If the edit created an overlap or broke the standard, propose a unit for it.
 - **A skill that disappeared** (`removed`): update the catalog and write an `observed` entry.
 - **Nothing pending and no overlap**: say so, and point to the catalog.
@@ -112,11 +116,17 @@ Special cases:
 
 ### The usage-logging line
 
-When usage logging is on, every live skill, whatever its name, has one line marked `<!-- miji:log -->` under its frontmatter (the scan shows `logs_usage: true`). It is how `miji-cleanse` learns what gets used. Keep that line when merging or rewriting a skill, and if any live skill has it, run this whenever the scan shows a live skill with `logs_usage: false` (one just added, renamed, or dropped into LIVE by hand) so that it is counted too:
+When usage logging is on, every editable live skill other than miji's own has one line marked `<!-- miji:log -->` under its frontmatter (the scan shows `logs_usage: true`). It is how `miji-cleanse` learns what gets used. Two kinds are never stamped: miji's own five, which are not modified and which `usage` reports as `protected`, and linked skills (`editable: false`), which cannot be edited in place and which `usage` reports as `not-logged`. `stamp` also skips a skill with no frontmatter, or with neither a name nor a folder name that is a valid skill name, and says why.
+
+The line finds `.claude/skills/miji/scripts/log_use.py` by walking up from wherever the session is, so it works from a subfolder and stays silent outside a project. `stamp` therefore needs miji installed in `LIVE/miji` (a copy or a link), and refuses otherwise.
+
+Keep that line when merging or rewriting a skill. If any live skill has it, run this whenever the scan shows an editable live skill, other than miji's own, with `logs_usage: false` (one just added, renamed, or dropped into LIVE by hand) so that it is counted too:
 
 ```bash
 python3 TOOL stamp --live LIVE
 ```
+
+If `stamp` lists the skill under `skipped`, tell the person why once. Running it again will not change that, so do not run it again for that skill until the skill itself changes.
 
 ## The manual's standard for a skill
 
@@ -162,13 +172,17 @@ An adoption is simple when all of these are true:
 - The overlap verdict is `distinct`.
 - The only changes are the rename to `miji-<name>` and fixing the places where the skill refers to itself by its old name. Nothing about what it tells the agent to do changes.
 - The risk screen below finds nothing.
-- It did not come from the internet through `miji-cultivate`, and was not newly written through `miji-forge`; those always take the full path.
+- It comes from exactly one place: one live skill, or one inbox item whose origin record says `is_local: true`. A fetched skill (`miji-transfer`'s git-URL route or `miji-cultivate`) is recorded as not local, a `miji-forge` draft is recorded as `forged`, and an inbox item with no origin record counts as not local; all of these take the full path.
 
-For a simple adoption, say what the skill does and what it will be called, get a yes, then go straight to Apply: build the renamed copy in staging, archive the original, swap it in, update the references, catalog and changelog. No spec and no review pages; putting every plain addition through two reviews turns the process into a chore people skip.
+`apply` enforces the mechanical half of this when it is given a yes in chat instead of a review: exactly one source listed in `UNIT.json`, an inbox source with a local origin record, and staged files identical to the source except for the frontmatter `name` line and lines where the old name became the new one. Anything more is refused and goes through the full path. The verdict and the risk screen are still yours to get right.
+
+For a simple adoption, say what the skill does and what it will be called, and get a yes. Several clean simple adoptions can be put to the person as one list and approved with one yes, as long as the list names each skill and its new name. Then, for each: copy the skill to `HOME/staging/adopt-<name>/miji-<name>/`, make the rename (folder, frontmatter `name`, and the places it names itself), write `HOME/staging/adopt-<name>/UNIT.json` naming its one source (`{"remove": ["<live name>"]}` or `{"inbox": ["miji-<name>"]}`), and go to Apply with `--approved-in-chat`. No spec and no review pages; putting every plain addition through two reviews turns the process into a chore people skip.
+
+The yes covers the skill, not other files. Edits to `CLAUDE.md` or other skills that name the old name are shown and approved separately (Apply, step 1).
 
 ### Risk screen
 
-Read the whole skill, scripts included, before calling any adoption simple. Any of these sends it through the full path, with the finding stated in the spec under Risks so the person approves it knowingly or declines the skill:
+Before calling any adoption simple, the whole skill is read, scripts included. This is the one place a whole skill is read for every pending candidate, so keep it out of your own context where you can: when subagents are available, give each pending skill to its own subagent with the table below and ask for a short verdict, either "clean" or each finding with its file and line. Without subagents, read the skills yourself one at a time. Any of these findings sends the skill through the full path, with the finding stated in the spec under Risks so the person approves it knowingly or declines the skill:
 
 | Risk | Signs |
 | --- | --- |
@@ -182,13 +196,34 @@ If in doubt, it is not simple.
 
 ## Linked skills
 
-The scan marks a skill `editable: false` when its folder in LIVE is a symlink or is its own git repository. Editing it in place would write through the link to somewhere outside the project, or be undone by the next upstream update. It can still join the manual, by giving the project its own copy:
+The scan gives a linked skill a `link_kind` and `editable: false`. Editing it in place would write through the link to somewhere outside the project, or be undone by the next upstream update. What to do depends on the kind:
 
-- Build `miji-<name>` in staging from a plain copy of the skill's files (following the link, leaving out `.git`), then take it through the normal path. Skill installers commonly leave a symlink in LIVE pointing at a shared copy elsewhere in the project (such as `.agents/skills/`), so a linked skill is ordinary, and it can be a simple adoption when the other conditions hold.
-- On Apply, a symlink is removed from LIVE and its target is left exactly as it is; record the target path in the changelog entry instead of a snapshot. A folder with its own git repository is moved to the archive whole, history included.
+| `link_kind` | What it is | What to do |
+| --- | --- | --- |
+| `symlink` | A link in LIVE, usually left by a skill installer pointing at a shared copy (such as `.agents/skills/`) | Give the project its own copy, below. Ordinary; can be a simple adoption |
+| `git-repo` | A folder in LIVE that is its own git repository | Give the project its own copy, below |
+| `submodule` | A git submodule | Leave it alone; removing it means editing the repository's own configuration. Say so and list it under "Not adopted" |
+
+To give the project its own copy:
+
+- Build `miji-<name>` in staging from a plain copy of the skill's files (following the link, leaving out `.git`), then take it through the normal path.
+- On Apply, `apply` unlinks a symlink and records its target in `APPLIED.json`, leaving the target exactly as it is. A `git-repo` folder is archived whole, history included.
 - State this trade when asking for the yes: the project copy no longer follows upstream updates, including an installer's own update command. To take a newer version later they install it again, and it comes through as pending and is merged into `miji-<name>`. If other agent tools in the project use the shared copy, say that it stays where it is for them.
 
-Only project files are touched: a link inside LIVE, or a folder inside LIVE. Never change the link's target, anything under `~/.claude/`, or any settings file. If the person would rather keep following the upstream, leave the skill as it is and list it in the catalog under "Not adopted" with that reason. Leave a git submodule alone too, since removing it means editing the repository's own configuration; say so and list it the same way.
+Only project files are touched: a link inside LIVE, or a folder inside LIVE. Never change the link's target, anything under `~/.claude/`, or any settings file. If the person would rather keep following the upstream, leave the skill as it is and list it in the catalog under "Not adopted" with that reason.
+
+## Archive units
+
+An archive unit takes skills out of use without writing any text: a `duplicate` pending copy, a pending skill the person does not want, or skills `miji-cleanse` found unused. Its gate is a spec and one review page; there is no second review because there is no new text to diff.
+
+Write `HOME/staging/<id>/SPEC.md` (`<id>` like `archive-<name>`): for each skill, where it is (LIVE or inbox), why it goes, what the person loses (the requests it answers, and whether another skill covers them), and how to restore it. Write `HOME/staging/<id>/UNIT.json` listing them: `{"remove": [live skill names], "inbox": [inbox item names]}`. Review both together, as in step 3 of the full path:
+
+```bash
+python3 TOOL review --home HOME --id <id> --round 1 --wait --title "Spec: archive <names>" \
+  --doc "Spec" HOME/staging/<id>/SPEC.md --doc "Unit" HOME/staging/<id>/UNIT.json
+```
+
+Handle feedback as in step 4, and once approved run Apply with `--review <id>`. `apply` takes what to archive from `UNIT.json` and refuses unless that file was on the approved page unchanged, so the approval covers exactly the skills that move.
 
 ## The full path: grill → spec → spec review → test → diff review → apply
 
@@ -214,7 +249,7 @@ Stop only when no decision is open and the person has no doubt left. If a merge 
 
 ### 2. Write the spec and stage the result
 
-Create `HOME/staging/<id>/`, where `<id>` is like `merge-<a>-into-<b>` or `adopt-<name>`. Write `SPEC.md` there:
+Create `HOME/staging/<id>/`, where `<id>` is like `merge-<a>-into-<b>` or `adopt-<name>`. Write `UNIT.json` there, listing the live skills the unit replaces or merges away and the inbox item it uses up: `{"remove": ["<surviving skill>", "<merged-away skill>"], "inbox": ["<item>"]}`. `apply` reads this list rather than taking it on the command line, so what is removed is exactly what the person saw on gate two. Then write `SPEC.md`:
 
 ```markdown
 # Spec: <one-line summary>
@@ -229,7 +264,7 @@ With the reason for each drop. For an adoption: what was changed to meet the sta
 ## New description
 The old one(s) shown for comparison.
 ## References to update
-Every place in the project that names a renamed skill (`CLAUDE.md`, other skills, commands, docs), found by searching, and the change to each.
+Every place in the project that names a renamed or merged-away skill (`CLAUDE.md`, other skills, commands, docs), found by searching the project but not `.claude/miji/` (its archive, changelog and reviews name old skills on purpose), and the change to each. For an `adjacent` verdict, the neighbour's sharpened description goes here too.
 ## Files added, renamed or removed
 ## How it will be tested
 The test requests agreed with the person and what each is compared against, and the trigger requests for tuning the description. For a merge both are required, with at least one request from each skill being merged in each set. For other units, the requests, or that the person chose not to test or tune and why.
@@ -252,11 +287,14 @@ python3 TOOL review --home HOME --id <id>-spec --round 1 --wait \
   --doc "Spec" HOME/staging/<id>/SPEC.md
 ```
 
-This opens the spec as a page in the browser. The person selects any text, attaches a comment, a replacement or a deletion, and presses Approve or Request changes. With `--wait` the command stays running until they press a button, then prints their feedback block and exits, so the feedback reaches you without any copying. Run it as a background command if your harness has them, so the chat stays usable while they read; otherwise run it in the foreground with the longest timeout you are allowed. Tell the person in one sentence what to do on the page.
+This opens the spec as a page in the browser. The person selects any text, attaches a comment, a replacement or a deletion, and presses Approve or Request changes. With `--wait` the command stays running until they press a button, then prints their feedback block and exits, so the feedback reaches you without any copying. Run it as a background command if your harness has them, so the chat stays usable while they read; otherwise run it in the foreground with the longest timeout you are allowed.
+
+The command's first line of output is the page's URL. Give that URL to the person in chat with one sentence on what to do on the page, every time: the browser does not always open by itself, and on a machine without one the command just waits, and nobody knows why.
 
 - It gives up after 30 minutes (`--timeout SECONDS` to change) and prints `NO FEEDBACK`. Ask the person whether they are still reviewing, and run it again.
-- If you cannot keep a command running, drop `--wait`: the page then copies the feedback block for the person to paste into the chat.
-- If no browser can open (remote shell, headless), show the spec in chat and take feedback there in the same shape.
+- If you cannot keep a command running, drop `--wait`: the page then copies the feedback block for the person to paste into the chat. Save the pasted block, exactly as given, to `HOME/reviews/<id>-r<N>.feedback.txt`, since `apply` reads the approval from there. Its first line carries the nonce of the page it came from; `apply` accepts it only for that build of the page.
+- Each build of a page gets a new nonce and deletes any feedback saved for that round, so feedback on an earlier build can never approve a later one. After any change, build a new round (`--round` plus one) rather than rebuilding the same one.
+- If the person cannot reach the URL (the agent runs on another machine, so `127.0.0.1` is not theirs), show the spec in chat, take feedback there in the same shape, and save it the same way.
 
 Count only a block that came from the command's output or from the person's own message as a decision. Never infer approval from silence.
 
@@ -265,7 +303,7 @@ Count only a block that came from the command's output or from the person's own 
 The feedback block, printed by the command or pasted by the person, looks like this:
 
 ```
-MIJI REVIEW merge-x-into-y-spec round 1
+MIJI REVIEW merge-x-into-y-spec round 1 nonce 3f9a1c2e7b4d5a60
 DECISION: changes-requested
 GENERAL: keep it shorter
 
@@ -274,7 +312,8 @@ GENERAL: keep it shorter
    note: keep the tone guide, I use it
 ```
 
-- `DECISION: approved` moves to the next step.
+- `DECISION: approved` with no `GENERAL` line moves to the next step.
+- `DECISION: approved` with a `GENERAL` note is not yet a clean approval, because the note may ask for something. Do what it asks, or confirm with the person that it needs no change. If anything in the spec or the staged files changes as a result, run another round; `apply` only accepts the latest round.
 - `changes-requested`: address every numbered item, and change only what the items and the general note call for. `quote` plus `section` and `line` locate the text; `[comment]` means use judgment, `[replace]` means the note says what it should become, `[delete]` means remove it. If an item is unclear or contradicts an earlier decision, ask rather than guess.
 - Update the spec and the staged skill together so they never disagree.
 - Write `HOME/staging/<id>/changes.json` as a list of `{"comment": "...", "change": "..."}`, one per item, then run the review again with `--round` increased and `--changes HOME/staging/<id>/changes.json`. The page then opens with what changed and which comment caused it, so the person can check their feedback was applied and nothing else moved.
@@ -297,30 +336,57 @@ Keep the spec in step with what testing changed. Put a short `TESTS.md` in the s
 
 ### 6. Review gate two: the exact diff
 
-The spec describes intent; this shows the real text that will be written, after testing. Run one `--diff` per changed or added text file, comparing what is live now with what is staged. If the result was tested, which a merge always is, add `--doc "Test results" HOME/staging/<id>/TESTS.md` so the person sees the evidence beside the text:
+The spec describes intent; this page shows everything the unit will write or remove, after testing, so the person approves the real result and nothing lands that they did not see. Put on it:
+
+- `--diff LABEL OLD NEW` for each file of the result that exists on both sides, live now against staged. For a merge, diff against the surviving skill; for an adoption from the inbox, against the inbox copy.
+- `--added LABEL NEW` for each file that is new.
+- `--removed LABEL OLD` for each file going away: every file of a skill that is merged away or replaced under another name, and each file the result drops. These show as all deleted.
+- The edits listed under "References to update", including a neighbour's description for an `adjacent` verdict. Write each as a full edited copy under `HOME/staging/<id>/edits/`, at the same path it has in the project (`edits/CLAUDE.md`, `edits/.claude/skills/miji-b/SKILL.md`), and show it with `--diff` against the live file.
+- If the result was tested, which a merge always is, `--doc "Test results" HOME/staging/<id>/TESTS.md`, so the person sees the evidence beside the text.
+- `--doc "Unit" HOME/staging/<id>/UNIT.json`, the list of what the unit removes.
 
 ```bash
 python3 TOOL review --home HOME --id <id>-diff --round 1 --wait \
   --title "Exact changes: <miji-name>" \
   --diff "<miji-name>/SKILL.md" LIVE/<current-name>/SKILL.md HOME/staging/<id>/<miji-name>/SKILL.md \
-  --diff "<miji-name>/references/x.md" LIVE/<current-name>/references/x.md HOME/staging/<id>/<miji-name>/references/x.md
+  --added "<miji-name>/references/x.md" HOME/staging/<id>/<miji-name>/references/x.md \
+  --removed "<merged-away>/SKILL.md" LIVE/<merged-away>/SKILL.md \
+  --diff "CLAUDE.md" PROJECT/CLAUDE.md HOME/staging/<id>/edits/CLAUDE.md \
+  --doc "Unit" HOME/staging/<id>/UNIT.json
 ```
 
-A file that does not exist yet on the live side shows as all added. For a merge, diff against the surviving skill. Mention removed or binary files in chat, since the page only shows text. Handle feedback exactly as in step 4. If a comment here changes what was decided, update the spec to match and say so; a change of intent goes back through gate one.
+A path that does not exist is an error, so a typo cannot pass as an empty or all-added file. A binary file shows as one line with its size and hash. The command records the hash of every file it showed; `apply` later refuses if any of them changed, or if `UNIT.json`, a file of the staged skill, or a file of a skill it removes was left off the page. A staged skill may not contain symbolic links or entries named `.git`, `node_modules`, `__pycache__` or `.DS_Store`, since a page never shows those. Handle feedback exactly as in step 4. If a comment here changes what was decided, update the spec to match and say so; a change of intent goes back through gate one.
 
 ### 7. Apply
 
-Only after gate two is approved (or, for a simple adoption, after the person's yes):
+Only after gate two is approved (an archive unit: its one review; a simple adoption: the person's yes), run:
 
-1. Copy every live skill folder this unit changes or removes to `HOME/archive/<date>-<skill>-before-<NNNN>/`. For a linked skill, follow Linked skills instead: note a symlink's target, move a git-repository folder whole.
-2. Remove those folders from LIVE and put the staged `miji-<name>` folder in. A renamed skill must not be left behind under its old name.
-3. If the unit came from the inbox, move the inbox copy to `HOME/archive/<date>-inbox-<name>/`. Move, never delete; the person can clear the archive themselves.
-4. Make the changes listed under "References to update". A simple adoption has no spec, so search the project for the old name now (`CLAUDE.md`, other skills, commands, docs), tell the person what you found, and update those places.
-5. Remove `HOME/staging/<id>/`.
-6. If usage logging is on, run `stamp`.
-7. Write the changelog entry, update the catalog, record state.
+```bash
+python3 TOOL apply --home HOME --live LIVE --id <id> --review <id>-diff
+```
 
-If the person abandons a unit, leave LIVE untouched, ask what should happen to the pending skill (stay pending, or be archived), and log the outcome.
+For a simple adoption pass `--approved-in-chat "<the person's words>"` instead of `--review`. What the unit removes and uses up comes from `HOME/staging/<id>/UNIT.json`.
+
+Before changing anything, `apply` checks:
+
+- the review id is the unit's own (`<id>` or `<id>-...`), and the latest round has approved feedback carrying that build's nonce;
+- every file shown on that page is still exactly as shown, and `UNIT.json`, every file of the staged skill and every file of each skill it removes were on it;
+- the staged folder is a real folder named `miji-<name>` matching its frontmatter, holds no links or hidden entries, and does not overwrite a live skill `UNIT.json` does not list;
+- each listed skill exists, is not one of miji's own, is not a submodule, and has no link pointing outside itself; no name is listed twice;
+- the manifest is readable;
+- for a yes in chat, the limits under Simple adoption.
+
+Then it copies each removed skill to `HOME/archive/<date>-<id>/live/` and checks the copy before removing anything from LIVE (a symlink is only unlinked, its target recorded), and writes `APPLIED.json` with state `started`. It moves the staged skill into LIVE, the inbox item and its origin record into the archive, the rest of the staging folder (`SPEC.md`, `TESTS.md`, `UNIT.json`, `changes.json`, `edits/`) into the archive as `staging/`, and the approved review's pages and feedback into the archive as `reviews/`, so the same approval cannot be used twice. It records the new skill as adopted in the manifest (with no manifest yet, it records all of LIVE, as `scan --record` would) and marks `APPLIED.json` `complete`. Nothing is deleted except what the archive holds a checked copy of. If it refuses, fix what it names and run it again; doing its steps by hand would skip the checks. If it stops part way, its message names the archive folder; `APPLIED.json` there still says `started` and lists what it meant to do, so compare LIVE with it and finish or restore with the person.
+
+What the check is, and is not: it stops a careful agent from applying a stale or different version from the one the person approved. It does not stop an agent that sets out to get around it. The feedback record is a plain file, and the review server accepts a post from anything on this machine that has the URL, which the command prints to the agent. The person's assurance is that the pages they approved, the feedback, and `APPLIED.json` all stay in HOME to be checked.
+
+Then:
+
+1. Make the changes listed under "References to update" by copying each file from the archive's `staging/edits/` over its live counterpart; they were approved exactly as shown. A simple adoption has no spec, so search the project now for the old name (`CLAUDE.md`, other skills, commands, docs; not `.claude/miji/`). If anything names it, show the person each exact edit and get a separate yes before making them: the yes to adopt did not cover changes to other files.
+2. If usage logging is on, run `stamp`.
+3. Write the changelog entry, update the catalog, record state.
+
+If the person abandons a unit, leave LIVE untouched, ask what should happen to the pending skill (stay pending, or be archived as an archive unit), and log the outcome.
 
 ## The catalog
 
@@ -360,7 +426,7 @@ Choose groups from what the skills actually do, and keep them stable between run
 
 ## Changelog
 
-One file per change: `HOME/changelog/NNNN-YYYY-MM-DD-<slug>.md`, numbered in order, with the diff saved beside it as `NNNN-<slug>.diff` (use `diff -ru` or `git diff --no-index` between the archive snapshot and the new live folder).
+One file per change: `HOME/changelog/NNNN-YYYY-MM-DD-<slug>.md`, numbered in order, with the diff saved beside it as `NNNN-<slug>.diff` (use `diff -ru` or `git diff --no-index` between the archive snapshot, `archive/<date>-<id>/live/<old name>`, and the new live folder). The unit's spec and test notes are kept in `archive/<date>-<id>/staging/`; link to them rather than copying them.
 
 ```markdown
 # NNNN · YYYY-MM-DD · <type>: <one-line summary>
@@ -369,11 +435,11 @@ Skills: <names affected, old and new>
 ## What changed
 ## Why (decisions the person made)
 ## Review
-Spec approved in round N, diff approved in round N. (Or: simple adoption, approved in chat.)
+Spec approved in round N, diff approved in round N. (Or: simple adoption, approved in chat; or: archive, spec approved in round N.) Record: archive/<date>-<id>/APPLIED.json.
 ## Testing
 What was run and against what, the description before and after tuning with its scores, and the outcome. Or, for anything but a merge: not tested or not tuned, the person's choice.
 ## Roll back
-Snapshot: archive/<folder>. To undo, remove LIVE/<new name> and copy the snapshot back to LIVE/<old name>.
+Snapshot: archive/<date>-<id>/live/<old name> (for a symlink, the target in APPLIED.json). To undo, remove LIVE/<new name> and copy the snapshot back to LIVE/<old name>.
 ```
 
 Also keep `HOME/changelog/README.md` as an index: one line per entry, newest first. If PROJECT is a git repository, leave the changes uncommitted for the person to review and commit themselves, unless they ask you to commit.
@@ -388,7 +454,7 @@ After every applied change, run:
 python3 TOOL scan --home HOME --live LIVE --record
 ```
 
-This saves the current state so the next run reports only what changed since. Do not record while a unit is half applied.
+This saves the current state so the next run reports only what changed since. It keeps which skills `apply` adopted; recording never adopts anything by itself. Do not record while a unit is half applied.
 
 ## Finishing a run
 
@@ -399,6 +465,7 @@ Tell the person, briefly: what was adopted, merged or left alone; what is still 
 | File | What it is |
 | --- | --- |
 | `SKILL.md` | These instructions |
-| `scripts/organizer.py` | TOOL: `scan` reports what changed, `review` builds a review page and collects the feedback, `discover` lists the skills in a folder and `transfer` copies an outside skill into the inbox (both used by the `miji-transfer` skill), `stamp` adds the usage-logging line to live skills, `usage` summarises the log (used by the `miji-cleanse` and `miji-cultivate` skills) |
+| `scripts/organizer.py` | TOOL: `scan` reports what changed, `review` builds a review page and collects the feedback, `apply` puts an approved unit live, `discover` lists the skills in a folder and `transfer` copies an outside skill into the inbox (both used by the `miji-transfer` skill), `stamp` adds the usage-logging line to live skills, `usage` summarises the log (used by the `miji-cleanse` and `miji-cultivate` skills) |
+| `scripts/apply.py` | The `apply` command, loaded by `organizer.py` |
 | `scripts/log_use.py` | Appends one line to the usage log. Run by the agent from the logging line in each skill |
 | `assets/review.html` | Template for the review page, filled in by `review` |

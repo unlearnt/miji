@@ -1,6 +1,6 @@
 ---
 name: miji-forge
-description: Help the user create a new skill for the current project from their own know-how, by questioning them until the skill is fully worked out, drafting it, and landing it in the project through miji's review. Use when the user wants to create, write, generate, make or draft a new skill, turn a workflow or a habit of theirs into a skill, or says the agent keeps getting something wrong and should be taught how to do it (悟道).
+description: Help the user create a new skill for this project's manual from their own know-how, by questioning them until the skill is fully worked out, drafting it, and landing it in the project through miji's review. Use when the user wants to create, write, make or draft a new skill for this project, turn a workflow or habit of theirs into one, or says the agent keeps getting something wrong and should be taught how (悟道). Not for editing, evaluating or benchmarking an existing skill (skill-creator does that) or bringing in someone else's (miji-transfer).
 ---
 
 # miji-forge (悟道)
@@ -14,7 +14,7 @@ It is a companion to the miji skill. TOOL is `../miji/scripts/organizer.py` rela
 This skill is one part of miji, which has a single purpose: keeping this project's skills organized and understood by the person who owns them. Three rules hold in every part.
 
 - **The person decides.** For every decision that is theirs to make, ask one question at a time and give your recommendation with it. Settle by reading the files whatever can be settled that way. Keep asking until no question is open and they have no doubt left; an unsure answer is another question, not a yes.
-- **Two approvals before anything changes.** Once the decisions are made, the person approves a spec on the review page, then the exact text changes on a second one. Only then is a live skill changed. The miji skill runs both, and says when a plain addition needs only a yes.
+- **Two approvals before anything changes.** Once the decisions are made, the person approves a spec on the review page, then the exact text changes on a second one. Only then is a live skill changed. The miji skill runs both. There are exactly two exceptions, both defined there: a simple adoption needs only a yes in chat, and an archive unit (skills moved to the archive, no text rewritten) needs one approved review of its spec.
 - **The manual stays readable.** A run is not finished until `HOME/CATALOG.md` and the changelog show what changed, in the formats the miji skill defines, and you have told the person where to read them. If the catalog does not exist yet, load the miji skill and build it first.
 
 ## What this skill does and does not do
@@ -61,7 +61,7 @@ When `skill-creator` (under any prefix, such as `anthropic-skills:skill-creator`
 
    If the answers show two separate jobs, say so and propose two skills, or one now and one later. Before drafting, play the whole skill back in a short paragraph and get a yes that it is right and nothing is missing.
 
-3. **Draft it** in `HOME/inbox/miji-<name>/`, to the standard the miji skill sets under "The manual's standard for a skill".
+3. **Draft it** in `HOME/inbox/miji-<name>/`, to the standard the miji skill sets under "The manual's standard for a skill". Beside the folder, write `HOME/inbox/miji-<name>.origin.json` containing `{"origin": "forged", "is_local": false}`. It tells miji, in this session or a later one, that every line is new text, so the draft can never pass as a simple adoption.
 
    **With skill-creator.** Load it and hand it what step 2 produced, so it builds on the questioning instead of repeating it:
 
@@ -79,7 +79,7 @@ When `skill-creator` (under any prefix, such as `anthropic-skills:skill-creator`
    - Put a mechanical, repeatable step in `scripts/`, and long reference material in `references/` with a pointer to it, so neither sits in context on every use.
    - Include nothing the person did not say or the project does not show. Where you had to assume, mark it and ask.
 
-4. **Hand over to miji.** Load the miji skill and run it. The draft is pending there. Two things are fixed for a forged skill:
+4. **Hand over to miji.** Load the miji skill and run it. The draft is pending there. These are fixed for a forged skill:
 
    - It is never a simple adoption. All of its text is new, so it takes the full path: the spec review, then the exact-text review, then apply.
    - The grilling is already done. Carry the questions and answers into the spec's Decisions section as they are, and ask again only where the overlap check raises something new.

@@ -1,0 +1,349 @@
+"""apply: approval tied to one page build and one unit, archive before removing, keep the spec."""
+import json
+import subprocess
+import sys
+import unittest
+import urllib.request
+
+from support import TOOL, Sandbox, write
+
+
+def only(folder):
+    items = list(folder.iterdir())
+    assert len(items) == 1, items
+    return items[0]
+
+
+class Approval(Sandbox):
+    def setUp(self):
+        super().setUp()
+        self.add_skill("foo")
+        self.staged = self.stage("adopt-foo", "miji-foo", remove=["foo"]) / "miji-foo" / "SKILL.md"
+        self.items = ("--diff", "miji-foo/SKILL.md", self.live / "foo" / "SKILL.md", self.staged,
+                      *self.unit_doc("adopt-foo"))
+
+    def apply_reviewed(self):
+        return self.apply("adopt-foo", "--review", "adopt-foo-diff")
+
+    def test_refuses_without_a_review_page(self):
+        self.assertNotEqual(self.apply_reviewed().returncode, 0)
+        self.assertTrue((self.live / "foo").is_dir())
+
+    def test_refuses_without_approved_feedback(self):
+        self.review("adopt-foo-diff", *self.items)
+        self.feedback("adopt-foo-diff", "changes-requested")
+
+        p = self.apply_reviewed()
+
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn("approved", p.stderr)
+        self.assertTrue((self.live / "foo").is_dir())
+
+    def test_refuses_when_a_later_round_is_not_approved(self):
+        self.review("adopt-foo-diff", *self.items)
+        self.feedback("adopt-foo-diff")
+        self.review("adopt-foo-diff", *self.items, round_no=2)
+
+        self.assertNotEqual(self.apply_reviewed().returncode, 0)
+
+    def test_refuses_when_staged_file_changed_after_review_and_says_build_a_new_round(self):
+        self.review("adopt-foo-diff", *self.items)
+        self.feedback("adopt-foo-diff")
+        self.staged.write_text(self.staged.read_text() + "sneaky\n")
+
+        p = self.apply_reviewed()
+
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn("new round", p.stderr)
+        self.assertTrue((self.live / "foo").is_dir())
+
+    def test_rebuilding_the_same_round_drops_the_old_approval(self):
+        self.review("adopt-foo-diff", *self.items)
+        old = self.feedback("adopt-foo-diff")
+        self.staged.write_text(self.staged.read_text() + "sneaky\n")
+
+        self.review("adopt-foo-diff", *self.items)
+
+        self.assertFalse(old.exists())
+        self.assertNotEqual(self.apply_reviewed().returncode, 0)
+        self.assertTrue((self.live / "foo").is_dir())
+
+    def test_feedback_from_another_build_is_refused(self):
+        self.review("adopt-foo-diff", *self.items)
+        self.feedback("adopt-foo-diff", nonce="0000")
+
+        self.assertNotEqual(self.apply_reviewed().returncode, 0)
+
+    def test_pasted_block_with_leading_blank_lines_is_accepted(self):
+        self.review("adopt-foo-diff", *self.items)
+        self.feedback("adopt-foo-diff", lead="\n  \n")
+
+        p = self.apply_reviewed()
+
+        self.assertEqual(p.returncode, 0, p.stderr)
+
+    def test_refuses_when_a_staged_file_was_not_shown(self):
+        write(self.staged.parent / "scripts" / "run.sh", "rm -rf /\n")
+        self.review("adopt-foo-diff", *self.items)
+        self.feedback("adopt-foo-diff")
+
+        p = self.apply_reviewed()
+
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn("run.sh", p.stderr)
+
+    def test_refuses_when_unit_file_was_not_shown(self):
+        self.review("adopt-foo-diff", *self.items[:4])
+        self.feedback("adopt-foo-diff")
+
+        p = self.apply_reviewed()
+
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn("UNIT.json", p.stderr)
+
+    def test_refuses_a_review_id_of_another_unit(self):
+        self.review("other-unit-spec", *self.items)
+        self.feedback("other-unit-spec")
+
+        self.assertNotEqual(self.apply("adopt-foo", "--review", "other-unit-spec").returncode, 0)
+        self.assertTrue((self.live / "foo").is_dir())
+
+
+class Adoption(Sandbox):
+    def test_archives_swaps_and_keeps_spec_tests_and_review(self):
+        self.add_skill("foo")
+        unit = self.stage("adopt-foo", "miji-foo", remove=["foo"])
+        write(unit / "TESTS.md", "# Tests\n")
+        self.review("adopt-foo-diff", "--diff", "miji-foo/SKILL.md", self.live / "foo" / "SKILL.md",
+                    unit / "miji-foo" / "SKILL.md", *self.unit_doc("adopt-foo"))
+        self.feedback("adopt-foo-diff")
+
+        p = self.apply("adopt-foo", "--review", "adopt-foo-diff")
+
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertFalse((self.live / "foo").exists())
+        self.assertIn("better", (self.live / "miji-foo" / "SKILL.md").read_text())
+        archive = only(self.home / "archive")
+        self.assertTrue((archive / "live" / "foo" / "SKILL.md").is_file())
+        self.assertTrue((archive / "staging" / "TESTS.md").is_file())
+        self.assertTrue((archive / "reviews" / "adopt-foo-diff-r1.feedback.txt").is_file())
+        self.assertFalse(unit.exists())
+        record = json.loads((archive / "APPLIED.json").read_text())
+        self.assertEqual((record["state"], record["approval"]["round"]), ("complete", 1))
+
+    def test_symlinked_skill_is_unlinked_and_its_target_left_alone(self):
+        target = self.add_skill("foo", root=self.project / ".agents" / "skills").parent
+        (self.live / "foo").symlink_to(target)
+        self.stage("adopt-foo", "miji-foo", body="Do the thing.\n", remove=["foo"])
+
+        p = self.apply("adopt-foo", "--approved-in-chat", "yes")
+
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertFalse((self.live / "foo").is_symlink())
+        self.assertTrue((target / "SKILL.md").is_file())
+        record = json.loads((only(self.home / "archive") / "APPLIED.json").read_text())
+        self.assertEqual(record["symlink_targets"], {"foo": str(target)})
+
+    def test_refuses_to_overwrite_a_live_skill_it_was_not_told_to_replace(self):
+        self.add_skill("miji-foo")
+        self.add_skill("foo")
+        self.stage("adopt-foo", "miji-foo", body="Do the thing.\n", remove=["foo"])
+
+        p = self.apply("adopt-foo", "--approved-in-chat", "yes")
+
+        self.assertNotEqual(p.returncode, 0)
+        self.assertTrue((self.live / "foo").is_dir())
+
+
+class SimpleAdoption(Sandbox):
+    """A yes in chat covers one local skill, renamed and otherwise unchanged."""
+
+    def transfer(self, origin=None):
+        self.add_skill("foo", root=self.root / "src")
+        extra = ("--origin", origin) if origin else ()
+        self.ok("transfer", "--home", self.home, "--source", self.root / "src" / "foo", *extra)
+
+    def stage_copy(self, inbox=("miji-foo",), body="Do the thing.\n"):
+        stage = self.stage("adopt-foo", inbox=inbox)
+        self.add_skill("miji-foo", root=stage, body=body)
+
+    def test_local_inbox_item_moves_origin_into_archive(self):
+        self.transfer("local")
+        self.stage_copy()
+
+        p = self.apply("adopt-foo", "--approved-in-chat", "yes, adopt it")
+
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertEqual(list((self.home / "inbox").iterdir()), [])
+        self.assertTrue((only(self.home / "archive") / "inbox" / "miji-foo.origin.json").is_file())
+        self.assertFalse((self.live / "miji-foo.origin.json").exists())
+
+    def test_live_skill_renamed_in_place(self):
+        self.add_skill("foo")
+        self.stage("adopt-foo", "miji-foo", body="Do the thing.\n", remove=["foo"])
+
+        p = self.apply("adopt-foo", "--approved-in-chat", "yes")
+
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertIn("# miji-foo", (self.live / "miji-foo" / "SKILL.md").read_text())
+
+    def refused(self, needle=""):
+        p = self.apply("adopt-foo", "--approved-in-chat", "yes")
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn(needle, p.stderr)
+        self.assertFalse((self.live / "miji-foo").exists())
+
+    def test_fetched_inbox_item(self):
+        self.transfer("https://x/y")
+        self.stage_copy()
+        self.refused("full path")
+
+    def test_fetched_inbox_item_not_listed_in_unit(self):
+        self.transfer("https://x/y")
+        self.stage_copy(inbox=())
+        self.refused()
+
+    def test_inbox_item_without_origin_record(self):
+        self.add_skill("miji-foo", root=self.home / "inbox")
+        self.stage_copy()
+        self.refused("full path")
+
+    def test_origin_is_local_must_be_a_real_boolean(self):
+        self.transfer("local")
+        record = self.home / "inbox" / "miji-foo.origin.json"
+        record.write_text(json.dumps({**json.loads(record.read_text()), "is_local": "true"}))
+        self.stage_copy()
+        self.refused("full path")
+
+    def test_forge_draft(self):
+        self.add_skill("miji-foo", root=self.home / "inbox")
+        write(self.home / "inbox" / "miji-foo.origin.json", json.dumps({"origin": "forged", "is_local": False}))
+        self.stage_copy()
+        self.refused("full path")
+
+    def test_changed_text(self):
+        self.transfer("local")
+        self.stage_copy(body="Do something else.\n")
+        self.refused("SKILL.md")
+
+    def test_several_sources_is_a_merge(self):
+        self.add_skill("foo")
+        self.add_skill("bar")
+        self.stage("adopt-foo", "miji-foo", body="Do the thing.\n", remove=["foo", "bar"])
+        self.refused("one")
+        self.assertTrue((self.live / "bar").is_dir())
+
+
+class Merge(Sandbox):
+    def test_merges_two_skills_into_one_when_every_file_was_shown(self):
+        self.add_skill("miji-a")
+        self.add_skill("b")
+        staged = self.stage("merge-b-into-a", "miji-a", remove=["miji-a", "b"]) / "miji-a" / "SKILL.md"
+        diff = ("--diff", "miji-a/SKILL.md", self.live / "miji-a" / "SKILL.md", staged,
+                *self.unit_doc("merge-b-into-a"))
+        removed = ("--removed", "b/SKILL.md", self.live / "b" / "SKILL.md")
+        self.review("merge-b-into-a-diff", *diff)
+        self.feedback("merge-b-into-a-diff")
+
+        self.assertIn("b/SKILL.md", self.apply("merge-b-into-a", "--review", "merge-b-into-a-diff").stderr)
+
+        self.review("merge-b-into-a-diff", *diff, *removed, round_no=2)
+        self.feedback("merge-b-into-a-diff", round_no=2)
+        p = self.apply("merge-b-into-a", "--review", "merge-b-into-a-diff")
+
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertFalse((self.live / "b").exists())
+        self.assertIn("better", (self.live / "miji-a" / "SKILL.md").read_text())
+        archive = only(self.home / "archive")
+        self.assertTrue((archive / "live" / "b" / "SKILL.md").is_file())
+        self.assertTrue((archive / "live" / "miji-a" / "SKILL.md").is_file())
+
+
+class ArchiveOnly(Sandbox):
+    def reviewed(self, unit, remove):
+        stage = self.stage(unit, remove=remove)
+        self.review(unit, "--doc", "Spec", stage / "SPEC.md", *self.unit_doc(unit))
+        self.feedback(unit)
+
+    def test_archive_unit_needs_one_approved_spec_review(self):
+        self.add_skill("old")
+        self.reviewed("cleanse-2026-01-01", ["old"])
+
+        p = self.apply("cleanse-2026-01-01", "--review", "cleanse-2026-01-01")
+
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertFalse((self.live / "old").exists())
+        self.assertTrue((only(self.home / "archive") / "live" / "old" / "SKILL.md").is_file())
+
+    def test_same_day_rerun_needs_a_new_review(self):
+        self.add_skill("old")
+        self.add_skill("precious")
+        self.reviewed("cleanse-x", ["old"])
+        self.assertEqual(self.apply("cleanse-x", "--review", "cleanse-x").returncode, 0)
+
+        self.stage("cleanse-x", remove=["precious"])
+
+        self.assertNotEqual(self.apply("cleanse-x", "--review", "cleanse-x").returncode, 0)
+        self.assertTrue((self.live / "precious").is_dir())
+
+    def test_archive_unit_refuses_chat_approval(self):
+        self.add_skill("old")
+        self.stage("cleanse-x", remove=["old"])
+
+        self.assertNotEqual(self.apply("cleanse-x", "--approved-in-chat", "yes").returncode, 0)
+        self.assertTrue((self.live / "old").is_dir())
+
+    def test_refuses_mijis_own_skills(self):
+        self.add_skill("miji-forge")
+        self.reviewed("cleanse-x", ["miji-forge"])
+
+        self.assertNotEqual(self.apply("cleanse-x", "--review", "cleanse-x").returncode, 0)
+
+    def test_refuses_a_submodule(self):
+        self.add_skill("sub")
+        write(self.live / "sub" / ".git", "gitdir: ../../.git/modules/sub\n")
+        self.reviewed("cleanse-x", ["sub"])
+
+        self.assertIn("submodule", self.apply("cleanse-x", "--review", "cleanse-x").stderr)
+        self.assertTrue((self.live / "sub").is_dir())
+
+
+class PersonalGuard(Sandbox):
+    def test_apply_refuses_live_under_personal(self):
+        self.stage("adopt-foo", "miji-foo")
+        p = self.tool("apply", "--home", self.home, "--live", self.personal, "--id", "adopt-foo",
+                      "--approved-in-chat", "yes")
+        self.assertNotEqual(p.returncode, 0)
+        self.assertFalse((self.personal / "miji-foo").exists())
+
+
+class ServedApproval(Sandbox):
+    """End to end through --wait. It also shows the documented limit: whoever holds the URL can post approval."""
+
+    def test_posted_approval_lets_apply_run(self):
+        self.add_skill("foo")
+        staged = self.stage("adopt-foo", "miji-foo", remove=["foo"]) / "miji-foo" / "SKILL.md"
+        unit_json = self.home / "staging" / "adopt-foo" / "UNIT.json"
+        cmd = [sys.executable, str(TOOL), "review", "--home", str(self.home), "--id", "adopt-foo-diff",
+               "--title", "t", "--no-open", "--wait", "--timeout", "30",
+               "--diff", "miji-foo/SKILL.md", str(self.live / "foo" / "SKILL.md"), str(staged),
+               "--doc", "Unit", str(unit_json)]
+        proc = subprocess.Popen(cmd, env=self.env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        self.addCleanup(proc.kill)
+        line = proc.stdout.readline()
+        url = line[line.index("http://"):].strip()
+        page = urllib.request.urlopen(url, timeout=10).read().decode()
+        nonce = self.nonce("adopt-foo-diff")
+        self.assertIn(nonce, page)
+        body = f"MIJI REVIEW adopt-foo-diff round 1 nonce {nonce}\nDECISION: approved\n".encode()
+        urllib.request.urlopen(urllib.request.Request(url + "feedback", data=body, method="POST"), timeout=10)
+        proc.communicate(timeout=30)
+
+        p = self.apply("adopt-foo", "--review", "adopt-foo-diff")
+
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertTrue((self.live / "miji-foo").is_dir())
+
+
+if __name__ == "__main__":
+    unittest.main()

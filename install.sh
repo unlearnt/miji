@@ -14,13 +14,31 @@ TARGET="${1:-$PWD}"
 [ -d "$TARGET" ] || die "not a directory: $TARGET"
 PROJECT="$(cd "$TARGET" && pwd -P)"
 USER_HOME="$(cd "$HOME" && pwd -P)"
+PERSONAL="$USER_HOME/.claude"
 
 # miji is installed per project on purpose: skills under ~/.claude are shared by every project.
+# Each folder on the way up is compared with ~/.claude by identity (test -ef: same device and inode),
+# so neither a link nor a different letter case on a case-insensitive volume gets past.
+under_personal() {
+  [ -d "$PERSONAL" ] || return 1
+  p="$1"
+  while :; do
+    [ "$p" -ef "$PERSONAL" ] && return 0
+    [ "$p" = / ] && return 1
+    p="$(dirname "$p")"
+  done
+}
+refuse_personal() {
+  ! under_personal "$1" || die "refusing to install under ~/.claude ($1); pass a project directory"
+}
 [ "$PROJECT" != "$USER_HOME" ] || die "refusing to install into your home folder; pass a project directory"
-case "$PROJECT/" in "$USER_HOME/.claude/"*) die "refusing to install under ~/.claude; pass a project directory" ;; esac
+refuse_personal "$PROJECT"
+[ ! -e "$PROJECT/.claude" ] || refuse_personal "$(cd "$PROJECT/.claude" && pwd -P)"
 
 DEST="$PROJECT/.claude/skills"
 mkdir -p "$DEST"
+DEST="$(cd "$DEST" && pwd -P)"
+refuse_personal "$DEST"
 
 for skill in $SKILLS; do
   [ ! -L "$DEST/$skill" ] || die "$DEST/$skill is a symlink; remove it and run again"
