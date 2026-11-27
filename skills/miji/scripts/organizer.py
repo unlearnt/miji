@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""miji helper: scan skills, build review pages and apply approved changes. Python 3 stdlib only."""
-import argparse, difflib, hashlib, json, os, re, secrets, shutil, sys, tempfile, time, webbrowser
+"""miji helper: scan skills, build review pages, apply approved units and read the history. Stdlib only."""
+import argparse, difflib, hashlib, json, os, re, secrets, shutil, sys, tempfile, time, unicodedata, webbrowser
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
-sys.dont_write_bytecode = True  # importing apply.py and transfer.py must not leave __pycache__ in the project or a linked checkout
+sys.dont_write_bytecode = True  # importing apply.py, history.py and transfer.py must leave no __pycache__ behind
 
 TEMPLATE = Path(__file__).resolve().parent.parent / "assets" / "review.html"
 SKIP = {".git", "__pycache__", ".DS_Store", "node_modules"}
@@ -20,6 +20,7 @@ SKILL_NAME = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 OWN_SKILLS = {"miji", "miji-transfer", "miji-cleanse", "miji-cultivate", "miji-forge"}
 USAGE_LOG = "usage.jsonl"
 MANIFEST = "manifest.json"
+CACHE_FORMAT = 1
 ORIGIN_SUFFIX = ".origin.json"
 LOCAL_ORIGIN = "local"
 DEFAULT_USAGE_WINDOW_DAYS = 30
@@ -99,6 +100,10 @@ def check_dotdir(live):
     if live.name != "skills" or live.parent.name not in PROJECT_DOTDIRS:
         sys.exit(f"{live} is not a skills folder miji manages: use PROJECT/<{'|'.join(PROJECT_DOTDIRS)}>/skills.")
 
+def name_key(part):
+    """A path part as a file system may see it: NFC, trailing dots and spaces gone, letter case ignored."""
+    return unicodedata.normalize("NFC", part).rstrip(". ").casefold()
+
 def plain_name(name, what):
     if not name or name != Path(name).name or name.startswith("."):
         sys.exit(f"{what} '{name}' must be a plain folder name.")
@@ -117,6 +122,30 @@ def digest(folder):
     for p in files_of(folder):
         h.update(p.relative_to(folder).as_posix().encode() + b"\0")
         h.update(p.read_bytes() + b"\0")
+    return h.hexdigest()[:16]
+
+def unstamped(data):
+    """SKILL.md bytes without a line in the exact form `stamp` writes (for any skill name, in any known layout)
+    directly after the frontmatter. The form leaves no room for content, so dropping it hides nothing; any
+    other line, marked or not, is content."""
+    raw = data.decode("utf-8", errors="replace")
+    if LOG_MARKER not in raw:
+        return data
+    bom = BOM if raw.startswith(BOM) else ""
+    nl = "\r\n" if "\r\n" in raw else "\n"
+    lines = raw[len(bom):].replace("\r\n", "\n").split("\n")
+    i = log_line_index(lines)
+    return data if i is None else (bom + "\n".join(lines[:i] + lines[i + 1:]).replace("\n", nl)).encode("utf-8")
+
+def skill_digest(folder):
+    """The digest the history records for a skill: like digest(), but blind to a logging line in SKILL.md
+    (see unstamped), so stamping, or correcting a stale line after a rename, never counts as a change."""
+    h = hashlib.sha256()
+    for p in files_of(folder):
+        rel = p.relative_to(folder).as_posix()
+        data = p.read_bytes()
+        h.update(rel.encode() + b"\0")
+        h.update((unstamped(data) if rel == "SKILL.md" else data) + b"\0")
     return h.hexdigest()[:16]
 
 def symlinks_in(folder):
@@ -155,23 +184,40 @@ def valid_skill_name(name):
 
 # ---------- manifest and origin records ----------
 
-def load_manifest(home):
-    """The recorded state of LIVE, or None before the first record."""
-    mf = home / MANIFEST
-    if not mf.is_file():
-        return None
+def load_cache(home):
+    """The manifest, a cache: None when it is missing, unreadable or not in this format's shape."""
     try:
-        data = json.loads(mf.read_text(encoding="utf-8"))
-    except ValueError as e:
-        sys.exit(f"{mf} is not valid JSON ({e}). Move it aside and run `scan --record` to write a fresh one; "
-                 "skills it recorded as adopted will then show as pending until they are applied again.")
-    if not isinstance(data, dict) or not all(isinstance(v, dict) and "hash" in v for v in data.values()):
-        sys.exit(f"{mf} is not in the shape miji writes. Move it aside and run `scan --record`.")
-    return data
+        data = json.loads((home / MANIFEST).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    shape = isinstance(data, dict) and data.get("format") == CACHE_FORMAT and isinstance(data.get("seen"), dict)
+    return data if shape else None
 
-def save_manifest(home, data):
+def current_cache(home):
+    """(the manifest brought in step with the history, the manifest as it was). What is in the manual and each
+    manual skill's digest always come from the history. `seen` holds the hash of each pending skill at the last
+    record; skills that entries the cache has not seen yet put live or took out are dropped from it."""
+    import history as h  # history.py imports this module, so import it late
+    old = load_cache(home)
+    names = h.complete_names(home)
+    adopted = h.manual(home)
+    seen = dict(old["seen"]) if old else {}
+    new_entries = set(names) - set(old.get("entries") or []) if old else set(names)
+    for name in h.changes_in(home, new_entries) | set(adopted):
+        seen.pop(name, None)
+    return {"format": CACHE_FORMAT, "entries": names, "adopted": adopted, "seen": seen}, old
+
+def save_cache(home, data):
     home.mkdir(parents=True, exist_ok=True)
     (home / MANIFEST).write_text(json.dumps(data, indent=1), encoding="utf-8")
+
+def refresh_cache(home, live_dir, seed_all=False):
+    """Bring the manifest in step after `apply`. With no manifest before, record every pending skill as seen."""
+    data, _ = current_cache(home)
+    if seed_all:
+        data["seen"].update({k: s["hash"] for k, s in read_skills(live_dir, "live").items()
+                             if k not in data["adopted"]})
+    save_cache(home, data)
 
 def origin_path(inbox, folder):
     return inbox / f"{folder}{ORIGIN_SUFFIX}"
@@ -202,7 +248,7 @@ def skill_info(d, where, adopted):
             "lines": len(text.splitlines()),
             "files": [p.relative_to(d).as_posix() for p in files_of(d)],
             "link_kind": kind, "editable": kind is None,
-            "logs_usage": has_log_line(text),
+            "logs_usage": has_log_line(text, {d.name, meta.get("name", "")}),
             "in_manual": where == "live" and (d.name in OWN_SKILLS or d.name in adopted),
             "hash": digest(d)}
 
@@ -235,15 +281,25 @@ def same_name_at(skill, elsewhere):
     names = {skill["name"], skill["folder"]}
     return [{"path": t["path"], "scope": scope} for scope, t in elsewhere if names & {t["name"], t["folder"]}]
 
+def scan_statuses(live, cache):
+    """Each live skill's status: a manual skill against the digest the history recorded for it, a pending
+    one against its hash at the last record. Also the skills that are gone."""
+    seen, adopted = cache["seen"], cache["adopted"]
+    for k, s in live.items():
+        if k in adopted:
+            s["status"] = "unchanged" if skill_digest(Path(s["path"])) == adopted[k] else "changed"
+        else:
+            s["status"] = "new" if k not in seen else ("unchanged" if seen[k] == s["hash"] else "changed")
+    gone = [(k, v, True) for k, v in adopted.items() if k not in live] + \
+           [(k, v, False) for k, v in seen.items() if k not in live and k not in adopted]
+    return [{"folder": k, "name": k, "hash": v, "where": "live", "status": "removed", "in_manual": m}
+            for k, v, m in gone]
+
 def cmd_scan(a):
     home, live_dir = Path(a.home).expanduser(), Path(a.live).expanduser().resolve()
-    recorded = load_manifest(home)
-    old = recorded or {}
-    adopted = {k for k, v in old.items() if v.get("adopted")}
-    live = read_skills(live_dir, "live", adopted)
-    for k, s in live.items():
-        s["status"] = "new" if k not in old else ("unchanged" if old[k]["hash"] == s["hash"] else "changed")
-    removed = [dict(old[k], where="live", status="removed") for k in old if k not in live]
+    cache, old = current_cache(home)
+    live = read_skills(live_dir, "live", set(cache["adopted"]))
+    removed = scan_statuses(live, cache)
     inbox = read_skills(home / "inbox", "inbox")
     for s in inbox.values():
         s.update(status="inbox", origin=read_origin(origin_path(home / "inbox", s["folder"])))
@@ -252,9 +308,12 @@ def cmd_scan(a):
     for s in (*live.values(), *inbox.values()):
         s["same_name_at"] = same_name_at(s, elsewhere)
     if a.record:
-        save_manifest(home, {k: {"folder": k, "name": s["name"], "hash": s["hash"], "adopted": k in adopted}
-                             for k, s in live.items()})
-    json.dump({"first_run": recorded is None, "recorded": bool(a.record),
+        cache["seen"] = {k: s["hash"] for k, s in live.items() if k not in cache["adopted"]}
+    if a.record or cache != old:
+        save_cache(home, cache)
+    import history as h
+    json.dump({"first_run": old is None and not cache["entries"], "recorded": bool(a.record),
+               "history_problems": h.history_problems(home),
                "skills": list(live.values()) + removed + list(inbox.values()),
                "elsewhere_in_project": [t for scope, t in elsewhere if scope == "project"],
                "personal": [{**t, "root": str(Path(t["path"]).parent)} for scope, t in elsewhere
@@ -275,8 +334,14 @@ def log_line(name, logger):
     return (f"{LOG_MARKER} Before anything else, run this once with the shell: `{cmd}` "
             "It records that this skill was used and prints nothing; if it fails, carry on.")
 
-def has_log_line(text):
-    return any(l.startswith(LOG_MARKER) for l in text.splitlines())
+def stamp_line_pattern():
+    """The line `stamp` writes, for any valid skill name, in any known layout."""
+    name, logger = "SKILLNAMEPLACEHOLDER", "LOGGERPLACEHOLDER"
+    loggers = "|".join(re.escape(f"{d}/skills/{LOGGER_IN_LIVE}") for d in PROJECT_DOTDIRS)
+    return re.compile(re.escape(log_line(name, logger)).replace(name, r"[a-z0-9]+(?:-[a-z0-9]+)*")
+                      .replace(logger, f"(?:{loggers})"))
+
+STAMP_LINE = stamp_line_pattern()
 
 def frontmatter_end(lines):
     """Index of the line that closes the frontmatter, or None."""
@@ -284,13 +349,34 @@ def frontmatter_end(lines):
         return None
     return next((i for i in range(1, len(lines)) if lines[i].rstrip() == "---"), None)
 
+def log_line_index(lines):
+    """Index of a line `stamp` wrote, when one sits directly after the frontmatter; None otherwise. A marked
+    line anywhere else is not a logging line."""
+    end = frontmatter_end(lines)
+    i = None if end is None else end + 1
+    return i if i is not None and i < len(lines) and STAMP_LINE.fullmatch(lines[i]) else None
+
+def own_log_line_index(lines, names):
+    """log_line_index, only when the line is exactly what `stamp` writes for one of these names."""
+    i = log_line_index(lines)
+    own = {log_line(n, f"{d}/skills/{LOGGER_IN_LIVE}") for d in PROJECT_DOTDIRS for n in names
+           if n and valid_skill_name(n)}
+    return i if i is not None and lines[i] in own else None
+
+def has_log_line(text, names):
+    return own_log_line_index(text.lstrip(BOM).replace("\r\n", "\n").split("\n"), names) is not None
+
 def stamped(text, line):
     """LF text with the logging line set to `line` right after the frontmatter, or removed if `line` is None.
-    Splits on \\n only, so stamping and removing give back the same bytes. None when there is no frontmatter."""
-    lines = [l for l in text.split("\n") if not l.startswith(LOG_MARKER)]
+    Only a line `stamp` wrote, in that place, is replaced or removed; other marked lines are content. Splits
+    on \\n only, so stamping and removing give back the same bytes. None when there is no frontmatter."""
+    lines = text.split("\n")
     end = frontmatter_end(lines)
     if end is None:
         return None
+    i = log_line_index(lines)
+    if i is not None:
+        lines = lines[:i] + lines[i + 1:]
     return "\n".join([*lines[:end + 1], *([line] if line else []), *lines[end + 1:]])
 
 def stamp_name(s):
@@ -323,7 +409,7 @@ def cmd_stamp(a):
     for s in read_skills(live_dir, "live").values():
         md = Path(s["path"]) / "SKILL.md"
         text, bom, nl = read_md(md)
-        if a.remove and not has_log_line(text):
+        if a.remove and log_line_index(text.split("\n")) is None:
             continue
         reason = stamp_skip_reason(s, live_dir, a.remove)
         new = None if reason else stamped(text, None if a.remove else log_line(stamp_name(s), logger_path(live)))
@@ -610,7 +696,11 @@ def parser():
     u.set_defaults(fn=cmd_usage)
     from apply import add_apply_parser
     add_apply_parser(sub)
+    from history import add_history_parsers
+    add_history_parsers(sub)
     return ap
+
+READ_ONLY_COMMANDS = {"history", "usage"}  # these never set HOME up
 
 def main():
     a = parser().parse_args()
@@ -619,6 +709,9 @@ def main():
     if home and live:
         check_siblings(home, live)
     check_own_folders(home, live)
+    if home and a.cmd != "migrate":
+        import history as h
+        h.check_format(Path(home).expanduser(), write=a.cmd not in READ_ONLY_COMMANDS)
     a.fn(a)
 
 if __name__ == "__main__":

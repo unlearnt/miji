@@ -97,13 +97,52 @@ class Sandbox(unittest.TestCase):
         return write(self.home / "reviews" / f"{rid}-r{round_no}.feedback.txt",
                      f"{lead}MIJI REVIEW {rid} round {round_no} nonce {nonce}\nDECISION: {decision}\n")
 
-    def stage(self, unit, folder=None, body="Do the thing better.\n", remove=(), inbox=()):
+    def stage(self, unit, folder=None, body="Do the thing better.\n", remove=(), inbox=(), kind=None, edits=None):
+        """Stage a unit. The kind defaults to what the unit does: no skill is an archive, two or more sources a
+        merge, otherwise an adoption. `edits` maps project-relative paths to their new text."""
         stage = self.home / "staging" / unit
+        sources = len(remove) + len(inbox)
+        kind = kind or ("archive" if not folder else "merge" if sources > 1 else "adoption")
         write(stage / "SPEC.md", "# Spec\n")
-        write(stage / "UNIT.json", json.dumps({"remove": list(remove), "inbox": list(inbox)}))
+        write(stage / "UNIT.json", json.dumps({"kind": kind, "remove": list(remove), "inbox": list(inbox)}))
         if folder:
             self.add_skill(folder, root=stage, body=body)
+        for rel, text in (edits or {}).items():
+            write(stage / "edits" / rel, text)
         return stage
+
+    def apply_reviewed(self, unit):
+        """Show everything the unit touches on one review page, approve it, and apply it."""
+        stage = self.home / "staging" / unit
+        spec = json.loads((stage / "UNIT.json").read_text())
+        items = [*self.unit_doc(unit)]
+        for d in (d for d in stage.iterdir() if (d / "SKILL.md").is_file()):
+            items += [x for f in sorted(d.rglob("*")) if f.is_file() for x in ("--added", f"new {f.name}", f)]
+        for name in spec.get("remove", []):
+            items += [x for f in sorted((self.live / name).rglob("*")) if f.is_file()
+                      for x in ("--removed", f"old {f.name}", f)]
+        edits = stage / "edits"
+        for f in sorted(p for p in edits.rglob("*") if p.is_file()) if edits.is_dir() else []:
+            target = self.project / f.relative_to(edits)
+            items += ["--diff", str(f), target, f] if target.is_file() else ["--added", str(f), f]
+        self.review(f"{unit}-diff", *items)
+        self.feedback(f"{unit}-diff")
+        return self.apply(unit, "--review", f"{unit}-diff")
+
+    def entries(self):
+        """History entry folders in the order they were written (their recorded start time)."""
+        folder = self.home / "history"
+        found = [p for p in folder.iterdir() if p.is_dir()] if folder.is_dir() else []
+        started = lambda p: json.loads((p / "ENTRY.json").read_text()).get("started", "")
+        return sorted(found, key=lambda p: (started(p), p.name))
+
+    def only_entry(self):
+        found = self.entries()
+        self.assertEqual(len(found), 1, found)
+        return found[0]
+
+    def record(self, entry):
+        return json.loads((entry / "ENTRY.json").read_text())
 
     def unit_doc(self, unit):
         return ("--doc", "Unit", self.home / "staging" / unit / "UNIT.json")

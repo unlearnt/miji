@@ -22,7 +22,7 @@ No other tool has been checked. `skills/miji/references/platforms.md` sets out, 
 | `miji` | 秘籍 | Checks every skill in the project, adopts new ones as `miji-<name>`, merges overlapping ones, keeps the catalog and changelog |
 | `miji-transfer` | 传授 | Copies a skill into the project as `miji-<name>`, from one of your personal skills folders, another skills folder of the project, or a git repository URL |
 | `miji-forge` | 悟道 | Questions you until a new skill of your own is worked out, then drafts it (using `skill-creator` for drafting and testing when it is installed) |
-| `miji-cultivate` | 修炼 | Finds well-regarded skills online that do the same job as your most-used ones, and brings in the ones you choose |
+| `miji-cultivate` | 修炼 | Finds well-regarded skills online that do the same job as your most-used ones, and transfers the ones you choose |
 | `miji-cleanse` | 淬炼 | Finds skills that are not being used and archives the ones you agree to drop |
 
 The four companions never change a live skill themselves. They prepare something (a copy, a draft, a download, a list) and hand it to `miji`, which is the only path into the manual.
@@ -46,7 +46,7 @@ Install or copy a skill into the manual's skills folder, then call the miji skil
 
 1. Scans every skill in the project and reports what is in the manual, what is pending, and what changed.
 2. Checks for overlap, both between pending skills and the manual and within the manual itself.
-3. Proposes the work as a list of units (a merge, an adoption, or an archive) and agrees it with you.
+3. Proposes the work as a list of units (an adoption, a merge, an improvement, an archive or a restore) and agrees it with you.
 4. Takes each unit through its path.
 5. Updates the catalog and changelog.
 
@@ -60,7 +60,11 @@ grill  →  spec  →  spec review  →  test  →  exact-diff review  →  appl
 - **Spec.** Your decisions written up, and the result built in a staging folder.
 - **Two reviews.** The spec opens as a page in your browser; you select text to comment, replace or delete, then approve or request changes. Once the spec is approved, a second page shows everything that will be written or removed: the changed files, skills merged away (as deleted), and edits to the project's instructions file (`AGENTS.md` or `CLAUDE.md`) or other skills that named an old name. Nothing live changes until both are approved.
 - **Test.** Between the two reviews, the staged skill is tried on real requests against what it replaces. Its description is also checked against near-miss requests that belong to neighbouring skills. Both checks are required for a merge and optional for other changes; if they cannot be run or you decline the cost, the merge does not go ahead. The default budget is small (2 test requests; 8 trigger queries run twice, over at most 2 tuning rounds; a one-run baseline for each replaced skill), and `skill-creator`'s larger defaults are used when you ask or when the merged skills are heavily used. In Claude Code with `skill-creator` installed, its trigger test is run from a scratch copy of your project in the system temp folder, so it writes nothing into your project and the old skills do not compete with their own replacement. In any other tool, or without `skill-creator`, fresh agents do the same check; a trigger test with `opencode run` is not specified, because OpenCode's documentation shows no way to see which skill loaded first.
-- **Apply.** `organizer.py apply` checks that the latest review round was approved and that nothing shown on it has changed since, copies the old version(s) to the archive and checks the copy, then swaps the new one in. The spec and test notes are kept in the archive beside the old version. References to old names are then updated as approved.
+- **Apply.** `organizer.py apply` checks that the latest review round was approved and that nothing shown on it has changed since. It then writes one entry into the history with the complete before and after of everything the unit touches, skills and other edited files alike, checks the copies, and only then swaps the new version in and writes the approved edits to other files (such as `AGENTS.md` naming an old skill).
+
+### The history, and getting things back
+
+Every applied unit is one entry in `history/`, named by UTC time and the unit's id. Entries are never edited or deleted, so the history only grows; it is the record of what is in the manual. There is no undo: to get something back, you choose which recorded version you want, and miji stages it as a **restore**, a new unit appended like any other. It works for a skill that was replaced, archived or merged away. Restoring a whole skill exactly as an approved unit left it needs one yes in chat. Anything else (only some parts, a changed version, a version nobody reviewed, or a skill that was still pending, which comes back as `miji-<name>`) is still a restore but takes both reviews. If you change or delete a skill of the manual by hand, the agent records it as an `observed` entry when the scan shows the change, so such changes still reach the history. See `docs/adr/0004`.
 
 ### Simple adoptions skip the reviews
 
@@ -81,7 +85,7 @@ A skill in the manual is written to `skill-creator`'s standard (the description 
 Every skill in the set follows these:
 
 1. **The person decides.** Questions continue until there is no doubt; an unsure answer is another question, not a yes.
-2. **Two approvals before anything changes.** Spec, then exact diff, both on the review page. Exactly two exceptions: a simple adoption needs a yes in chat, and an archive unit (including a cleanse) needs one approved spec review.
+2. **Two approvals before anything changes.** Spec, then exact diff, both on the review page. The exceptions: a simple adoption or a restore of a version an approved unit left, unchanged, needs a yes in chat (edits to other files need their own yes), and an archive unit (including a cleanse) needs one approved spec review.
 3. **The manual stays readable.** A run is not finished until the catalog and changelog show what changed.
 
 ## Install
@@ -121,7 +125,7 @@ Install all five. The companions find the helper script at `../miji/scripts/orga
 
 Then open the project in your tool and call the miji skill: `/miji` in Claude Code, `@miji` in OpenCode.
 
-To uninstall, delete the five `miji*` folders from the skills folder. Your catalog, changelog and archive in the `miji` folder beside it are left alone; delete that folder too if you do not want them.
+To uninstall, delete the five `miji*` folders from the skills folder. Your catalog, changelog and history in the `miji` folder beside it are left alone; delete that folder too if you do not want them.
 
 ## What it creates in your project
 
@@ -130,15 +134,16 @@ Everything miji owns lives in the `miji` folder beside the skills folder (`.clau
 | Path | What it is |
 | --- | --- |
 | `CATALOG.md` | What each skill is for and how to trigger it, written for you, plus pending, archived and not-adopted skills |
-| `changelog/` | One entry per change, with its diff and how to roll it back |
-| `archive/` | One folder per applied change: every skill as it was before, the spec, `UNIT.json` and test notes, the review it was approved on, and `APPLIED.json`, the record of what was done on which approval. Nothing is ever deleted |
+| `FORMAT` | The format number of the data in this folder (1). miji stops and says what to do if it is older or newer than the tool |
+| `history/` | One entry per applied unit (or recorded hand change), `<UTC timestamp>-<unit id>-<suffix>/`: the complete before and after of everything it touched (skills and other edited files), the spec, `UNIT.json` and test notes, the unit's review pages and feedback, and `ENTRY.json`, the record of what was done on which approval. Append-only: never edited, never pruned |
+| `changelog/` | A readable summary of each history entry, under the same name, with its diff |
 | `inbox/` | Skills that are waiting and not active: transferred, fetched or drafted. A transferred one has a `<name>.origin.json` beside it saying where it came from |
-| `staging/` | Specs and results being built |
+| `staging/` | Units being built: the spec, `UNIT.json` (the kind and what it removes), the staged skill, and `edits/` for other files |
 | `reviews/` | Generated review pages, the hashes of the files each showed, and the feedback given on each |
-| `manifest.json` | Last recorded state, used to detect changes, and which skills `apply` adopted |
+| `manifest.json` | A cache: the manual as worked out from the history, and each skill's hash at the last scan, to spot changes. Rebuilt whenever it is missing, stale or unreadable |
 | `usage.jsonl` | Append-only log of skill uses, if logging is on |
 
-The catalog, changelog and archive are worth committing. `reviews/`, `staging/` and probably `usage.jsonl` belong in `.gitignore`; miji suggests this but does not edit `.gitignore` itself.
+`FORMAT`, the catalog, the changelog and the history are worth committing: the history is how a teammate restores a skill someone else's unit took out. `manifest.json`, `reviews/`, `staging/` and probably `usage.jsonl` belong in `.gitignore`; miji suggests this but does not edit `.gitignore` itself.
 
 ## Usage logging
 
@@ -158,8 +163,9 @@ tests/                    standard-library tests for the scripts and install.sh
 skills/
   miji/
     SKILL.md              the hub: scan, overlap check, adoption, merge, catalog, changelog
-    scripts/organizer.py  helper: scan, review, apply, discover, transfer, stamp, usage
+    scripts/organizer.py  helper: scan, review, feedback, apply, history, restore, observe, migrate, discover, transfer, stamp, usage
     scripts/apply.py      the apply command, loaded by organizer.py
+    scripts/history.py    the history, restore, observe and migrate commands, loaded by organizer.py
     scripts/transfer.py   the discover and transfer commands, loaded by organizer.py
     scripts/log_use.py    appends one line to the usage log
     references/           read only when needed: how to test and tune, catalog and changelog formats, platforms
@@ -170,7 +176,7 @@ skills/
   miji-cleanse/SKILL.md
 ```
 
-That is all of it: five instruction files, three reference files, four scripts, one HTML template and the tests. A skill is only a folder with a `SKILL.md`; repositories with many more files are usually also shipping plugin manifests, more reference docs or copies for several agent tools.
+That is all of it: five instruction files, three reference files, five scripts, one HTML template and the tests. A skill is only a folder with a `SKILL.md`; repositories with many more files are usually also shipping plugin manifests, more reference docs or copies for several agent tools.
 
 ### Helper commands
 
@@ -181,7 +187,11 @@ The skills call these; you rarely need to.
 | `organizer.py scan --home H --live L [--record]` | Lists every skill with its status and flags (`in_manual`, `link_kind`, `editable`, `origin`, `same_name_at`, `logs_usage`) as JSON, plus the skills in the project's other skills folders (`elsewhere_in_project`) and in every personal skills folder (`personal`). `--record` saves the state and keeps which skills were adopted |
 | `organizer.py review --home H --id ID --title T [--round N] [--doc LABEL PATH] [--diff LABEL OLD NEW] [--added LABEL NEW] [--removed LABEL OLD] [--changes FILE] [--wait] [--timeout S] [--no-open]` | Builds a review page with a fresh nonce and records the hash of every file shown; a missing path is an error, and rebuilding a round deletes its old feedback. With `--wait`, serves it locally, prints its URL, and prints your feedback when you submit |
 | `organizer.py feedback --home H --id ID --round N --decision approved\|changes-requested [--note TEXT]` | Records a decision you gave in chat, after the agent showed you the content there, for a page that was built; marked as from chat. A note goes only with changes-requested |
-| `organizer.py apply --home H --live L --id ID (--review RID \| --approved-in-chat QUOTE)` | Puts one approved unit live. What it removes comes from `staging/ID/UNIT.json`, which must be on the approved page. Checks the approval (latest round, that build's nonce, no general note, unit's own review id) and hashes, archives and checks the old version(s), swaps in the staged skill, moves the spec and the used review into the archive. A yes in chat is accepted only for one local skill, renamed and otherwise unchanged (same files and executable bits; text equal once the old name reads as the new one; a one-word name counts only where it is marked as a name, such as `/plan`, not in plain prose). The code is in `scripts/apply.py` |
+| `organizer.py apply --home H --live L --id ID (--review RID \| --approved-in-chat QUOTE [--edits-approved-in-chat QUOTE])` | Puts one approved unit live. Its kind and what it removes come from `staging/ID/UNIT.json`, which must be on the approved page; edits to other files come from `staging/ID/edits/`. Checks the approval (latest round, that build's nonce, no general note, unit's own review id), the hashes and the kind, records the full before and after in a new history entry and checks the copies, then swaps in the staged skill and writes the edits. A yes in chat is accepted only for an exact restore of a recorded version, or for one local skill, renamed and otherwise unchanged (same files and executable bits; text equal once the old name reads as the new one; a one-word name counts only where it is marked as a name, such as `/plan`, not in plain prose). The code is in `scripts/apply.py` |
+| `organizer.py history --home H [--skill NAME \| --entry ENTRY]` | Lists history entries newest first (or those that touched one skill), or shows one entry's record and files. Read-only |
+| `organizer.py restore --home H --live L --entry ENTRY --skill NAME [--side before\|after] [--id ID]` | Stages a restore unit from a version of a skill recorded in an entry (an unprefixed version as `miji-<name>`, marked as needing review) |
+| `organizer.py observe --home H --live L --skill NAME` | Records a hand change to, or the disappearance of, a skill in the manual as an `observed` entry (no approval; miji changes nothing) |
+| `organizer.py migrate --home H` | Brings the data in `H` up to this miji's format, keeping the old data in the history first. There are no steps yet: format 1 is the first |
 | `organizer.py discover --root DIR` | Lists the skills found under a folder, such as a cloned repository, with any symlinks inside each |
 | `organizer.py transfer --home H --source PATH_OR_NAME [--as NAME] [--origin TEXT]` | Copies a skill into the inbox as `miji-<name>` with an origin record. A name is looked up in every personal skills folder and the project's other skills folders, and refused if it is in more than one. Refuses a source containing symlinks, or one outside those folders that is a symlink or is reached through one inside its git repository; `--origin` is required unless the source is in one of those folders |
 | `organizer.py stamp --live L [--remove]` | Adds or removes the usage-logging line, pointing at this layout's logger; stamping and removing give back the same bytes. Needs miji in `L/miji`; lists what it skipped and why |
@@ -206,7 +216,10 @@ Standard library only. Each test builds a throwaway project in a temporary folde
 - The risk screen is the agent reading a skill against a list of risks, not a mechanical scanner.
 - The review page with `--wait` serves on `127.0.0.1` with a random token in the URL, which stops other web pages from posting to it. The command prints the URL and the agent relays it to you. On a remote or headless machine where you cannot reach that address, the agent shows the content in chat and records your answer with `feedback`.
 - An approval with an overall note counts as a request for another round; the page says so, and `apply` refuses it.
-- The approval that `apply` checks is a file check, not a security boundary. It stops an agent from applying a stale or different version from the one you approved (each page build has its own nonce, and a used approval moves to the archive), but an agent set on bypassing it could write the feedback file itself, record it with `feedback`, or post to the review URL (which is printed to the agent). What protects you is that the pages you approved, your feedback and `APPLIED.json` are all kept in the `miji` folder for you to check.
+- The approval that `apply` checks is a file check, not a security boundary. It stops an agent from applying a stale or different version from the one you approved (each page build has its own nonce, and a used approval moves into the history), but an agent set on bypassing it could write the feedback file itself, record it with `feedback`, or post to the review URL (which is printed to the agent). A folder made by hand under `history/` with a complete record would likewise make a skill count as in the manual. What protects you is that the pages you approved, your feedback and the history are all kept in the `miji` folder for you to check, and that nothing is committed without you (`docs/adr/0003`).
 - `transfer` refuses a skill containing symbolic links rather than copying whatever they point at.
+- An edit `apply` writes to another file never touches a personal folder, the `miji` folder, `.git`, `node_modules` or `__pycache__`, an `opencode.json`, `opencode.jsonc` or `.mcp.json` at any level, or anything in a `.claude`, `.agents` or `.opencode` folder at any depth, other than a file in another skill's folder in the manual's skills folder. Names are compared ignoring letter case, Unicode spelling, and trailing dots and spaces; it cannot change an executable bit.
 - Git submodules in the skills folder are left alone. Symlinked skills and skills that are their own git repository can be adopted by giving the project its own copy, which stops following the upstream.
 - A copied, fetched or merged skill does not follow its source. Transfer or cultivate again to pick up later changes.
+- The history grows with every unit and is never pruned. Every entry holds full copies of what it touched, so a project with many units carries all of them; that is the price of being able to restore anything.
+- Data from miji's unreleased layout (an `archive/` folder or a manifest without a `FORMAT` file) is not migrated; miji stops and says to handle it by hand.

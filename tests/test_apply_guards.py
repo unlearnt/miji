@@ -29,7 +29,7 @@ class RefusedBeforeAnyChange(Sandbox):
         self.assertNotIn("Traceback", p.stderr)
         self.assertIn(needle, p.stderr)
         self.assertTrue((self.live / "foo" / "SKILL.md").is_file())
-        self.assertFalse((self.home / "archive").exists())
+        self.assertFalse((self.home / "history").exists())
         return p.stderr
 
     def test_id_with_traversal(self):
@@ -92,11 +92,6 @@ class RefusedBeforeAnyChange(Sandbox):
         self.stage("adopt-foo", "miji-foo", body="Do the thing.\n", remove=["notes.txt"])
         self.refused(needle="skill folder")
 
-    def test_corrupt_manifest(self):
-        write(self.home / "manifest.json", "{broken")
-        self.stage("adopt-foo", "miji-foo", body="Do the thing.\n", remove=["foo"])
-        self.refused(needle="manifest.json")
-
 
 class Manifest(Sandbox):
     def test_without_a_manifest_apply_records_the_whole_live_state(self):
@@ -110,15 +105,14 @@ class Manifest(Sandbox):
         self.assertEqual(found[("live", "other")]["status"], "unchanged")
         self.assertTrue(found[("live", "miji-foo")]["in_manual"])
 
-    def test_old_format_manifest_without_adoptions(self):
+    def test_a_manifest_without_a_format_is_the_unreleased_layout(self):
         self.add_skill("miji-old")
         write(self.home / "manifest.json", json.dumps({"miji-old": {"folder": "miji-old", "name": "miji-old",
                                                                      "hash": "x"}}))
 
-        found = self.scan()
+        out = self.fails("scan", "--home", self.home, "--live", self.live)
 
-        self.assertFalse(found[("live", "miji-old")]["in_manual"])
-        self.assertEqual(found[("live", "miji-old")]["status"], "changed")
+        self.assertIn("by hand", out)
 
 
 class NoBytecode(Sandbox):
@@ -133,7 +127,7 @@ class NoBytecode(Sandbox):
 
 
 class InProcess(Sandbox):
-    """Faults that cannot be caused from outside: a bad archive copy, a failure after the swap began."""
+    """Faults that cannot be caused from outside: a bad copy into the entry, a failure after the swap began."""
 
     def setUp(self):
         super().setUp()
@@ -144,9 +138,9 @@ class InProcess(Sandbox):
         self.add_skill("foo")
         self.stage("adopt-foo", "miji-foo", body="Do the thing.\n", remove=["foo"])
         self.args = Namespace(home=str(self.home), live=str(self.live), id="adopt-foo", review=None,
-                              approved_in_chat="yes")
+                              approved_in_chat="yes", edits_approved_in_chat=None)
 
-    def test_archive_copy_that_does_not_match_stops_before_removing(self):
+    def test_entry_copy_that_does_not_match_stops_before_removing(self):
         real = shutil.copytree
 
         def bad_copy(src, dst, **kw):
@@ -159,7 +153,7 @@ class InProcess(Sandbox):
         self.assertIn("does not match", str(stop.exception.code))
         self.assertIn("Do the thing.", (self.live / "foo" / "SKILL.md").read_text())
 
-    def test_failure_after_swap_began_names_the_archive_and_state(self):
+    def test_failure_after_swap_began_names_the_entry_and_how_far_it_got(self):
         real = shutil.move
 
         def failing_move(src, dst):
@@ -170,9 +164,13 @@ class InProcess(Sandbox):
         with mock.patch.object(self.mod.shutil, "move", failing_move), self.assertRaises(SystemExit) as stop:
             self.mod.cmd_apply(self.args)
 
-        archive = next((self.home / "archive").iterdir())
-        self.assertIn(str(archive), str(stop.exception.code))
-        self.assertEqual(json.loads((archive / "APPLIED.json").read_text())["state"], "started")
+        entry = self.only_entry()
+        self.assertIn(str(entry), str(stop.exception.code))
+        record = self.record(entry)
+        self.assertEqual(record["state"], "started")
+        self.assertIn("placed the new skill", record["steps_done"])
+        self.assertTrue((entry / "before" / "skills" / "foo" / "SKILL.md").is_file())
+        self.assertTrue((entry / "after" / "skills" / "miji-foo" / "SKILL.md").is_file())
 
 
 if __name__ == "__main__":

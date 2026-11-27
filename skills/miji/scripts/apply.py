@@ -1,19 +1,20 @@
 """miji apply: put one approved unit live. Python 3 stdlib only.
 
 Imported by organizer.py, which provides the `apply` command; run it as `organizer.py apply`.
-The unit is HOME/staging/<id>/: UNIT.json (what it removes and uses up), the staged skill if any, and the
-spec and test notes. Everything is checked before anything is changed, the old versions are archived and
-the copies checked before anything live is removed, and APPLIED.json says how far it got.
+The unit is HOME/staging/<id>/: UNIT.json (its kind, what it removes and uses up), the staged skill if any,
+edits/ (new versions of other project files, at their project-relative paths), and the spec and test notes.
+Everything is checked before anything changes. Then the whole before and after goes into a new history entry
+and is checked there before anything live is removed, and the entry says how far apply got.
 """
 import json, os, re, shutil, sys
-from datetime import datetime, timezone
 from pathlib import Path
 
+import history as h
 import organizer as o
 
 UNIT_FILE = "UNIT.json"
-UNIT_KEYS = ("remove", "inbox")
-APPLY_RECORD = "APPLIED.json"
+UNIT_KEYS = ("kind", "remove", "inbox", "restore_of")
+KINDS = ("adoption", "merge", "improvement", "archive", "restore")
 EXEC_BITS = 0o111
 
 # ---------- the unit ----------
@@ -27,24 +28,29 @@ def stage_folder(home, unit_id):
         sys.exit(f"No staging folder at {stage}.")
     return stage
 
-def unit_lists(stage):
-    """(remove, inbox) from UNIT.json: the live skills this unit takes out and the inbox items it uses up."""
+def unit_spec(stage):
+    """UNIT.json: the unit's kind, the live skills it takes out, the inbox items it uses up (and, for a restore
+    staged by `restore`, which recorded version it came from)."""
     path = stage / UNIT_FILE
     if not path.is_file():
-        sys.exit(f'No {path}. Write it as {{"remove": [live skill names], "inbox": [inbox item names]}}.')
+        sys.exit(f'No {path}. Write it as {{"kind": "<{"|".join(KINDS)}>", "remove": [live skill names], '
+                 '"inbox": [inbox item names]}.')
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except ValueError as e:
         sys.exit(f"{path} is not valid JSON: {e}")
-    lists = [data.get(k, []) for k in UNIT_KEYS] if isinstance(data, dict) else None
-    if lists is None or set(data) - set(UNIT_KEYS) or not all(
-            isinstance(v, list) and all(isinstance(n, str) for n in v) for v in lists):
-        sys.exit(f'{path} must be {{"remove": [names], "inbox": [names]}} and nothing else.')
-    for key, names in zip(UNIT_KEYS, lists):
+    if not isinstance(data, dict) or set(data) - set(UNIT_KEYS):
+        sys.exit(f'{path} may only hold {", ".join(UNIT_KEYS)}.')
+    if data.get("kind") not in KINDS:
+        sys.exit(f'{path}: "kind" must be one of {", ".join(KINDS)}, not {data.get("kind")!r}.')
+    for key in ("remove", "inbox"):
+        names = data.get(key, [])
+        if not isinstance(names, list) or not all(isinstance(n, str) for n in names):
+            sys.exit(f'{path}: "{key}" must be a list of names.')
         twice = sorted({n for n in names if names.count(n) > 1})
         if twice:
             sys.exit(f'{path}: {", ".join(twice)} listed more than once under "{key}".')
-    return lists
+    return data
 
 def skip_entries(folder):
     """Relative paths of entries named like .git or node_modules: review pages never show them."""
@@ -52,7 +58,7 @@ def skip_entries(folder):
                   for d, dirs, files in os.walk(folder) for n in dirs + files if n in o.SKIP)
 
 def staged_skill(stage, live_dir, removes):
-    found = [d for d in sorted(stage.iterdir()) if (d / "SKILL.md").is_file()]
+    found = [d for d in sorted(stage.iterdir()) if d.name != "edits" and (d / "SKILL.md").is_file()]
     if len(found) > 1:
         sys.exit(f"{stage} holds more than one skill folder; a unit puts at most one skill live.")
     if not found:
@@ -74,7 +80,7 @@ def staged_skill(stage, live_dir, removes):
     return new
 
 def links_leaving(folder):
-    """Links inside `folder` that are absolute or point outside it; an archive copy of those would not hold."""
+    """Links inside `folder` that are absolute or point outside it; a copy kept in the history would not hold them."""
     real = folder.resolve()
     return [rel for rel in o.symlinks_in(folder)
             if os.path.isabs(os.readlink(folder / rel)) or not o.is_under((folder / rel).resolve(), real)]
@@ -84,14 +90,15 @@ def live_source(live_dir, name):
     if not (d.exists() or d.is_symlink()):
         sys.exit(f"'{name}' is not in {live_dir}.")
     if not d.is_dir():
-        sys.exit(f"{d} is not a skill folder (or a link to one); apply only archives skill folders.")
+        sys.exit(f"{d} is not a skill folder (or a link to one); apply only takes skill folders out.")
     if name in o.OWN_SKILLS:
         sys.exit(f"{name} is part of miji and is not changed by apply.")
     if o.link_kind(d) == "submodule":
         sys.exit(f"{d} is a git submodule; miji leaves submodules alone.")
     leaving = [] if d.is_symlink() else links_leaving(d)
     if leaving:
-        sys.exit(f"{d} has links pointing outside itself ({', '.join(leaving)}), which the archive copy could not "
+        sys.exit(f"{d} has links pointing outside itself ({', '.join(leaving)}), which the copy kept in the "
+                 "history could not "
                  "keep. Replace them with real files, or remove them, before applying.")
     return d
 
@@ -101,15 +108,138 @@ def inbox_item(home, name):
         sys.exit(f"'{name}' is not a folder in {home / 'inbox'}.")
     return p
 
-def unit_plan(home, live_dir, unit_id):
+def unit_plan(home, live_dir, project, unit_id):
     stage = stage_folder(home, unit_id)
-    removes, inbox = unit_lists(stage)
-    plan = {"stage": stage, "unit": stage / UNIT_FILE, "new": staged_skill(stage, live_dir, removes),
+    spec = unit_spec(stage)
+    removes = spec.get("remove", [])
+    plan = {"id": unit_id, "stage": stage, "unit": stage / UNIT_FILE, "kind": spec["kind"],
+            "restore_of": spec.get("restore_of"),
+            "new": staged_skill(stage, live_dir, removes),
             "removes": [live_source(live_dir, n) for n in removes],
-            "inbox": [inbox_item(home, n) for n in inbox]}
-    if not (plan["new"] or plan["removes"] or plan["inbox"]):
-        sys.exit(f"Nothing to apply: no staged skill and nothing listed in {plan['unit']}.")
+            "inbox": [inbox_item(home, n) for n in spec.get("inbox", [])]}
+    touched = {*removes, *([plan["new"].name] if plan["new"] else [])}
+    plan["edits"] = staged_edits(stage, project, home, live_dir, touched)
+    manual = h.manual(home)
+    check_kind(plan, manual)
+    check_edited_skills_recorded(plan, live_dir, manual)
     return plan
+
+def check_edited_skills_recorded(plan, live_dir, manual):
+    """An edit to a skill in the manual goes on top of the version the history records. If someone changed it
+    by hand since, that change has to be recorded first, or it would be held nowhere."""
+    for name in touched_names(plan, live_dir):
+        if name in manual and (live_dir / name).is_dir() and o.skill_digest(live_dir / name) != manual[name]:
+            sys.exit(f"{name} has changed by hand since the history last recorded it. Record that first with "
+                     f"`organizer.py observe --skill {name}`, then apply this unit.")
+
+def check_kind(plan, manual):
+    """The kind has to match what the unit does, where that is cheap to see."""
+    kind, new, removes = plan["kind"], plan["new"], [d.name for d in plan["removes"]]
+    sources = len(removes) + len(plan["inbox"])
+    problem = None
+    if kind == "archive":
+        problem = ("an archive puts no skill live, but one is staged" if new else
+                   f"an archive must list something under \"remove\" or \"inbox\" in {UNIT_FILE}" if not sources
+                   else None)
+    elif not new:
+        problem = f"a {kind} puts one skill live, and none is staged"
+    elif kind == "adoption":
+        problem = ("an adoption takes exactly one source" if sources != 1 else
+                   f"{removes[0]} is already in the manual, so changing it is an improvement"
+                   if removes and removes[0] in manual else None)
+    elif kind == "merge":
+        problem = "a merge takes two or more sources" if sources < 2 else None
+    elif kind == "improvement":
+        problem = (f"an improvement replaces one skill in the manual with a new version of itself: list "
+                   f"\"{new.name}\" alone under \"remove\"" if removes != [new.name] or len(plan["inbox"]) > 1 else
+                   f"{new.name} is not in the manual; a skill that is not in it yet is adopted, not improved"
+                   if new.name not in manual else None)
+    elif kind == "restore":
+        problem = ("a restore uses no inbox item and replaces at most the skill of the same name"
+                   if plan["inbox"] or set(removes) - {new.name} else None)
+    if problem:
+        sys.exit(f"{plan['unit']}: kind \"{kind}\" does not fit this unit: {problem}.")
+
+TOOL_CONFIG_FILES = {"opencode.json", "opencode.jsonc", ".mcp.json"}
+
+name_key = o.name_key
+
+def edit_rule_problem(parts, live_dir, touched):
+    """Why an edit at these project-relative path parts is not allowed, or None. Edits never touch git's or a
+    package manager's folders, a tool's config, or a tool's own folder at any depth, except a skill folder in
+    LIVE that this unit neither replaces nor puts live and that is not one of miji's own."""
+    keys = [name_key(p) for p in parts]
+    odd = next((p for p in parts if p != p.rstrip(". ")), None)
+    if odd:
+        return f"the path part {odd!r} ends in a dot or space, which some systems ignore"
+    skip = next((p for p, k in zip(parts, keys) if k in {name_key(n) for n in o.SKIP}), None)
+    if skip:
+        return f"{skip} is never edited; remove it from edits/"
+    if keys[-1] in {name_key(n) for n in TOOL_CONFIG_FILES}:
+        return f"{parts[-1]} is a tool's settings file, which miji never changes"
+    dotdirs = {name_key(d) for d in o.PROJECT_DOTDIRS}
+    in_live = keys[:2] == [name_key(live_dir.parent.name), name_key(live_dir.name)] and len(parts) >= 4
+    tool_folder = next((p for i, (p, k) in enumerate(zip(parts, keys)) if k in dotdirs and not (in_live and i == 0)),
+                       None)
+    if tool_folder or (keys[0] in dotdirs and not in_live):
+        return (f"{tool_folder or parts[0]} is a tool's own folder (settings, other skills folders); an edit there "
+                "may only change a file inside a skill folder in the skills folder")
+    if in_live and keys[2] in {name_key(n) for n in (*touched, *o.OWN_SKILLS)}:
+        return (f"it is inside {parts[2]}, which this unit replaces or puts live, or which is miji's own; change "
+                "that skill through the staged copy instead")
+    return None
+
+def check_edit_target(target, rel, project, home, live_dir, touched):
+    parts = list(Path(rel).parts)
+    for depth in range(len(parts), 0, -1):
+        here = project.joinpath(*parts[:depth])
+        if here.is_symlink():
+            sys.exit(f"Edit {rel}: {here} is a symbolic link; edits are written only to real project files.")
+        if depth < len(parts) and here.exists() and not here.is_dir():
+            sys.exit(f"Edit {rel}: {here} is a file, so nothing can be written below it.")
+    if any(o.is_under(target, root) for root in o.personal_roots()):
+        sys.exit(f"Edit {rel} would land under a personal folder; miji never writes there.")
+    if o.is_under(target, home):
+        sys.exit(f"Edit {rel} would land inside HOME ({home}), which only miji's own commands write.")
+    problem = edit_rule_problem(parts, live_dir, touched)
+    if problem:
+        sys.exit(f"Edit {rel} is refused: {problem}.")
+    if target.exists() and not target.is_file():
+        sys.exit(f"Edit {rel}: {target} exists and is not a file.")
+
+def check_edit_mode(staged, target, rel):
+    """An edit keeps the file it replaces executable or not; a new file may not be executable."""
+    staged_exec = bool(staged.stat().st_mode & EXEC_BITS)
+    target_exec = target.is_file() and bool(target.stat().st_mode & EXEC_BITS)
+    if staged_exec != target_exec:
+        sys.exit(f"Edit {rel}: the staged file is {'' if staged_exec else 'not '}executable and "
+                 f"{'the file it replaces is' if target.is_file() and target_exec else 'the target is not'} "
+                 "executable. Match the executable bit; a new file may not be executable.")
+
+def staged_files(folder):
+    """Every file under `folder`, nothing filtered out, refusing links."""
+    links = o.symlinks_in(folder) + [(Path(d) / n).relative_to(folder).as_posix()
+                                     for d, dirs, _ in os.walk(folder) for n in dirs if n in o.SKIP
+                                     and (Path(d) / n).is_symlink()]
+    if links:
+        sys.exit(f"{folder} contains symbolic links ({', '.join(sorted(set(links)))}); stage each edit as a real file.")
+    return sorted(Path(d) / n for d, _, files in os.walk(folder) for n in files)
+
+def staged_edits(stage, project, home, live_dir, touched):
+    """The files in staging/<id>/edits/, each the new version of the project file at the same relative path."""
+    folder = stage / "edits"
+    if folder.is_symlink():
+        sys.exit(f"{folder} is a symbolic link; stage edits in a real folder.")
+    if not folder.is_dir():
+        return []
+    edits = []
+    for f in staged_files(folder):
+        rel = f.relative_to(folder)
+        target = project / rel
+        check_edit_target(target, rel.as_posix(), project, home, live_dir, touched)
+        check_edit_mode(f, target, rel.as_posix())
+        edits.append({"path": rel.as_posix(), "staged": f, "target": target})
+    return edits
 
 # ---------- approval ----------
 
@@ -172,11 +302,12 @@ def check_shown(record, n, must_show):
 
 def review_approval(home, unit_id, review, plan):
     rid, unit_rid = o.review_id(review), o.review_id(unit_id)
-    if rid != unit_rid and not rid.startswith(unit_rid + "-"):
-        sys.exit(f"Review '{rid}' does not belong to unit '{unit_id}': its id must be '{unit_rid}' "
-                 f"or start with '{unit_rid}-'.")
+    if rid not in (unit_rid, f"{unit_rid}-diff"):
+        sys.exit(f"Review '{rid}' does not belong to unit '{unit_id}': apply on '{unit_rid}-diff' (or '{unit_rid}' "
+                 "for an archive unit's one review).")
     n, record, source = check_approved(home, rid)
-    must = [plan["unit"]]
+    must = [plan["unit"], *(e["staged"] for e in plan["edits"]), *(e["target"] for e in plan["edits"]
+                                                                       if e["target"].is_file())]
     if plan["new"]:
         must += [*o.files_of(plan["new"]), *(f for d in plan["removes"] if not d.is_symlink() for f in o.files_of(d))]
     check_shown(record, n, must)
@@ -196,23 +327,26 @@ def name_line_index(text):
 def name_pattern(name):
     """Where an old name may be read as the new one. A name of several parts (code-review) is unlikely to be
     an ordinary word, so any whole-word use counts. A one-word name (plan, not) counts only where it is marked
-    as a name: a command (/plan, with nothing before the slash), a path part (skills/plan/), in backticks,
-    followed by the word skill, or a whole heading (# plan, in any letter case). In plain prose, quotes included (and/or, the
-    plan's scope, "plan"), it is left as the word it probably is."""
+    as a name: a command (/plan, with only the line start, whitespace, an opening bracket or a backtick before
+    the slash), a path part between two slashes after a word-character part (skills/plan/, never ://plan or
+    ~/plan), in backticks, followed by the word skill, or a whole heading (# plan, in any letter case). In plain
+    prose, quotes included (and/or, the plan's scope, "plan"), it is left as the word it probably is."""
     word, before, after = re.escape(name), r"(?<![\w-])", r"(?![\w-])"
     if not name.isalpha():
         return f"{before}{word}{after}"
-    command, path_part = rf"(?<=/)(?<![\w.-]/){word}{after}", rf"(?<=/){word}(?=/)"
+    command = rf"(?<=/)(?<![^\s(\[{{`]/){word}{after}"
+    path_part = rf"(?<=[\w.-]/){word}(?=/)"
     ticked = rf"(?<=`){word}{after}|{before}{word}(?=`)"
     return rf"{command}|{path_part}|{ticked}|{before}{word}(?=\s+skill\b)|(?<=# )(?i:{word})(?=\s*$)"
 
 def rename_only(old_text, new_text, old_names, new_name, name_line=None):
     """True when the texts match once every old name (see name_pattern) is read as the new one, apart from the
-    frontmatter name line (index `name_line`), which may become `name: <new>`."""
+    frontmatter name line (index `name_line`), which may become `name: <new>`, keeping its line ending."""
     a, b = old_text.split("\n"), new_text.split("\n")
     names = re.compile("|".join(name_pattern(n) for n in sorted(old_names)))
+    renamed = lambda x: f"name: {new_name}" + ("\r" if x.endswith("\r") else "")
     return len(a) == len(b) and all(
-        names.sub(new_name, x) == names.sub(new_name, y) or (i == name_line and y == f"name: {new_name}")
+        names.sub(new_name, x) == names.sub(new_name, y) or (i == name_line and y == renamed(x))
         for i, (x, y) in enumerate(zip(a, b)))
 
 def old_names_of(src):
@@ -236,8 +370,10 @@ def same_but_renamed(x_path, y_path, rel, old_names, new_name):
         old_text, new_text = x.decode("utf-8"), y.decode("utf-8")
     except UnicodeDecodeError:
         return False
-    name_line = name_line_index(old_text) if rel == "SKILL.md" else None
-    return rename_only(old_text, new_text, old_names, new_name, name_line)
+    if rel != "SKILL.md":
+        return rename_only(old_text, new_text, old_names, new_name)
+    old_text, new_text = (o.unstamped(t.encode("utf-8")).decode("utf-8") for t in (old_text, new_text))
+    return rename_only(old_text, new_text, old_names, new_name, name_line_index(old_text))
 
 def not_a_rename(src, new):
     """Files of the staged skill that differ from the source by more than the rename, mode included."""
@@ -249,11 +385,33 @@ def not_a_rename(src, new):
             if not same_but_renamed(before[rel], after[rel], rel, old_names, new.name)]
     return bad
 
-def chat_approval(home, plan, quote):
-    """A yes in chat covers one simple adoption: one local source, renamed, nothing else changed."""
+def chat_restore(home, plan, quote):
+    """A yes in chat covers a restore only of a version an approved unit put in the manual, unchanged."""
+    new, origin = plan["new"], plan["restore_of"] or {}
+    if origin.get("renamed_from"):
+        sys.exit(f"{new.name} was restored from {origin['renamed_from']}, a version from before it joined the "
+                 "manual, so it needs both reviews: pass --review.")
+    if o.skill_digest(new) not in h.reviewed_versions(home, new.name):
+        sys.exit(f"{new.name} as staged is not a version an approved unit put in the manual (a changed or "
+                 "partial version, one recorded only by an observed hand edit, or one that was never adopted). "
+                 "Keep the kind `restore` and take it through both reviews with --review.")
+    return {"kind": "chat", "quote": quote, "restore_of": plan["restore_of"]}
+
+def chat_approval(home, plan, quote, edits_quote):
+    """A yes in chat covers a simple adoption (one local source, renamed, nothing else changed) or a restore of
+    a version an approved unit left, unchanged. Edits to other files need their own yes."""
+    if plan["kind"] not in ("adoption", "restore"):
+        sys.exit(f"A yes in chat covers one adoption or one exact restore; a {plan['kind']} needs approval on "
+                 "a review page, so pass --review.")
+    if plan["edits"] and not edits_quote:
+        sys.exit("This unit edits other files (" + ", ".join(e["path"] for e in plan["edits"]) + "). The yes to "
+                 "the skill does not cover them: show the person each exact edit, and pass their yes with "
+                 "--edits-approved-in-chat QUOTE.")
+    approval = chat_restore(home, plan, quote) if plan["kind"] == "restore" else rename_approval(home, plan, quote)
+    return {**approval, "edits_quote": edits_quote} if plan["edits"] else approval
+
+def rename_approval(home, plan, quote):
     new, sources = plan["new"], plan["removes"] + plan["inbox"]
-    if not new:
-        sys.exit("An archive-only unit needs its spec approved on a review page; pass --review.")
     if len(sources) != 1:
         sys.exit(f"A yes in chat covers exactly one skill being adopted; {UNIT_FILE} lists {len(sources)}. "
                  "Several sources make it a merge, which takes the full path.")
@@ -269,101 +427,98 @@ def chat_approval(home, plan, quote):
                  f"{', '.join(changed)}. Changed text takes the full path.")
     return {"kind": "chat", "quote": quote, "source": str(src)}
 
-# ---------- archive, swap, record ----------
+# ---------- carrying the unit out ----------
 
-def new_archive(home, unit_id):
-    base = home / "archive" / f"{datetime.now().strftime('%Y-%m-%d')}-{unit_id}"
-    path, n = base, 1
-    while path.exists():
-        n += 1
-        path = base.with_name(f"{base.name}-{n}")
-    path.mkdir(parents=True)
-    return path
+STEPS = ("removed the old skills", "placed the new skill", "wrote the edits", "kept the inbox items",
+         "kept the unit", "kept the reviews")
 
-def snapshot(removes, dest):
-    """Copy each live folder into the archive and check the copy; return symlink targets, which are not copied."""
-    links = {}
-    for d in removes:
-        if d.is_symlink():
-            links[d.name] = os.readlink(d)
-            continue
-        copy = dest / "live" / d.name
-        shutil.copytree(d, copy, symlinks=True)
-        if o.digest(copy) != o.digest(d):
-            sys.exit(f"The archive copy {copy} does not match {d}; nothing live was changed.")
-    return links
-
-def swap(plan, live_dir, dest):
-    for d in plan["removes"]:
-        if d.is_symlink():
-            d.unlink()
-        else:
-            shutil.rmtree(d)
-    if plan["new"]:
+def do_step(step, plan, live_dir, entry, home, approval):
+    if step == STEPS[0]:
+        for d in plan["removes"]:
+            if d.is_symlink():
+                d.unlink()
+            else:
+                shutil.rmtree(d)
+    elif step == STEPS[1] and plan["new"]:
         shutil.move(str(plan["new"]), str(live_dir / plan["new"].name))
-    for item in plan["inbox"]:
-        (dest / "inbox").mkdir(exist_ok=True)
-        record = o.origin_path(item.parent, item.name)
-        shutil.move(str(item), str(dest / "inbox" / item.name))
-        if record.exists():
-            shutil.move(str(record), str(dest / "inbox" / record.name))
-    shutil.move(str(plan["stage"]), str(dest / "staging"))
+    elif step == STEPS[2]:
+        for e in plan["edits"]:
+            e["target"].parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(e["staged"], e["target"])  # content only: the target keeps its own mode
+    elif step == STEPS[3]:
+        for item in plan["inbox"]:  # already copied into the entry and checked
+            shutil.rmtree(item)
+            o.origin_path(item.parent, item.name).unlink(missing_ok=True)
+    elif step == STEPS[4]:
+        shutil.move(str(plan["stage"]), str(entry / "unit"))
+    elif step == STEPS[5]:
+        consume_review(home, plan["id"], entry)
 
-def consume_review(home, approval, dest):
-    """Move the approved review's pages and feedback into the archive, so that approval cannot be used again."""
-    rid = approval.get("review")
-    files = [p for p in (home / "reviews").glob(f"{rid}-r*") if re.match(rf"{re.escape(rid)}-r\d+\.", p.name)]
+def consume_review(home, unit_id, entry):
+    """Move the unit's review pages and feedback into the entry: its own review ids exactly, <id>, <id>-spec
+    and <id>-diff, so the record of both approvals is in the history and neither can be used again. Another
+    unit whose id merely starts with this one keeps its reviews."""
+    ids = "|".join(re.escape(o.review_id(unit_id) + s) for s in ("", "-spec", "-diff"))
+    files = [p for p in (home / "reviews").glob("*") if re.fullmatch(rf"(?:{ids})-r\d+\..+", p.name)]
     if files:
-        (dest / "reviews").mkdir(exist_ok=True)
+        (entry / "reviews").mkdir(exist_ok=True)
     for p in files:
-        shutil.move(str(p), str(dest / "reviews" / p.name))
+        shutil.move(str(p), str(entry / "reviews" / p.name))
 
-def updated_manifest(manifest, live_dir, plan):
-    """Without a manifest yet, this is the first record: all of LIVE, as `scan --record` would write it."""
-    base = manifest if manifest is not None else {
-        k: {"folder": k, "name": s["name"], "hash": s["hash"], "adopted": False}
-        for k, s in o.read_skills(live_dir, "live").items()}
-    kept = {k: v for k, v in base.items() if k not in {d.name for d in plan["removes"]}}
-    if plan["new"]:
-        name = plan["new"].name
-        kept[name] = {"folder": name, "name": name, "hash": o.digest(live_dir / name), "adopted": True}
-    return kept
+def touched_names(plan, live_dir):
+    """Live skills whose files an edit changes (a neighbour's sharpened description). The edit rules allow only
+    <dotdir>/skills/<skill>/... inside a tool folder, so the skill is the third path part."""
+    live_keys = [name_key(live_dir.parent.name), name_key(live_dir.name)]
+    return sorted({Path(e["path"]).parts[2] for e in plan["edits"]
+                   if [name_key(p) for p in Path(e["path"]).parts[:2]] == live_keys})
 
-def save_record(dest, record):
-    (dest / APPLY_RECORD).write_text(json.dumps(record, indent=1), encoding="utf-8")
+def skill_digests(names, live_dir):
+    return {n: o.skill_digest(live_dir / n) for n in names if (live_dir / n).is_dir()}
 
-def finish(home, live_dir, plan, approval, manifest, dest):
-    try:
-        swap(plan, live_dir, dest)
-        if approval["kind"] == "review":
-            consume_review(home, approval, dest)
-        o.save_manifest(home, updated_manifest(manifest, live_dir, plan))
-    except OSError as e:
-        sys.exit(f"apply stopped part way: {e}. {dest / APPLY_RECORD} still says 'started'. The old version(s) "
-                 f"are safe in {dest / 'live'}; LIVE, the inbox and staging may be partly moved, and the manifest "
-                 "was not updated. Compare LIVE with that record, restore from the archive or finish by hand, "
-                 "then run scan --record.")
+def carry_out(plan, live_dir, entry, home, approval, record):
+    for step in STEPS:
+        try:
+            do_step(step, plan, live_dir, entry, home, approval)
+        except OSError as e:
+            sys.exit(f"apply stopped part way, at \"{step}\": {e}. {entry / h.ENTRY_FILE} still says 'started' "
+                     f"and lists the steps done: {', '.join(record['steps_done']) or 'none'}. Everything this unit "
+                     f"touches is in {entry}: before/ holds every old version and after/ every new one. Finish the "
+                     "remaining steps by hand from there, or put the old versions back, then run scan --record.")
+        record["steps_done"].append(step)
+        h.save_record(entry, record)
+
+def entry_key(plan, approval, previous):
+    staged = o.digest(plan["new"]) if plan["new"] else ""
+    return json.dumps([plan["unit"].read_text(encoding="utf-8"), staged, approval, previous], sort_keys=True)
 
 def cmd_apply(a):
-    """Put one approved unit live: check everything, archive what it replaces, swap the staged skill in."""
+    """Put one approved unit live: check everything, record the whole before and after, then swap."""
     home, live_dir = Path(a.home).expanduser(), Path(a.live).expanduser().resolve()
-    manifest = o.load_manifest(home)
-    plan = unit_plan(home, live_dir, a.id)
-    approval = chat_approval(home, plan, a.approved_in_chat) if a.approved_in_chat else \
-        review_approval(home, a.id, a.review, plan)
-    dest = new_archive(home, a.id)
+    project = Path(os.path.abspath(Path(a.live).expanduser())).parent.parent
+    plan = unit_plan(home, live_dir, project, a.id)
+    if a.edits_approved_in_chat and not a.approved_in_chat:
+        sys.exit("--edits-approved-in-chat goes with --approved-in-chat; with --review the page covers the edits.")
+    approval = chat_approval(home, plan, a.approved_in_chat, a.edits_approved_in_chat) if a.approved_in_chat \
+        else review_approval(home, a.id, a.review, plan)
+    had_cache, previous = o.load_cache(home) is not None, h.last_complete(home)
+    touched = touched_names(plan, live_dir)
+    entry = h.new_entry(home, a.id, entry_key(plan, approval, previous))
     try:
-        links = snapshot(plan["removes"], dest)
+        copies = h.record_before_and_after(plan, entry)
     except OSError as e:
-        sys.exit(f"Could not archive the old version(s) ({e}); nothing live was changed. Partial copy: {dest}")
-    record = {"id": a.id, "state": "started", "approval": approval, "archive": str(dest),
-              "added": plan["new"] and plan["new"].name, "removed": [d.name for d in plan["removes"]],
-              "symlink_targets": links, "inbox_archived": [p.name for p in plan["inbox"]]}
-    save_record(dest, record)
-    finish(home, live_dir, plan, approval, manifest, dest)
-    record = {**record, "state": "complete", "applied": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-              "kept": sorted(p.name for p in (dest / "staging").iterdir())}
-    save_record(dest, record)
+        sys.exit(f"Could not record the unit in {entry} ({e}); nothing live was changed.")
+    record = {"format": h.FORMAT, "entry": entry.name, "id": a.id, "kind": plan["kind"], "state": "started",
+              "previous": previous, "started": h.precise_now(), "approval": approval,
+              "added": plan["new"] and plan["new"].name,
+              "removed": [d.name for d in plan["removes"]], "inbox": [p.name for p in plan["inbox"]],
+              "restore_of": plan["restore_of"], **copies, "touched_before": skill_digests(touched, live_dir),
+              "steps_done": []}
+    h.save_record(entry, record)
+    carry_out(plan, live_dir, entry, home, approval, record)
+    record = {**record, "state": "complete", "completed": h.precise_now(),
+              "touched_after": skill_digests(touched, live_dir)}
+    h.save_record(entry, record)
+    o.refresh_cache(home, live_dir, seed_all=not had_cache)
     json.dump(record, sys.stdout, indent=1)
     print()
 
@@ -374,5 +529,8 @@ def add_apply_parser(sub):
     p.add_argument("--id", required=True, help=f"the unit; its folder is HOME/staging/ID, with {UNIT_FILE}")
     how = p.add_mutually_exclusive_group(required=True)
     how.add_argument("--review", help="the review id (ID or ID-something) whose latest round must be approved")
-    how.add_argument("--approved-in-chat", metavar="QUOTE", help="a simple adoption: the person's yes, quoted")
+    how.add_argument("--approved-in-chat", metavar="QUOTE",
+                     help="a simple adoption or an exact restore: the person's yes, quoted")
+    p.add_argument("--edits-approved-in-chat", metavar="QUOTE",
+                   help="with --approved-in-chat: the person's separate yes to the exact edits of other files")
     p.set_defaults(fn=cmd_apply)

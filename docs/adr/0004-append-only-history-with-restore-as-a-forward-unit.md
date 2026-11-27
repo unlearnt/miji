@@ -1,0 +1,15 @@
+# History is append-only, and getting something back is a new unit
+
+Every applied unit is one entry in the history, holding the complete before and after of every file it touched, including files outside the skills folder. Entries are never edited or deleted. There is no undo: to get an earlier state back, the person chooses which parts of it they want, and miji builds a new state from the current one plus those parts and appends it as a restore. From `a -> b -> c`, wanting `a` back produces `a -> b -> c -> d`, where `d` carries the chosen parts of `a`.
+
+The history is the record of what is in the manual. The manifest is a cache rebuilt from it. Entries are named by timestamp and a short slug, not a counter, so two people on separate branches can both append without colliding.
+
+## Considered Options
+
+- **An undo command that reverses one unit.** Rejected: once later units have built on it, undoing it either throws their work away or has to be refused, and both are surprising. A forward restore has neither problem, because nothing is removed from the history and the person picks what comes back.
+- **The manifest as the record, rewritten in place.** Rejected: it could disagree with the changelog and archive, and a merge conflict in it could corrupt the record of what was adopted.
+- **Using git as the history.** Rejected: miji leaves committing to the person, a unit is not one commit, and a project need not be a git repository.
+
+## Consequences
+
+The history grows with every change and is never pruned. Because it is committed, a teammate who lost a skill to someone else's cleanse can restore it themselves, which is what protects them now that usage logs are personal and never shared. Restoring a whole skill exactly as an approved unit left it needs one yes in chat; restoring parts, a changed version, or a version that was never reviewed is still a restore but takes both reviews. A change made by hand outside miji is recorded as an `observed` entry, which is part of the history but not a unit.

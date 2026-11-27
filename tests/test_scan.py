@@ -1,4 +1,5 @@
 """scan: in_manual from the manifest (4), corrupt manifest (20), link_kind (23), the ~/.claude guard (10)."""
+import json
 import subprocess
 import unittest
 
@@ -40,12 +41,13 @@ class InManual(Sandbox):
 
 
 class Manifest(Sandbox):
-    def test_corrupt_manifest_gives_a_clean_error(self):
+    def test_corrupt_manifest_is_rebuilt(self):
+        self.scan()
         write(self.home / "manifest.json", "{not json")
 
-        out = self.fails("scan", "--home", self.home, "--live", self.live)
+        self.scan()
 
-        self.assertIn("manifest.json", out)
+        self.assertEqual(json.loads((self.home / "manifest.json").read_text())["format"], 1)
 
 
 @in_layouts(".opencode")

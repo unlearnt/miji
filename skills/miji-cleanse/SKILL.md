@@ -14,7 +14,7 @@ It is a companion to the miji skill. TOOL is `../miji/scripts/organizer.py` rela
 This skill is one part of miji, which has a single purpose: keeping this project's skills organized and understood by the person who owns them. Three rules hold in every part.
 
 - **The person decides.** For every decision that is theirs to make, ask one question at a time and give your recommendation with it. Settle by reading the files whatever can be settled that way. Keep asking until no question is open and they have no doubt left; an unsure answer is another question, not a yes.
-- **Approved on the review page before anything changes.** Once the decisions are made, write them up as a spec, show it on the review page, and take comments until the person approves it there. Only then change a live skill. Where text is rewritten, the miji skill adds a second review of the exact diff. A cleanse is what miji calls an archive unit: it only moves folders, so one approved spec review is the whole gate. (miji's other exception is a simple adoption, which needs a yes in chat; nothing here is one.)
+- **Approved on the review page before anything changes.** Once the decisions are made, write them up as a spec, show it on the review page, and take comments until the person approves it there. Only then change a live skill. Where text is rewritten, the miji skill adds a second review of the exact diff. A cleanse is what miji calls an archive unit: it only moves folders, so one approved spec review is the whole gate. (miji's other exceptions, a simple adoption and a restore of a version an approved unit left, unchanged, need a yes in chat; nothing here is either. A skill archived here can come back later through a restore in the miji skill: one that was in the manual on a yes in chat, a pending one as `miji-<name>` through both reviews.)
 - **The manual stays readable.** A run is not finished until `HOME/CATALOG.md` and the changelog show what changed, in the formats in the miji skill's `references/records.md`, and you have told the person where to read them. If the catalog does not exist yet, load the miji skill and build it first.
 
 ## The usage log
@@ -76,7 +76,7 @@ Logging starts from the moment it is turned on. With no history there is nothing
 
 3. **Ask.** Take the candidates one at a time: give the evidence, your recommendation, and what they would lose (the requests that skill answers, and whether another skill covers them). The decisions are theirs: archive or keep, and for a keep, whether anything should change so it gets used (a sharper description, a merge through miji). Nothing is archived without a clear yes for that skill; if they hesitate, keep it and say it can be looked at again next time.
 
-4. **Spec and review.** Write `HOME/staging/cleanse-<date>/SPEC.md`: for each skill decided on, its name, the usage numbers, what it was for, the decision (archive or keep) and the person's reason, and for each archive how to restore it. Beside it write `HOME/staging/cleanse-<date>/UNIT.json` listing the skills to archive, `{"remove": ["<skill>", "<other skill>"]}`; `apply` takes the list from this file, so it has to be on the page the person approves. Show both on the review page and handle the feedback as the miji skill describes under "3. Review gate one: the spec" and "4. Handling feedback":
+4. **Spec and review.** Write `HOME/staging/cleanse-<date>/SPEC.md`: for each skill decided on, its name, the usage numbers, what it was for, the decision (archive or keep) and the person's reason, and for each archive how to restore it. Beside it write `HOME/staging/cleanse-<date>/UNIT.json` with the kind and the skills to archive, `{"kind": "archive", "remove": ["<skill>", "<other skill>"]}`; `apply` takes the list from this file, so it has to be on the page the person approves. Show both on the review page and handle the feedback as the miji skill describes under "3. Review gate one: the spec" and "4. Handling feedback":
 
    ```bash
    python3 TOOL review --home HOME --id cleanse-<date> --round 1 --wait \
@@ -93,10 +93,10 @@ Logging starts from the moment it is turned on. With no history there is nothing
    python3 TOOL apply --home HOME --live LIVE --id cleanse-<date> --review cleanse-<date>
    ```
 
-   It checks the approval and that the spec and `UNIT.json` are unchanged since the page was built, copies each skill to `HOME/archive/<date>-cleanse-<date>/live/` and checks the copy before taking it out of LIVE, and moves the spec, `UNIT.json` and the review into that archive folder too. It refuses miji's own skills and git submodules. A symlinked skill is only unlinked, its target left where it is and recorded in `APPLIED.json`; tell the person where it really lives. Then:
+   It checks the approval and that the spec and `UNIT.json` are unchanged since the page was built, then writes one history entry, whose name (`<UTC timestamp>-cleanse-<date>-<suffix>`) it prints, under `HOME/history/`, holding a checked copy of each skill under `before/skills/` before taking it out of LIVE, and moves the spec, `UNIT.json` and the review into that entry too. It refuses miji's own skills and git submodules. A symlinked skill is copied into the entry and only unlinked, its target left where it is and recorded in the entry; tell the person where it really lives. Then:
 
-   - Write a changelog entry of type `archived` in the format in the miji skill's `references/records.md`, with the usage numbers as the reason, the round the spec was approved in, and the restore step (copy the folder from the archive back into LIVE).
-   - Update `HOME/CATALOG.md`: move the entry to the "Archived" section with the date, the reason and the archive folder, and adjust the counts.
+   - Write a changelog file named after the entry `apply` printed, of type `archived`, in the format in the miji skill's `references/records.md`, with the usage numbers as the reason, the round the spec was approved in, and how to bring a skill back (a restore from this entry).
+   - Update `HOME/CATALOG.md`: move the entry to the "Archived" section with the date, the reason and the history entry, and adjust the counts.
 
    Then record the new state:
 
@@ -104,4 +104,4 @@ Logging starts from the moment it is turned on. With no history there is nothing
    python3 TOOL scan --home HOME --live LIVE --record
    ```
 
-6. **Finish.** Say what was archived, where it went, how to bring one back, what was kept and why, and where the updated catalog and the new changelog entries are. If nothing was archived, the catalog needs no change; say so.
+6. **Finish.** Say what was archived, which history entry holds it, how one comes back (a restore through the miji skill: on a yes if it was in the manual, through both reviews as `miji-<name>` if it was pending), what was kept and why, and where the updated catalog and the new changelog entries are. If nothing was archived, the catalog needs no change; say so.

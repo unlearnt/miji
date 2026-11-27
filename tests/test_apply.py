@@ -1,4 +1,4 @@
-"""apply: approval tied to one page build and one unit, archive before removing, keep the spec."""
+"""apply: approval tied to one page build and one unit, a history entry before anything is removed."""
 import json
 import subprocess
 import sys
@@ -6,12 +6,6 @@ import unittest
 import urllib.request
 
 from support import TOOL, Sandbox, in_layouts, write
-
-
-def only(folder):
-    items = list(folder.iterdir())
-    assert len(items) == 1, items
-    return items[0]
 
 
 @in_layouts(".opencode")
@@ -112,7 +106,7 @@ class Approval(Sandbox):
 
 @in_layouts(".opencode")
 class Adoption(Sandbox):
-    def test_archives_swaps_and_keeps_spec_tests_and_review(self):
+    def test_records_an_entry_swaps_and_keeps_spec_tests_and_review(self):
         self.add_skill("foo")
         unit = self.stage("adopt-foo", "miji-foo", remove=["foo"])
         write(unit / "TESTS.md", "# Tests\n")
@@ -125,13 +119,14 @@ class Adoption(Sandbox):
         self.assertEqual(p.returncode, 0, p.stderr)
         self.assertFalse((self.live / "foo").exists())
         self.assertIn("better", (self.live / "miji-foo" / "SKILL.md").read_text())
-        archive = only(self.home / "archive")
-        self.assertTrue((archive / "live" / "foo" / "SKILL.md").is_file())
-        self.assertTrue((archive / "staging" / "TESTS.md").is_file())
-        self.assertTrue((archive / "reviews" / "adopt-foo-diff-r1.feedback.txt").is_file())
+        entry = self.only_entry()
+        self.assertTrue((entry / "before" / "skills" / "foo" / "SKILL.md").is_file())
+        self.assertIn("better", (entry / "after" / "skills" / "miji-foo" / "SKILL.md").read_text())
+        self.assertTrue((entry / "unit" / "TESTS.md").is_file())
+        self.assertTrue((entry / "reviews" / "adopt-foo-diff-r1.feedback.txt").is_file())
         self.assertFalse(unit.exists())
-        record = json.loads((archive / "APPLIED.json").read_text())
-        self.assertEqual((record["state"], record["approval"]["round"]), ("complete", 1))
+        record = self.record(entry)
+        self.assertEqual((record["state"], record["approval"]["round"], record["kind"]), ("complete", 1, "adoption"))
 
     def test_symlinked_skill_is_unlinked_and_its_target_left_alone(self):
         target = self.add_skill("foo", root=self.project / ".agents" / "skills").parent
@@ -143,8 +138,7 @@ class Adoption(Sandbox):
         self.assertEqual(p.returncode, 0, p.stderr)
         self.assertFalse((self.live / "foo").is_symlink())
         self.assertTrue((target / "SKILL.md").is_file())
-        record = json.loads((only(self.home / "archive") / "APPLIED.json").read_text())
-        self.assertEqual(record["symlink_targets"], {"foo": str(target)})
+        self.assertEqual(self.record(self.only_entry())["symlink_targets"], {"foo": str(target)})
 
     def test_refuses_to_overwrite_a_live_skill_it_was_not_told_to_replace(self):
         self.add_skill("miji-foo")
@@ -167,10 +161,10 @@ class SimpleAdoption(Sandbox):
         self.ok("transfer", "--home", self.home, "--source", self.root / "src" / "foo", *extra)
 
     def stage_copy(self, inbox=("miji-foo",), body="Do the thing.\n"):
-        stage = self.stage("adopt-foo", inbox=inbox)
+        stage = self.stage("adopt-foo", inbox=inbox, kind="adoption")
         self.add_skill("miji-foo", root=stage, body=body)
 
-    def test_local_inbox_item_moves_origin_into_archive(self):
+    def test_local_inbox_item_moves_origin_into_the_entry(self):
         self.transfer("local")
         self.stage_copy()
 
@@ -178,7 +172,7 @@ class SimpleAdoption(Sandbox):
 
         self.assertEqual(p.returncode, 0, p.stderr)
         self.assertEqual(list((self.home / "inbox").iterdir()), [])
-        self.assertTrue((only(self.home / "archive") / "inbox" / "miji-foo.origin.json").is_file())
+        self.assertTrue((self.only_entry() / "before" / "inbox" / "miji-foo.origin.json").is_file())
         self.assertFalse((self.live / "miji-foo.origin.json").exists())
 
     def test_live_skill_renamed_in_place(self):
@@ -322,7 +316,7 @@ class RenameCheck(Sandbox):
 
     def test_origin_name_counts_when_consistent_with_the_folder(self):
         self.inbox_with_origin("foo", "Run /foo now.\n")
-        self.add_skill("miji-foo", root=self.stage("adopt-foo", inbox=["miji-foo"]), body="Run /miji-foo now.\n")
+        self.add_skill("miji-foo", root=self.stage("adopt-foo", inbox=["miji-foo"], kind="adoption"), body="Run /miji-foo now.\n")
 
         p = self.apply("adopt-foo", "--approved-in-chat", "yes")
 
@@ -330,7 +324,7 @@ class RenameCheck(Sandbox):
 
     def test_a_hand_edited_origin_does_not_widen_the_names(self):
         self.inbox_with_origin("the", "Use the tool.\n")
-        self.add_skill("miji-foo", root=self.stage("adopt-foo", inbox=["miji-foo"]), body="Use miji-foo tool.\n")
+        self.add_skill("miji-foo", root=self.stage("adopt-foo", inbox=["miji-foo"], kind="adoption"), body="Use miji-foo tool.\n")
 
         self.assertNotEqual(self.apply("adopt-foo", "--approved-in-chat", "yes").returncode, 0)
 
@@ -355,9 +349,10 @@ class Merge(Sandbox):
         self.assertEqual(p.returncode, 0, p.stderr)
         self.assertFalse((self.live / "b").exists())
         self.assertIn("better", (self.live / "miji-a" / "SKILL.md").read_text())
-        archive = only(self.home / "archive")
-        self.assertTrue((archive / "live" / "b" / "SKILL.md").is_file())
-        self.assertTrue((archive / "live" / "miji-a" / "SKILL.md").is_file())
+        entry = self.only_entry()
+        self.assertTrue((entry / "before" / "skills" / "b" / "SKILL.md").is_file())
+        self.assertTrue((entry / "before" / "skills" / "miji-a" / "SKILL.md").is_file())
+        self.assertEqual(self.record(entry)["kind"], "merge")
 
 
 class ArchiveOnly(Sandbox):
@@ -374,7 +369,7 @@ class ArchiveOnly(Sandbox):
 
         self.assertEqual(p.returncode, 0, p.stderr)
         self.assertFalse((self.live / "old").exists())
-        self.assertTrue((only(self.home / "archive") / "live" / "old" / "SKILL.md").is_file())
+        self.assertTrue((self.only_entry() / "before" / "skills" / "old" / "SKILL.md").is_file())
 
     def test_same_day_rerun_needs_a_new_review(self):
         self.add_skill("old")
@@ -391,7 +386,8 @@ class ArchiveOnly(Sandbox):
         self.add_skill("old")
         self.stage("cleanse-x", remove=["old"])
 
-        self.assertNotEqual(self.apply("cleanse-x", "--approved-in-chat", "yes").returncode, 0)
+        self.assertIn("review page", self.fails("apply", "--home", self.home, "--live", self.live, "--id", "cleanse-x",
+                                                "--approved-in-chat", "yes"))
         self.assertTrue((self.live / "old").is_dir())
 
     def test_refuses_mijis_own_skills(self):
