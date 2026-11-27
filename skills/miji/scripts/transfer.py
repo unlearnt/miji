@@ -1,0 +1,174 @@
+"""miji discover and transfer: list the skills in a folder, and copy one into the inbox. Python 3 stdlib only.
+
+Imported by organizer.py, which provides the commands; run them as `organizer.py discover` and
+`organizer.py transfer`.
+"""
+import json, os, re, shutil, sys, tempfile
+from datetime import datetime, timezone
+from pathlib import Path
+
+from organizer import (BOM, FRONTMATTER, LOCAL_ORIGIN, MAX_DISCOVER_DEPTH, MAX_SKILL_NAME, OWN_SKILLS,
+                       PROJECT_DOTDIRS, SKIP, TRANSFER_PREFIX, files_of, frontmatter, origin_path,
+                       personal_skill_dirs, read_md, same_folder, symlinks_in, valid_skill_name, write_md)
+
+def with_name(text, name):
+    """SKILL.md text (LF, no BOM) with its frontmatter name set to `name`, a validated skill name."""
+    m = FRONTMATTER.match(text)
+    if not m:
+        return f"---\nname: {name}\n---\n\n{text}"
+    block, found = re.subn(r"(?m)^name:.*$", f"name: {name}", m.group(1), count=1)
+    if not found:
+        block = f"name: {name}\n{block}"
+    return text[:m.start(1)] + block + text[m.end(1):]
+
+def cmd_discover(a):
+    """List every skill folder under a directory (such as a cloned repository) without the agent reading each one."""
+    root = Path(a.root).expanduser().resolve()
+    if not root.is_dir():
+        sys.exit(f"Not a directory: {root}")
+    found = []
+    for md in sorted(root.rglob("SKILL.md")):
+        rel = md.parent.relative_to(root)
+        if set(rel.parts) & SKIP or len(rel.parts) > MAX_DISCOVER_DEPTH:
+            continue
+        text = md.read_text(encoding="utf-8", errors="replace")
+        meta = frontmatter(text)
+        found.append({"path": str(md.parent), "folder": md.parent.name, "name": meta.get("name", md.parent.name),
+                      "description": meta.get("description", ""), "lines": len(text.splitlines()),
+                      "files": sum(1 for _ in files_of(md.parent)), "symlinks": symlinks_in(md.parent),
+                      "is_root": md.parent == root})
+    json.dump({"root": str(root), "skills": found}, sys.stdout, indent=1)
+    print()
+
+def local_skill_folders(home):
+    """Where a transfer by name looks, all on this machine: every personal skills folder, then the project's
+    other skill folders (the layouts the manual does not use). LIVE itself is never a source."""
+    h = Path(os.path.abspath(Path(home).expanduser()))
+    project, live = h.parent.parent, h.parent / "skills"
+    folders = [*personal_skill_dirs(), *(project / d / "skills" for d in PROJECT_DOTDIRS if d != h.parent.name)]
+    return [f for f in folders if not same_folder(f, live)]
+
+def in_local_skill_folder(given, home):
+    """True for a skill directly in one of those folders (often itself a link to a shared copy)."""
+    parent = Path(os.path.abspath(given)).parent
+    return any(f.is_dir() and parent.is_dir() and same_folder(parent, f) for f in local_skill_folders(home))
+
+def find_by_name(name, home):
+    found = []
+    for folder in local_skill_folders(home):
+        candidate = folder / name
+        if (candidate / "SKILL.md").is_file() and not any(same_folder(candidate, f) for f in found):
+            found.append(candidate)
+    if len(found) > 1:
+        sys.exit(f"A skill named '{name}' is in more than one place: {', '.join(map(str, found))}. "
+                 "Ask the person which one they mean and pass its path as --source.")
+    if not found:
+        sys.exit(f"No skill folder at '{name}', and no skill of that name in "
+                 f"{', '.join(map(str, local_skill_folders(home)))}.")
+    return found[0]
+
+def refuse_links_on_the_way(given):
+    """Refuse a source that is a link, or that is reached through a link inside the git repository holding it.
+    Links above the repository (such as /tmp on macOS) belong to the machine and are fine."""
+    path = Path(os.path.abspath(given))
+    links = []
+    for folder in (path, *path.parents):
+        is_repo_root = (folder / ".git").exists()
+        # A linked repository root is the clone's location, not part of it, unless it is the source itself.
+        if folder.is_symlink() and (folder == path or not is_repo_root):
+            links.append(folder)
+        if is_repo_root:
+            break
+    else:  # not inside a repository: only the source itself must not be a link
+        links = [path] if path.is_symlink() else []
+    if links:
+        sys.exit(f"{', '.join(map(str, links))}: symbolic link on the way to {given}. Pass the real folder "
+                 f"({given.resolve()}) after checking that it is the skill you mean.")
+
+def transfer_source(source, home):
+    """(path as given, resolved folder): a path to a skill folder, else a skill name searched for locally."""
+    given = Path(source).expanduser()
+    if not (given / "SKILL.md").is_file():
+        if source != Path(source).name:
+            sys.exit(f"No skill found at {given} (expected a folder containing SKILL.md).")
+        given = find_by_name(source, home)
+    if not in_local_skill_folder(given, home):
+        refuse_links_on_the_way(given)
+    src = given.resolve()
+    links = symlinks_in(src)
+    if links:
+        sys.exit(f"{src} contains symbolic links ({', '.join(links)}). A link can point anywhere on this machine, "
+                 "so miji does not copy one. Replace each link with the files it should hold, or leave this skill out.")
+    return given, src
+
+def transfer_name(rename, old):
+    base = rename or old
+    new = base if base.startswith(TRANSFER_PREFIX) else TRANSFER_PREFIX + base
+    if not valid_skill_name(new):
+        sys.exit(f"'{new}' is not a valid skill name (lowercase letters, digits and hyphens, "
+                 f"at most {MAX_SKILL_NAME} characters). Pass --as NAME to choose one.")
+    return new
+
+def origin_record(text, given, src, home):
+    if not text and not in_local_skill_folder(given, home):
+        sys.exit("Pass --origin to say where this skill came from: for a fetched skill the repository URL, path, "
+                 f"commit and license; for a folder already on this machine, --origin {LOCAL_ORIGIN}. Only the "
+                 "personal skills folders and this project's other skill folders are recorded as local without it.")
+    text = text or LOCAL_ORIGIN
+    return {"origin": text, "is_local": text == LOCAL_ORIGIN, "source": str(src),
+            "transferred": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+
+def build_transfer(src, dest, origin):
+    """Copy and rename in a temporary folder inside HOME, then move into the inbox; on failure leave nothing."""
+    home, record = dest.parent.parent, origin_path(dest.parent, dest.name)
+    tmp = Path(tempfile.mkdtemp(prefix=".transfer-", dir=home))
+    try:
+        work = tmp / dest.name
+        shutil.copytree(src, work, ignore=shutil.ignore_patterns(*SKIP))
+        text, bom, nl = read_md(work / "SKILL.md")
+        renamed = with_name(text, dest.name)
+        write_md(work / "SKILL.md", renamed, bom, nl)
+        (tmp / record.name).write_text(json.dumps(origin, indent=1), encoding="utf-8")
+        os.replace(tmp / record.name, record)
+        os.rename(work, dest)
+        return frontmatter(text).get("name", src.name), renamed
+    except OSError as e:
+        if not dest.exists():
+            record.unlink(missing_ok=True)
+        sys.exit(f"Transfer failed and nothing was left in the inbox: {e}")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+def cmd_transfer(a):
+    """Copy a skill from outside the project into the inbox as miji-<name>. The source is only read."""
+    home = Path(a.home).expanduser()
+    given, src = transfer_source(a.source, home)
+    old = given.name
+    if old in OWN_SKILLS or src.name in OWN_SKILLS:
+        sys.exit(f"{old} is part of miji and is not transferred.")
+    new = transfer_name(a.rename, old)
+    origin = origin_record(a.origin, given, src, home)
+    dest = home / "inbox" / new
+    if dest.exists() or dest.is_symlink():
+        sys.exit(f"{dest} already exists. Process or archive that inbox item first.")
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    old_name, renamed = build_transfer(src, dest, origin)
+    mentions = [i for i, line in enumerate(renamed.splitlines(), 1)
+                if re.search(rf"(?<![\w-]){re.escape(old_name)}(?![\w-])", line)]
+    json.dump({"source": str(src), "old_name": old_name, "new_name": new, "inbox_path": str(dest),
+               "origin": origin, "lines_mentioning_old_name": mentions}, sys.stdout, indent=1)
+    print()
+
+# ---------- command line ----------
+
+def add_transfer_parsers(sub):
+    d = sub.add_parser("discover")
+    d.add_argument("--root", required=True, help="a folder to search for skills, such as a cloned repository")
+    d.set_defaults(fn=cmd_discover)
+    t = sub.add_parser("transfer")
+    t.add_argument("--home", required=True)
+    t.add_argument("--source", required=True, help="a path to a skill folder, or the name of a skill in a personal "
+                   "skills folder or another skill folder of this project")
+    t.add_argument("--as", dest="rename", help="name to use instead of the source folder's name")
+    t.add_argument("--origin", help=f"where it came from (URL, path, commit, license), or '{LOCAL_ORIGIN}'")
+    t.set_defaults(fn=cmd_transfer)

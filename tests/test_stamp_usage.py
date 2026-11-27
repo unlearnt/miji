@@ -7,11 +7,12 @@ import time
 import unittest
 from datetime import datetime, timedelta, timezone
 
-from support import REPO, Sandbox, skill_md, write
+from support import REPO, Sandbox, in_layouts, skill_md, write
 
 OLD_SECONDS = 90 * 86400
 
 
+@in_layouts(".opencode")
 class Stamp(Sandbox):
     def setUp(self):
         super().setUp()
@@ -103,6 +104,7 @@ class Stamp(Sandbox):
         self.assertIn("Bad Folder", out["skipped"])
 
 
+@in_layouts(".opencode")
 class StampedLine(Sandbox):
     """The stamped command, run as the agent would, from wherever the session happens to be."""
 

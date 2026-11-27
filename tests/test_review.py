@@ -2,9 +2,10 @@
 import json
 import unittest
 
-from support import Sandbox, write
+from support import Sandbox, in_layouts, write
 
 
+@in_layouts(".opencode")
 class MissingPaths(Sandbox):
     def test_missing_doc_is_an_error(self):
         out = self.fails("review", "--home", self.home, "--id", "x", "--title", "t", "--no-open",

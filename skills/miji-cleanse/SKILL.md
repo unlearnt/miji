@@ -1,13 +1,13 @@
 ---
 name: miji-cleanse
-description: Find the skills in the current project that are not really being used, from a log of actual skill calls, and archive the ones the user agrees to drop. Also turns that usage log on or off. Use when the user wants to cleanse, detox, prune or declutter their project skills, asks which skills they actually use or never use, or wants to start or stop tracking skill usage (淬炼). Not for merging overlapping skills (miji) or for personal skills in ~/.claude, which it never touches.
+description: Find the skills in the current project that are not really being used, from a log of actual skill calls, and archive the ones the user agrees to drop. Also turns that usage log on or off. Use when the user wants to cleanse, detox, prune or declutter their project skills, asks which skills they actually use or never use, or wants to start or stop tracking skill usage (淬炼). Not for merging overlapping skills (miji) or for personal skills, which it never touches.
 ---
 
 # miji-cleanse (淬炼)
 
 淬炼 is tempering: quenching the blade to drive out its impurities, so that what remains is harder. A manual full of techniques nobody practises is harder to use. This skill finds the project skills that are not earning their place, from evidence instead of guesswork, and clears out the ones the person agrees to drop.
 
-It is a companion to the miji skill. TOOL is `../miji/scripts/organizer.py` relative to this skill's own folder; if it is missing, say miji must be installed beside this skill, and stop. PROJECT, LIVE and HOME mean what they mean in miji: PROJECT is the nearest folder at or above the working directory containing `.claude/` or `.git/`, LIVE is `PROJECT/.claude/skills/`, HOME is `PROJECT/.claude/miji/`. Never create, edit, move or delete anything under `~/.claude/`.
+It is a companion to the miji skill. TOOL is `../miji/scripts/organizer.py` relative to this skill's own folder; if it is missing, say miji must be installed beside this skill, and stop. PROJECT, LIVE and HOME mean what they mean in miji, and come from where it is installed: miji's folder is `LIVE/miji`, LIVE is `PROJECT/DOTDIR/skills/` (DOTDIR being `.claude`, `.agents` or `.opencode`), HOME is its sibling `PROJECT/DOTDIR/miji/`. Never create, edit, move or delete anything in a personal folder (`~/.claude/`, `~/.config/opencode/`, `~/.agents/`).
 
 ## Part of miji
 
@@ -15,7 +15,7 @@ This skill is one part of miji, which has a single purpose: keeping this project
 
 - **The person decides.** For every decision that is theirs to make, ask one question at a time and give your recommendation with it. Settle by reading the files whatever can be settled that way. Keep asking until no question is open and they have no doubt left; an unsure answer is another question, not a yes.
 - **Approved on the review page before anything changes.** Once the decisions are made, write them up as a spec, show it on the review page, and take comments until the person approves it there. Only then change a live skill. Where text is rewritten, the miji skill adds a second review of the exact diff. A cleanse is what miji calls an archive unit: it only moves folders, so one approved spec review is the whole gate. (miji's other exception is a simple adoption, which needs a yes in chat; nothing here is one.)
-- **The manual stays readable.** A run is not finished until `HOME/CATALOG.md` and the changelog show what changed, in the formats the miji skill defines, and you have told the person where to read them. If the catalog does not exist yet, load the miji skill and build it first.
+- **The manual stays readable.** A run is not finished until `HOME/CATALOG.md` and the changelog show what changed, in the formats in the miji skill's `references/records.md`, and you have told the person where to read them. If the catalog does not exist yet, load the miji skill and build it first.
 
 ## The usage log
 
@@ -95,7 +95,7 @@ Logging starts from the moment it is turned on. With no history there is nothing
 
    It checks the approval and that the spec and `UNIT.json` are unchanged since the page was built, copies each skill to `HOME/archive/<date>-cleanse-<date>/live/` and checks the copy before taking it out of LIVE, and moves the spec, `UNIT.json` and the review into that archive folder too. It refuses miji's own skills and git submodules. A symlinked skill is only unlinked, its target left where it is and recorded in `APPLIED.json`; tell the person where it really lives. Then:
 
-   - Write a changelog entry of type `archived` in the format the miji skill defines under Changelog, with the usage numbers as the reason, the round the spec was approved in, and the restore step (copy the folder from the archive back into LIVE).
+   - Write a changelog entry of type `archived` in the format in the miji skill's `references/records.md`, with the usage numbers as the reason, the round the spec was approved in, and the restore step (copy the folder from the archive back into LIVE).
    - Update `HOME/CATALOG.md`: move the entry to the "Archived" section with the date, the reason and the archive folder, and adjust the counts.
 
    Then record the new state:

@@ -3,9 +3,10 @@ import json
 import os
 import unittest
 
-from support import Sandbox, write
+from support import Sandbox, in_layouts, write
 
 
+@in_layouts(".opencode")
 class TransferSymlinks(Sandbox):
     def test_refuses_a_source_containing_a_symlink(self):
         secret = write(self.root / "secret" / "id_rsa", "KEY")
@@ -53,6 +54,7 @@ class TransferFailure(Sandbox):
         self.assertTrue((self.home / "inbox" / "miji-foo" / "data.txt").is_file())
 
 
+@in_layouts(".opencode")
 class TransferOrigin(Sandbox):
     def origin(self, name):
         return json.loads((self.home / "inbox" / f"{name}.origin.json").read_text())
@@ -106,6 +108,39 @@ class TransferSourceKind(Sandbox):
         out = self.fails("transfer", "--home", self.home, "--source", cache / "foo")
 
         self.assertIn("--origin", out)
+
+
+class TransferThroughLinks(Sandbox):
+    def repo(self, at):
+        (at / ".git").mkdir(parents=True)
+        return at
+
+    def test_refuses_a_link_inside_the_repository_on_the_way_to_the_source(self):
+        repo = self.repo(self.root / "clone" / "repo")
+        self.add_skill("foo", root=self.root / "elsewhere")
+        (repo / "skills").symlink_to(self.root / "elsewhere")
+
+        out = self.fails("transfer", "--home", self.home, "--source", repo / "skills" / "foo", "--origin", "https://x/y")
+
+        self.assertIn("symbolic link", out)
+
+    def test_refuses_an_inner_link_when_the_repository_root_is_reached_through_a_link(self):
+        repo = self.repo(self.root / "real" / "repo")
+        self.add_skill("foo", root=self.root / "elsewhere")
+        (repo / "skills").symlink_to(self.root / "elsewhere")
+        (self.root / "rootlink").symlink_to(repo)
+
+        out = self.fails("transfer", "--home", self.home, "--source", self.root / "rootlink" / "skills" / "foo",
+                         "--origin", "https://x/y")
+
+        self.assertIn("symbolic link", out)
+
+    def test_a_link_above_the_repository_is_fine(self):
+        repo = self.repo(self.root / "real" / "repo")
+        self.add_skill("foo", root=repo)
+        (self.root / "alias").symlink_to(self.root / "real")
+
+        self.ok("transfer", "--home", self.home, "--source", self.root / "alias" / "repo" / "foo", "--origin", "https://x/y")
 
 
 class TransferSourceLookup(Sandbox):

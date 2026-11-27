@@ -5,6 +5,8 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
+sys.dont_write_bytecode = True  # importing apply.py and transfer.py must not leave __pycache__ in the project or a linked checkout
+
 TEMPLATE = Path(__file__).resolve().parent.parent / "assets" / "review.html"
 SKIP = {".git", "__pycache__", ".DS_Store", "node_modules"}
 MAX_FEEDBACK_BYTES = 1_000_000
@@ -24,14 +26,31 @@ DEFAULT_USAGE_WINDOW_DAYS = 30
 SECONDS_PER_DAY = 86400
 MAX_DISCOVER_DEPTH = 5
 LOG_MARKER = "<!-- miji:log -->"
-LOGGER_IN_PROJECT = ".claude/skills/miji/scripts/log_use.py"
+LOGGER_IN_LIVE = "miji/scripts/log_use.py"
+# Personal folders of the supported tools (Claude Code, OpenCode, and the shared .agents folder):
+# read, never written.
+PERSONAL_DIRS = (".claude", ".config/opencode", ".agents")
+XDG_PERSONAL_DIR = "opencode"  # under $XDG_CONFIG_HOME, in case that moves OpenCode's folder; its docs do not say
+# The project skill folders a manual can live in, as <dotdir>/skills with HOME at <dotdir>/miji.
+PROJECT_DOTDIRS = (".claude", ".agents", ".opencode")
 FRONTMATTER = re.compile(r"^---\s*\n(.*?)\n---\s*(?:\n|$)", re.S)
 BOM = "﻿"
 
 # ---------- paths and small file helpers ----------
 
-def personal_root():
-    return Path.home() / ".claude"
+def personal_roots():
+    """The personal folders, plus OpenCode's under XDG_CONFIG_HOME when that is set to an absolute path."""
+    xdg = os.environ.get("XDG_CONFIG_HOME", "")
+    extra = [Path(xdg) / XDG_PERSONAL_DIR] if os.path.isabs(xdg) else []
+    return [Path.home() / d for d in PERSONAL_DIRS] + extra
+
+def personal_skill_dirs():
+    return [root / "skills" for root in personal_roots()]
+
+def same_folder(a, b):
+    """True when two paths name the same folder, by identity when both exist."""
+    a, b = Path(os.path.abspath(a)), Path(os.path.abspath(b))
+    return os.path.samefile(a, b) if a.exists() and b.exists() else str(a).casefold() == str(b).casefold()
 
 def is_under(path, root):
     """True when `path` is `root` or inside it, compared by file identity, so neither a link nor a different
@@ -44,8 +63,41 @@ def is_under(path, root):
     return any(str(c).casefold() == r or str(c).casefold().startswith(r + os.sep) for c in candidates)
 
 def refuse_personal(*paths):
-    if any(is_under(p, personal_root()) for p in paths):
-        sys.exit("miji works on one project only and will not write under ~/.claude. Use PROJECT/.claude/skills.")
+    """No personal folder of any supported tool, and no project whose root is the home folder itself."""
+    for p in paths:
+        if any(is_under(p, root) for root in personal_roots()):
+            sys.exit(f"miji works on one project only and will not write under a personal folder "
+                     f"(~/{', ~/'.join(PERSONAL_DIRS)}): {p}. Use PROJECT/<.claude|.agents|.opencode>/skills.")
+        if same_folder(Path(os.path.abspath(Path(p).expanduser())).parent.parent, Path.home()):
+            sys.exit(f"{p} would make the home folder the project. miji works inside one project folder.")
+
+def check_siblings(home, live):
+    """HOME is always PROJECT/<dotdir>/miji beside LIVE = PROJECT/<dotdir>/skills."""
+    h, l = Path(os.path.abspath(Path(home).expanduser())), Path(os.path.abspath(Path(live).expanduser()))
+    if h.name != "miji" or l.name != "skills" or not same_folder(h.parent, l.parent):
+        sys.exit(f"--home {h} and --live {l} must be siblings: PROJECT/<dotdir>/miji and PROJECT/<dotdir>/skills.")
+    check_dotdir(l)
+
+def installed_live():
+    """The skills folder this script is installed in (PROJECT/<dotdir>/skills/miji/scripts/), or None when it
+    runs from somewhere else, such as a checkout. abspath, not resolve: a linked install belongs to its project."""
+    scripts = Path(os.path.abspath(__file__)).parent
+    live = scripts.parent.parent
+    is_install = scripts.name == "scripts" and scripts.parent.name == "miji" and live.name == "skills"
+    return live if is_install and live.parent.name in PROJECT_DOTDIRS else None
+
+def check_own_folders(home, live):
+    """An installed miji manages the skills folder it sits in and the miji folder beside it, no other."""
+    own = installed_live()
+    for given, mine, flag in ((live, own, "--live"), (home, own and own.parent / "miji", "--home")):
+        if own and given and not same_folder(Path(given).expanduser(), mine):
+            sys.exit(f"This miji is installed in {own} and manages that folder: {flag} must be {mine}, not {given}.")
+
+def check_dotdir(live):
+    """LIVE is PROJECT/<dotdir>/skills for one of the known dot folders. The name goes into the logging line
+    that `stamp` writes into skills, so nothing else is accepted."""
+    if live.name != "skills" or live.parent.name not in PROJECT_DOTDIRS:
+        sys.exit(f"{live} is not a skills folder miji manages: use PROJECT/<{'|'.join(PROJECT_DOTDIRS)}>/skills.")
 
 def plain_name(name, what):
     if not name or name != Path(name).name or name.startswith("."):
@@ -160,16 +212,28 @@ def read_skills(root, where, adopted=frozenset()):
     return {d.name: skill_info(d, where, adopted) for d in sorted(root.iterdir())
             if not d.name.startswith(".") and (d / "SKILL.md").is_file()}
 
-def personal_skills():
-    """Names and descriptions of ~/.claude/skills. Read-only: a same-named personal skill overrides a project one."""
-    root = Path.home() / ".claude" / "skills"
+def listed_skills(folder):
+    """Name, description and path of each skill folder directly in `folder`. Read-only."""
     out = []
-    for d in (sorted(root.iterdir()) if root.is_dir() else []):
+    for d in (sorted(folder.iterdir()) if folder.is_dir() else []):
         md = d / "SKILL.md"
         if not d.name.startswith(".") and md.is_file():
             meta = frontmatter(md.read_text(encoding="utf-8", errors="replace"))
-            out.append({"folder": d.name, "name": meta.get("name", d.name), "description": meta.get("description", "")})
+            out.append({"folder": d.name, "name": meta.get("name", d.name),
+                        "description": meta.get("description", ""), "path": str(d)})
     return out
+
+def other_skill_folders(live):
+    """(folder, scope) for every skill folder other than LIVE that a supported tool may read: the project's
+    other layouts and the personal folders. Facts only; which copy wins depends on the tool."""
+    project, dotdir = live.parent.parent, live.parent.name
+    places = [(project / d / "skills", "project") for d in PROJECT_DOTDIRS if d != dotdir]
+    places += [(d, "personal") for d in personal_skill_dirs()]
+    return [(f, scope) for f, scope in places if f.is_dir() and not same_folder(f, live)]
+
+def same_name_at(skill, elsewhere):
+    names = {skill["name"], skill["folder"]}
+    return [{"path": t["path"], "scope": scope} for scope, t in elsewhere if names & {t["name"], t["folder"]}]
 
 def cmd_scan(a):
     home, live_dir = Path(a.home).expanduser(), Path(a.live).expanduser().resolve()
@@ -183,137 +247,31 @@ def cmd_scan(a):
     inbox = read_skills(home / "inbox", "inbox")
     for s in inbox.values():
         s.update(status="inbox", origin=read_origin(origin_path(home / "inbox", s["folder"])))
-    personal = personal_skills()
-    taken = {p["name"] for p in personal} | {p["folder"] for p in personal}
+    elsewhere = [(scope, t) for f, scope in other_skill_folders(Path(os.path.abspath(Path(a.live).expanduser())))
+                 for t in listed_skills(f)]
     for s in (*live.values(), *inbox.values()):
-        s["shadowed_by_personal"] = s["name"] in taken or s["folder"] in taken
+        s["same_name_at"] = same_name_at(s, elsewhere)
     if a.record:
         save_manifest(home, {k: {"folder": k, "name": s["name"], "hash": s["hash"], "adopted": k in adopted}
                              for k, s in live.items()})
     json.dump({"first_run": recorded is None, "recorded": bool(a.record),
                "skills": list(live.values()) + removed + list(inbox.values()),
-               "personal": personal}, sys.stdout, indent=1)
-    print()
-
-# ---------- discover and transfer ----------
-
-def with_name(text, name):
-    """SKILL.md text (LF, no BOM) with its frontmatter name set to `name`, a validated skill name."""
-    m = FRONTMATTER.match(text)
-    if not m:
-        return f"---\nname: {name}\n---\n\n{text}"
-    block, found = re.subn(r"(?m)^name:.*$", f"name: {name}", m.group(1), count=1)
-    if not found:
-        block = f"name: {name}\n{block}"
-    return text[:m.start(1)] + block + text[m.end(1):]
-
-def cmd_discover(a):
-    """List every skill folder under a directory (such as a cloned repository) without the agent reading each one."""
-    root = Path(a.root).expanduser().resolve()
-    if not root.is_dir():
-        sys.exit(f"Not a directory: {root}")
-    found = []
-    for md in sorted(root.rglob("SKILL.md")):
-        rel = md.parent.relative_to(root)
-        if set(rel.parts) & SKIP or len(rel.parts) > MAX_DISCOVER_DEPTH:
-            continue
-        text = md.read_text(encoding="utf-8", errors="replace")
-        meta = frontmatter(text)
-        found.append({"path": str(md.parent), "folder": md.parent.name, "name": meta.get("name", md.parent.name),
-                      "description": meta.get("description", ""), "lines": len(text.splitlines()),
-                      "files": sum(1 for _ in files_of(md.parent)), "symlinks": symlinks_in(md.parent),
-                      "is_root": md.parent == root})
-    json.dump({"root": str(root), "skills": found}, sys.stdout, indent=1)
-    print()
-
-def in_personal_skills(given):
-    """True for a folder directly in ~/.claude/skills (often itself a link to a shared copy)."""
-    parent, skills = Path(os.path.abspath(given)).parent, personal_root() / "skills"
-    return parent.exists() and skills.exists() and os.path.samefile(parent, skills)
-
-def transfer_source(source):
-    """(path as given, resolved folder): a path to a skill folder, else a personal skill name."""
-    given = Path(source).expanduser()
-    if not (given / "SKILL.md").is_file():
-        given = personal_root() / "skills" / source
-    if not (given / "SKILL.md").is_file():
-        sys.exit(f"No skill found at {given} (expected a folder containing SKILL.md).")
-    if given.is_symlink() and not in_personal_skills(given):
-        sys.exit(f"{given} is a symbolic link. Pass the real folder it points to ({given.resolve()}) "
-                 "after checking that it is the skill you mean.")
-    src = given.resolve()
-    links = symlinks_in(src)
-    if links:
-        sys.exit(f"{src} contains symbolic links ({', '.join(links)}). A link can point anywhere on this machine, "
-                 "so miji does not copy one. Replace each link with the files it should hold, or leave this skill out.")
-    return given, src
-
-def transfer_name(rename, old):
-    base = rename or old
-    new = base if base.startswith(TRANSFER_PREFIX) else TRANSFER_PREFIX + base
-    if not valid_skill_name(new):
-        sys.exit(f"'{new}' is not a valid skill name (lowercase letters, digits and hyphens, "
-                 f"at most {MAX_SKILL_NAME} characters). Pass --as NAME to choose one.")
-    return new
-
-def origin_record(text, given, src):
-    if not text and not in_personal_skills(given):
-        sys.exit("Pass --origin to say where this skill came from: for a fetched skill the repository URL, path, "
-                 f"commit and license; for a folder already on this machine, --origin {LOCAL_ORIGIN}. "
-                 "Only ~/.claude/skills is recorded as local "
-                 "without it.")
-    text = text or LOCAL_ORIGIN
-    return {"origin": text, "is_local": text == LOCAL_ORIGIN, "source": str(src),
-            "transferred": datetime.now(timezone.utc).isoformat(timespec="seconds")}
-
-def build_transfer(src, dest, origin):
-    """Copy and rename in a temporary folder inside HOME, then move into the inbox; on failure leave nothing."""
-    home, record = dest.parent.parent, origin_path(dest.parent, dest.name)
-    tmp = Path(tempfile.mkdtemp(prefix=".transfer-", dir=home))
-    try:
-        work = tmp / dest.name
-        shutil.copytree(src, work, ignore=shutil.ignore_patterns(*SKIP))
-        text, bom, nl = read_md(work / "SKILL.md")
-        renamed = with_name(text, dest.name)
-        write_md(work / "SKILL.md", renamed, bom, nl)
-        (tmp / record.name).write_text(json.dumps(origin, indent=1), encoding="utf-8")
-        os.replace(tmp / record.name, record)
-        os.rename(work, dest)
-        return frontmatter(text).get("name", src.name), renamed
-    except OSError as e:
-        if not dest.exists():
-            record.unlink(missing_ok=True)
-        sys.exit(f"Transfer failed and nothing was left in the inbox: {e}")
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
-
-def cmd_transfer(a):
-    """Copy a skill from outside the project into the inbox as miji-<name>. The source is only read."""
-    home = Path(a.home).expanduser()
-    given, src = transfer_source(a.source)
-    old = given.name
-    if old in OWN_SKILLS or src.name in OWN_SKILLS:
-        sys.exit(f"{old} is part of miji and is not transferred.")
-    new = transfer_name(a.rename, old)
-    origin = origin_record(a.origin, given, src)
-    dest = home / "inbox" / new
-    if dest.exists() or dest.is_symlink():
-        sys.exit(f"{dest} already exists. Process or archive that inbox item first.")
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    old_name, renamed = build_transfer(src, dest, origin)
-    mentions = [i for i, line in enumerate(renamed.splitlines(), 1)
-                if re.search(rf"(?<![\w-]){re.escape(old_name)}(?![\w-])", line)]
-    json.dump({"source": str(src), "old_name": old_name, "new_name": new, "inbox_path": str(dest),
-               "origin": origin, "lines_mentioning_old_name": mentions}, sys.stdout, indent=1)
+               "elsewhere_in_project": [t for scope, t in elsewhere if scope == "project"],
+               "personal": [{**t, "root": str(Path(t["path"]).parent)} for scope, t in elsewhere
+                            if scope == "personal"]}, sys.stdout, indent=1)
     print()
 
 # ---------- stamp ----------
 
-def log_line(name):
+def logger_path(live):
+    """The logger's path from the project root, in this layout: <dotdir>/skills/miji/scripts/log_use.py."""
+    return f"{live.parent.name}/{live.name}/{LOGGER_IN_LIVE}"
+
+def log_line(name, logger):
     """The one instruction added to a skill so the agent logs each use. It finds the logger by walking up from
     wherever the session is, so it works from a subfolder, and stays silent and exits 0 when there is none."""
-    cmd = (f'd=$PWD; until [ -f "$d/{LOGGER_IN_PROJECT}" ] || [ "$d" = / ]; do d=$(dirname "$d"); done; '
-           f'[ "$d" = / ] || python3 "$d/{LOGGER_IN_PROJECT}" {name}')
+    cmd = (f'd=$PWD; until [ -f "$d/{logger}" ] || [ "$d" = / ]; do d=$(dirname "$d"); done; '
+           f'[ "$d" = / ] || python3 "$d/{logger}" {name}')
     return (f"{LOG_MARKER} Before anything else, run this once with the shell: `{cmd}` "
             "It records that this skill was used and prints nothing; if it fails, carry on.")
 
@@ -349,17 +307,18 @@ def stamp_skip_reason(s, live_dir, remove):
     return None
 
 def check_logger(live):
-    """The logging line runs .claude/skills/miji/scripts/log_use.py from the project, so miji must be there."""
-    installed = (live / "miji" / "scripts" / "log_use.py").is_file()
-    if live.name != "skills" or live.parent.name != ".claude" or not installed:
-        sys.exit(f"stamp needs miji installed at {live / 'miji'}, inside PROJECT/.claude/skills, because the "
-                 f"logging line runs {LOGGER_IN_PROJECT} from the project. Install miji there and run it again.")
+    """The logging line runs <dotdir>/skills/miji/scripts/log_use.py from the project, so miji must be there."""
+    check_dotdir(live)
+    if not (live / LOGGER_IN_LIVE).is_file():
+        sys.exit(f"stamp needs miji installed at {live / 'miji'}, inside PROJECT/<dotdir>/skills, because the "
+                 f"logging line runs {logger_path(live)} from the project. Install miji there and run it again.")
 
 def cmd_stamp(a):
     """Add (or with --remove, take out) the usage-logging line in every editable live skill."""
+    live = Path(os.path.abspath(Path(a.live).expanduser()))
     if not a.remove:
-        check_logger(Path(os.path.abspath(Path(a.live).expanduser())))
-    live_dir = Path(a.live).expanduser().resolve()
+        check_logger(live)
+    live_dir = live.resolve()
     done, skipped = [], {}
     for s in read_skills(live_dir, "live").values():
         md = Path(s["path"]) / "SKILL.md"
@@ -367,7 +326,7 @@ def cmd_stamp(a):
         if a.remove and not has_log_line(text):
             continue
         reason = stamp_skip_reason(s, live_dir, a.remove)
-        new = None if reason else stamped(text, None if a.remove else log_line(stamp_name(s)))
+        new = None if reason else stamped(text, None if a.remove else log_line(stamp_name(s), logger_path(live)))
         if reason or new is None:
             skipped[s["folder"]] = reason or "no frontmatter"
         elif new != text:
@@ -563,7 +522,55 @@ def cmd_review(a):
     out.with_suffix(".feedback.txt").write_text(feedback, encoding="utf-8")
     print(feedback)
 
+def set_aside_hand_saved(fb, decision):
+    """A block saved by hand has no nonce, so `apply` can never accept it. Keep it beside the record this
+    command writes, as long as it says the same thing; feedback that carries a nonce is never replaced."""
+    if not fb.is_file():
+        sys.exit(f"{fb} is not a file. Move it away and record the decision again.")
+    lines = [l.strip() for l in fb.read_text(encoding="utf-8", errors="replace").splitlines() if l.strip()]
+    if any(l.startswith("MIJI REVIEW") and " nonce " in l for l in lines):
+        sys.exit(f"{fb} already holds feedback for this round. Build a new round for new feedback.")
+    if any(l.startswith("GENERAL:") for l in lines):
+        sys.exit(f"{fb} was saved by hand and carries a general note. Resolve the note with the person and "
+                 "build a new round; a note is not a clean approval.")
+    said = next((l.split(":", 1)[1].strip() for l in lines if l.startswith("DECISION:")), "nothing")
+    if said != decision:
+        sys.exit(f"{fb} was saved by hand and says {said}, not {decision}. Record what the person decided.")
+    fb.replace(fb.with_name(fb.name.replace(".feedback.txt", ".feedback.hand-saved.txt")))
+
+def cmd_feedback(a):
+    """Record a decision the person gave in chat, after seeing the page's content there, for one built round.
+    Marked SOURCE: chat. It is as easy to forge as any other feedback file; it exists so the honest path works."""
+    home, rid = Path(a.home).expanduser(), review_id(a.id)
+    record = home / "reviews" / f"{rid}-r{a.round}.json"
+    if not record.is_file():
+        sys.exit(f"No review page was built for '{rid}' round {a.round}. Run review first, so there is a record "
+                 "of exactly what was shown.")
+    try:
+        nonce = json.loads(record.read_text(encoding="utf-8"))["nonce"]
+    except (ValueError, KeyError, TypeError) as e:
+        sys.exit(f"{record} has no usable nonce ({e}). Build a new round.")
+    if a.decision == "approved" and a.note:
+        sys.exit("A note on an approval means another round: record changes-requested with the note, "
+                 "make the change, and build a new round.")
+    fb = record.with_name(f"{rid}-r{a.round}.feedback.txt")
+    if fb.exists():
+        set_aside_hand_saved(fb, a.decision)
+    note = [f"GENERAL: {' '.join(a.note.split())}"] if a.note else []
+    lines = [f"MIJI REVIEW {rid} round {a.round} nonce {nonce}", f"DECISION: {a.decision}", "SOURCE: chat", *note]
+    fb.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(fb.read_text(encoding="utf-8"), end="")
+
 # ---------- command line ----------
+
+def add_feedback_parser(sub):
+    f = sub.add_parser("feedback", help="record a decision the person gave in chat for a built review page")
+    f.add_argument("--home", required=True)
+    f.add_argument("--id", required=True)
+    f.add_argument("--round", type=int, required=True)
+    f.add_argument("--decision", required=True, choices=("approved", "changes-requested"))
+    f.add_argument("--note", help="the person's general note; only with changes-requested")
+    f.set_defaults(fn=cmd_feedback)
 
 def parser():
     ap = argparse.ArgumentParser(description=__doc__)
@@ -589,15 +596,9 @@ def parser():
     r.add_argument("--wait", action="store_true", help="serve the page and block until the person submits feedback")
     r.add_argument("--timeout", type=int, default=DEFAULT_WAIT_SECONDS, help="seconds to wait with --wait")
     r.set_defaults(fn=cmd_review)
-    d = sub.add_parser("discover")
-    d.add_argument("--root", required=True, help="a folder to search for skills, such as a cloned repository")
-    d.set_defaults(fn=cmd_discover)
-    t = sub.add_parser("transfer")
-    t.add_argument("--home", required=True)
-    t.add_argument("--source", required=True, help="a path to a skill folder, or a skill name in ~/.claude/skills")
-    t.add_argument("--as", dest="rename", help="name to use instead of the source folder's name")
-    t.add_argument("--origin", help=f"where it came from (URL, path, commit, license), or '{LOCAL_ORIGIN}'")
-    t.set_defaults(fn=cmd_transfer)
+    add_feedback_parser(sub)
+    from transfer import add_transfer_parsers  # transfer.py and apply.py import this module, so import late
+    add_transfer_parsers(sub)
     st = sub.add_parser("stamp")
     st.add_argument("--live", required=True)
     st.add_argument("--remove", action="store_true")
@@ -607,13 +608,17 @@ def parser():
     u.add_argument("--live", required=True)
     u.add_argument("--days", type=int, default=DEFAULT_USAGE_WINDOW_DAYS, help="window for judging a skill unused")
     u.set_defaults(fn=cmd_usage)
-    from apply import add_apply_parser  # apply.py imports this module, so import it late
+    from apply import add_apply_parser
     add_apply_parser(sub)
     return ap
 
 def main():
     a = parser().parse_args()
-    refuse_personal(*(p for p in (getattr(a, "home", None), getattr(a, "live", None)) if p))
+    home, live = getattr(a, "home", None), getattr(a, "live", None)
+    refuse_personal(*(p for p in (home, live) if p))
+    if home and live:
+        check_siblings(home, live)
+    check_own_folders(home, live)
     a.fn(a)
 
 if __name__ == "__main__":

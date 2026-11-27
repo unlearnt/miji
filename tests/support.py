@@ -14,6 +14,19 @@ TOOL = SCRIPTS / "organizer.py"
 LOGGER = SCRIPTS / "log_use.py"
 INSTALL = REPO / "install.sh"
 RUN_TIMEOUT_SECONDS = 60
+TOOL_FOR_DOTDIR = {".claude": "claude", ".agents": "agents", ".opencode": "opencode"}
+PERSONAL_DIRS = (".claude", ".config/opencode", ".agents")
+
+
+def in_layouts(*dotdirs):
+    """Run a test class again for each other project layout, as <Class>_<layout> in the same module."""
+    def wrap(cls):
+        module = sys.modules[cls.__module__]
+        for dotdir in dotdirs:
+            name = f"{cls.__name__}_{dotdir.strip('.')}"
+            setattr(module, name, type(name, (cls,), {"DOTDIR": dotdir, "__module__": cls.__module__}))
+        return cls
+    return wrap
 
 
 def write(path, text):
@@ -27,7 +40,10 @@ def skill_md(name, body="Do the thing.\n", description="A test skill."):
 
 
 class Sandbox(unittest.TestCase):
-    """A project at ROOT/proj with LIVE and HOME, and a fake personal folder at ROOT/home/.claude."""
+    """A project at ROOT/proj with LIVE = <DOTDIR>/skills and HOME = <DOTDIR>/miji, and a fake home folder
+    at ROOT/home holding the personal skill folders. DOTDIR is .claude unless a layout variant sets it."""
+
+    DOTDIR = ".claude"
 
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -37,9 +53,9 @@ class Sandbox(unittest.TestCase):
         self.personal = self.fake_home / ".claude" / "skills"
         self.personal.mkdir(parents=True)
         self.project = self.root / "proj"
-        self.live = self.project / ".claude" / "skills"
+        self.live = self.project / self.DOTDIR / "skills"
         self.live.mkdir(parents=True)
-        self.home = self.project / ".claude" / "miji"
+        self.home = self.project / self.DOTDIR / "miji"
         self.env = {**os.environ, "HOME": str(self.fake_home)}
 
     def run_script(self, script, *args, cwd=None):
@@ -95,11 +111,17 @@ class Sandbox(unittest.TestCase):
     def apply(self, unit, *args):
         return self.tool("apply", "--home", self.home, "--live", self.live, "--id", unit, *args)
 
+    def personal_dir(self, root):
+        """A personal skills folder under the fake home: root is one of PERSONAL_DIRS."""
+        folder = self.fake_home / root / "skills"
+        folder.mkdir(parents=True, exist_ok=True)
+        return folder
+
     def install_miji(self, live=None, link=False):
         """Put miji's own folder into LIVE, as a copy or as a symlink to this checkout."""
         target = (live or self.live) / "miji"
         if link:
             target.symlink_to(REPO / "skills" / "miji")
         else:
-            shutil.copytree(REPO / "skills" / "miji", target)
+            shutil.copytree(REPO / "skills" / "miji", target, ignore=shutil.ignore_patterns("__pycache__"))
         return target / "scripts" / "log_use.py"

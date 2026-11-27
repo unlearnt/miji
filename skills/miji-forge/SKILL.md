@@ -7,7 +7,7 @@ description: Help the user create a new skill for this project's manual from the
 
 悟道 is the insight a fighter reaches on their own, as opposed to a technique copied from someone else. This skill draws that out: the person knows how a job should be done, and the questioning turns what they know into a skill the manual can hold.
 
-It is a companion to the miji skill. TOOL is `../miji/scripts/organizer.py` relative to this skill's own folder; if it is missing, say miji must be installed beside this skill, and stop. PROJECT, LIVE and HOME mean what they mean in miji: PROJECT is the nearest folder at or above the working directory containing `.claude/` or `.git/`, LIVE is `PROJECT/.claude/skills/`, HOME is `PROJECT/.claude/miji/`. Never create, edit, move or delete anything under `~/.claude/`.
+It is a companion to the miji skill. TOOL is `../miji/scripts/organizer.py` relative to this skill's own folder; if it is missing, say miji must be installed beside this skill, and stop. PROJECT, LIVE and HOME mean what they mean in miji, and come from where it is installed: miji's folder is `LIVE/miji`, LIVE is `PROJECT/DOTDIR/skills/` (DOTDIR being `.claude`, `.agents` or `.opencode`), HOME is its sibling `PROJECT/DOTDIR/miji/`. Never create, edit, move or delete anything in a personal folder (`~/.claude/`, `~/.config/opencode/`, `~/.agents/`).
 
 ## Part of miji
 
@@ -15,7 +15,7 @@ This skill is one part of miji, which has a single purpose: keeping this project
 
 - **The person decides.** For every decision that is theirs to make, ask one question at a time and give your recommendation with it. Settle by reading the files whatever can be settled that way. Keep asking until no question is open and they have no doubt left; an unsure answer is another question, not a yes.
 - **Two approvals before anything changes.** Once the decisions are made, the person approves a spec on the review page, then the exact text changes on a second one. Only then is a live skill changed. The miji skill runs both. There are exactly two exceptions, both defined there: a simple adoption needs only a yes in chat, and an archive unit (skills moved to the archive, no text rewritten) needs one approved review of its spec.
-- **The manual stays readable.** A run is not finished until `HOME/CATALOG.md` and the changelog show what changed, in the formats the miji skill defines, and you have told the person where to read them. If the catalog does not exist yet, load the miji skill and build it first.
+- **The manual stays readable.** A run is not finished until `HOME/CATALOG.md` and the changelog show what changed, in the formats in the miji skill's `references/records.md`, and you have told the person where to read them. If the catalog does not exist yet, load the miji skill and build it first.
 
 ## What this skill does and does not do
 
@@ -48,7 +48,7 @@ When `skill-creator` (under any prefix, such as `anthropic-skills:skill-creator`
    - A personal skill in the `personal` list does it: mention `miji-transfer` as the shorter route, and let them choose.
    - Nothing does: carry on.
 
-2. **Grill until the skill is worked out.** This is the main work, and rule 1 governs it: one question at a time, your recommendation with each, and no stopping while a question is open or the person is unsure. Before asking anything, read what the project can tell you (`CLAUDE.md`, the code and scripts involved, the other skills in the manual) and do not ask what you could have read. Cover:
+2. **Grill until the skill is worked out.** This is the main work, and rule 1 governs it: one question at a time, your recommendation with each, and no stopping while a question is open or the person is unsure. Before asking anything, read what the project can tell you (its instructions file, `AGENTS.md` or `CLAUDE.md`, the code and scripts involved, the other skills in the manual) and do not ask what you could have read. Cover:
 
    - **The job.** What should the agent be able to do with this skill that it does badly or not at all today? Ask for a real recent example.
    - **When it applies.** The requests that should trigger it, in the person's own words, and the nearby requests that should not.
@@ -66,7 +66,7 @@ When `skill-creator` (under any prefix, such as `anthropic-skills:skill-creator`
    **With skill-creator.** Load it and hand it what step 2 produced, so it builds on the questioning instead of repeating it:
 
    - Give it the played-back summary and the answers, and tell it the interview is done. Answer its remaining questions from what the person already said; take a question back to the person only when it is truly new.
-   - Tell it where to write: `HOME/inbox/miji-<name>/`, with that folder name and `name`. It must not write to LIVE or to `~/.claude/`, and must not install or package the skill.
+   - Tell it where to write: `HOME/inbox/miji-<name>/`, with that folder name and `name`. It must not write to LIVE or to any personal folder, and must not install or package the skill.
    - Its test runs start other agents and cost tokens. Ask the person first whether they want the draft tested and how much, the same way any other decision is asked. If they say yes, the real example from step 2 is the first test request.
    - What testing shows is a finding, not a decision. Bring changes that alter what the skill does back to the person before they go into the draft.
    - Save the test cases in the draft's `evals/` folder, and keep a short note of what was tested and what changed as a result, for the spec. miji does not repeat tests already run here.
@@ -87,7 +87,7 @@ When `skill-creator` (under any prefix, such as `anthropic-skills:skill-creator`
 
    If step 1 found an existing skill to improve, the unit is a merge into that skill. Otherwise it is an adoption of the new one.
 
-5. **Finish.** Say what the skill is called, how to call it, and where the catalog and changelog entries are. Suggest trying it on a real request soon: the first uses show what the questioning missed, and those fixes come back in through `/miji`.
+5. **Finish.** Say what the skill is called, how to call it, and where the catalog and changelog entries are. Suggest trying it on a real request soon: the first uses show what the questioning missed, and those fixes come back in by calling the miji skill (`/miji` in Claude Code, `@miji` in OpenCode).
 
 ## Things to tell the person
 

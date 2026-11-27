@@ -14,6 +14,7 @@ import organizer as o
 UNIT_FILE = "UNIT.json"
 UNIT_KEYS = ("remove", "inbox")
 APPLY_RECORD = "APPLIED.json"
+EXEC_BITS = 0o111
 
 # ---------- the unit ----------
 
@@ -82,6 +83,8 @@ def live_source(live_dir, name):
     d = live_dir / o.plain_name(name, f'"remove" entry')
     if not (d.exists() or d.is_symlink()):
         sys.exit(f"'{name}' is not in {live_dir}.")
+    if not d.is_dir():
+        sys.exit(f"{d} is not a skill folder (or a link to one); apply only archives skill folders.")
     if name in o.OWN_SKILLS:
         sys.exit(f"{name} is part of miji and is not changed by apply.")
     if o.link_kind(d) == "submodule":
@@ -122,17 +125,38 @@ def latest_review(home, rid):
     except ValueError as e:
         sys.exit(f"{path} is not valid JSON ({e}). Build a new round.")
 
+HEADER = re.compile(r"MIJI REVIEW (\S+) round (\d+)(?: nonce (\S+))?")
+
+def feedback_problem(lines, rid, n, nonce):
+    """Why these feedback lines do not approve round n of rid, or None when they do."""
+    head = HEADER.fullmatch(lines[0]) if lines else None
+    new_round = f"Build a new round (--round {n + 1}) and have the person approve it."
+    if not head or head.group(1, 2) != (rid, str(n)):
+        return f"it is not a feedback block for '{rid}' round {n}."
+    if head.group(3) is None:
+        return ("its first line has no nonce, so it cannot be tied to the page. If the person answered in chat "
+                f"after seeing the content, record it with `organizer.py feedback --home HOME --id {rid} --round {n} "
+                "--decision approved`; otherwise have them use the page.")
+    if head.group(3) != nonce:
+        return f"it came from an earlier build of the page, and feedback on that does not count. {new_round}"
+    if lines[1:2] != ["DECISION: approved"]:
+        return f"the decision is not approved ({lines[1] if len(lines) > 1 else 'none'})."
+    if any(l.startswith("GENERAL:") for l in lines):
+        return ("the approval carries a general note, which may ask for a change. Resolve the note with the person, "
+                f"then build a new round (--round {n + 1}) for a clean approval.")
+    return None
+
 def check_approved(home, rid):
-    """The latest round's feedback approves, and came from that very build of the page (its nonce)."""
+    """The latest round's feedback approves, came from that very build of the page (its nonce), and has no note."""
     n, record = latest_review(home, rid)
     fb = home / "reviews" / f"{rid}-r{n}.feedback.txt"
-    text = fb.read_text(encoding="utf-8", errors="replace") if fb.is_file() else ""
-    head = [l.strip() for l in text.splitlines() if l.strip()][:2]
-    if head != [f"MIJI REVIEW {rid} round {n} nonce {record.get('nonce')}", "DECISION: approved"]:
-        sys.exit(f"Review '{rid}' round {n}, the latest page built, has no approved feedback from that page at {fb}. "
-                 f"Feedback on an earlier build does not count. Build a new round (--round {n + 1}) and have "
-                 "the person approve it.")
-    return n, record
+    if not fb.is_file():
+        sys.exit(f"No feedback recorded for review '{rid}' round {n}, the latest page built (expected {fb}).")
+    lines = [l.strip() for l in fb.read_text(encoding="utf-8", errors="replace").splitlines() if l.strip()]
+    problem = feedback_problem(lines, rid, n, record.get("nonce"))
+    if problem:
+        sys.exit(f"Review '{rid}' round {n} is not approved: {problem}")
+    return n, record, ("chat" if "SOURCE: chat" in lines else "page")
 
 def check_shown(record, n, must_show):
     """Every file on the page is still as shown, and every file in `must_show` was on the page."""
@@ -151,46 +175,78 @@ def review_approval(home, unit_id, review, plan):
     if rid != unit_rid and not rid.startswith(unit_rid + "-"):
         sys.exit(f"Review '{rid}' does not belong to unit '{unit_id}': its id must be '{unit_rid}' "
                  f"or start with '{unit_rid}-'.")
-    n, record = check_approved(home, rid)
+    n, record, source = check_approved(home, rid)
     must = [plan["unit"]]
     if plan["new"]:
         must += [*o.files_of(plan["new"]), *(f for d in plan["removes"] if not d.is_symlink() for f in o.files_of(d))]
     check_shown(record, n, must)
-    return {"kind": "review", "review": rid, "round": n, "nonce": record.get("nonce")}
+    return {"kind": "review", "review": rid, "round": n, "nonce": record.get("nonce"), "recorded_from": source}
 
 def is_local(item):
     record = o.read_origin(o.origin_path(item.parent, item.name))
     return bool(record) and record.get("is_local") is True
 
-def rename_only(old_text, new_text, old_names, new_name):
-    """True when each line is unchanged, or changed only by the old name becoming the new one."""
+def name_line_index(text):
+    """Index of the frontmatter `name:` line, the one line a rename may rewrite outright; None if absent."""
+    lines = text.lstrip(o.BOM).split("\n")
+    end = o.frontmatter_end(lines)
+    return next((i for i in range(1, end) if lines[i].startswith("name:")), None) if end else None
+
+
+def name_pattern(name):
+    """Where an old name may be read as the new one. A name of several parts (code-review) is unlikely to be
+    an ordinary word, so any whole-word use counts. A one-word name (plan, not) counts only where it is marked
+    as a name: a command (/plan, with nothing before the slash), a path part (skills/plan/), in backticks,
+    followed by the word skill, or a whole heading (# plan, in any letter case). In plain prose, quotes included (and/or, the
+    plan's scope, "plan"), it is left as the word it probably is."""
+    word, before, after = re.escape(name), r"(?<![\w-])", r"(?![\w-])"
+    if not name.isalpha():
+        return f"{before}{word}{after}"
+    command, path_part = rf"(?<=/)(?<![\w.-]/){word}{after}", rf"(?<=/){word}(?=/)"
+    ticked = rf"(?<=`){word}{after}|{before}{word}(?=`)"
+    return rf"{command}|{path_part}|{ticked}|{before}{word}(?=\s+skill\b)|(?<=# )(?i:{word})(?=\s*$)"
+
+def rename_only(old_text, new_text, old_names, new_name, name_line=None):
+    """True when the texts match once every old name (see name_pattern) is read as the new one, apart from the
+    frontmatter name line (index `name_line`), which may become `name: <new>`."""
     a, b = old_text.split("\n"), new_text.split("\n")
-    names = re.compile("|".join(rf"(?<![\w-]){re.escape(n)}(?![\w-])" for n in old_names))
+    names = re.compile("|".join(name_pattern(n) for n in sorted(old_names)))
     return len(a) == len(b) and all(
-        x == y or names.sub(new_name, x) == y or (x.startswith("name:") and y == f"name: {new_name}")
-        for x, y in zip(a, b))
+        names.sub(new_name, x) == names.sub(new_name, y) or (i == name_line and y == f"name: {new_name}")
+        for i, (x, y) in enumerate(zip(a, b)))
 
 def old_names_of(src):
-    """Names the source went by: its folder, its frontmatter name, and for a transfer the folder it came from."""
+    """The source's folder name and frontmatter name, plus, for a local transfer whose record matches the
+    inbox folder (`foo` came in as `miji-foo`), the folder it came from. Nothing else, however the record reads."""
+    meta_name = o.frontmatter((src / "SKILL.md").read_text(encoding="utf-8", errors="replace")).get("name")
+    names = {src.name, meta_name}
     origin = o.read_origin(o.origin_path(src.parent, src.name)) or {}
-    names = {src.name, o.frontmatter((src / "SKILL.md").read_text(encoding="utf-8", errors="replace")).get("name"),
-             Path(str(origin.get("source", ""))).name}
+    came_from = Path(str(origin.get("source", ""))).name
+    if origin.get("is_local") is True and came_from and src.name in (came_from, o.TRANSFER_PREFIX + came_from):
+        names.add(came_from)
     return {n for n in names if n}
 
+def same_but_renamed(x_path, y_path, rel, old_names, new_name):
+    if (x_path.stat().st_mode ^ y_path.stat().st_mode) & EXEC_BITS:
+        return False
+    x, y = x_path.read_bytes(), y_path.read_bytes()
+    if x == y:
+        return True
+    try:
+        old_text, new_text = x.decode("utf-8"), y.decode("utf-8")
+    except UnicodeDecodeError:
+        return False
+    name_line = name_line_index(old_text) if rel == "SKILL.md" else None
+    return rename_only(old_text, new_text, old_names, new_name, name_line)
+
 def not_a_rename(src, new):
-    """Files of the staged skill that differ from the source by more than the rename."""
+    """Files of the staged skill that differ from the source by more than the rename, mode included."""
     old_names = old_names_of(src)
     before = {p.relative_to(src).as_posix(): p for p in o.files_of(src)}
     after = {p.relative_to(new).as_posix(): p for p in o.files_of(new)}
     bad = sorted(set(before) ^ set(after))
-    for rel in sorted(set(before) & set(after)):
-        x, y = before[rel].read_bytes(), after[rel].read_bytes()
-        try:
-            same = x == y or rename_only(x.decode("utf-8"), y.decode("utf-8"), old_names, new.name)
-        except UnicodeDecodeError:
-            same = False
-        if not same:
-            bad.append(rel)
+    bad += [rel for rel in sorted(set(before) & set(after))
+            if not same_but_renamed(before[rel], after[rel], rel, old_names, new.name)]
     return bad
 
 def chat_approval(home, plan, quote):

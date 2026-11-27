@@ -29,7 +29,7 @@ footer textarea{flex:1;height:54px;margin:0}#out{display:none;height:110px;font:
 <div id="pop"><select id="intent"><option value="comment">Comment</option><option value="replace">Replace with</option>
 <option value="delete">Delete this</option></select><textarea id="note" rows="3" placeholder="What should change?"></textarea>
 <button id="save" class="go">Add</button> <button id="cancel">Cancel</button></div>
-<footer><textarea id="general" placeholder="Overall note (optional)"></textarea><textarea id="out" readonly></textarea>
+<footer><textarea id="general" placeholder="Overall note (optional). A note means another round, so it goes with Request changes."></textarea><textarea id="out" readonly></textarea>
 <div><button id="req">Request changes</button> <button id="ok" class="go">Approve</button><div id="msg"></div></div></footer>
 <script>
 const D=__DATA__,notes=[];let pending=null;
@@ -72,5 +72,6 @@ function send(decision){let t=`MIJI REVIEW ${D.id} round ${D.round} nonce ${D.no
  fetch(D.post,{method:'POST',body:t}).then(r=>{if(!r.ok)throw new Error(r.status);msg('Sent to the agent. You can close this tab.');
   $('#req').disabled=$('#ok').disabled=true},()=>copy())}
 $('#req').onclick=()=>{if(!notes.length&&!$('#general').value.trim()){msg('Add a comment or an overall note first.');return}send('changes-requested')};
-$('#ok').onclick=()=>{if(notes.length){msg('You have comments. Request changes, or remove them to approve.');return}send('approved')};
+$('#ok').onclick=()=>{if(notes.length){msg('You have comments. Request changes, or remove them to approve.');return}
+ if($('#general').value.trim()){msg('An overall note on an approval means another round. Request changes, or clear the note to approve.');return}send('approved')};
 </script></body></html>

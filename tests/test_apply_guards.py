@@ -12,6 +12,7 @@ from support import SCRIPTS, Sandbox, write
 
 
 def load_apply():
+    sys.dont_write_bytecode = True  # keep __pycache__ out of the checkout
     if str(SCRIPTS) not in sys.path:
         sys.path.insert(0, str(SCRIPTS))
     return importlib.import_module("apply")
@@ -86,6 +87,11 @@ class RefusedBeforeAnyChange(Sandbox):
         self.stage("adopt-foo", "miji-foo", body="Do the thing.\n", remove=["foo"])
         self.refused(needle="ref.md")
 
+    def test_remove_entry_that_is_a_plain_file(self):
+        write(self.live / "notes.txt", "x\n")
+        self.stage("adopt-foo", "miji-foo", body="Do the thing.\n", remove=["notes.txt"])
+        self.refused(needle="skill folder")
+
     def test_corrupt_manifest(self):
         write(self.home / "manifest.json", "{broken")
         self.stage("adopt-foo", "miji-foo", body="Do the thing.\n", remove=["foo"])
@@ -113,6 +119,17 @@ class Manifest(Sandbox):
 
         self.assertFalse(found[("live", "miji-old")]["in_manual"])
         self.assertEqual(found[("live", "miji-old")]["status"], "changed")
+
+
+class NoBytecode(Sandbox):
+    def test_running_the_installed_tool_leaves_no_pycache(self):
+        self.install_miji()
+        tool = self.live / "miji" / "scripts" / "organizer.py"
+
+        self.run_script(tool, "apply", "-h")
+        self.run_script(tool, "scan", "--home", self.home, "--live", self.live)
+
+        self.assertEqual(list((self.live / "miji").rglob("__pycache__")), [])
 
 
 class InProcess(Sandbox):

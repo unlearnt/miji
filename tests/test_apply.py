@@ -5,7 +5,7 @@ import sys
 import unittest
 import urllib.request
 
-from support import TOOL, Sandbox, write
+from support import TOOL, Sandbox, in_layouts, write
 
 
 def only(folder):
@@ -14,6 +14,7 @@ def only(folder):
     return items[0]
 
 
+@in_layouts(".opencode")
 class Approval(Sandbox):
     def setUp(self):
         super().setUp()
@@ -109,6 +110,7 @@ class Approval(Sandbox):
         self.assertTrue((self.live / "foo").is_dir())
 
 
+@in_layouts(".opencode")
 class Adoption(Sandbox):
     def test_archives_swaps_and_keeps_spec_tests_and_review(self):
         self.add_skill("foo")
@@ -155,6 +157,7 @@ class Adoption(Sandbox):
         self.assertTrue((self.live / "foo").is_dir())
 
 
+@in_layouts(".opencode")
 class SimpleAdoption(Sandbox):
     """A yes in chat covers one local skill, renamed and otherwise unchanged."""
 
@@ -232,6 +235,104 @@ class SimpleAdoption(Sandbox):
         self.stage("adopt-foo", "miji-foo", body="Do the thing.\n", remove=["foo", "bar"])
         self.refused("one")
         self.assertTrue((self.live / "bar").is_dir())
+
+
+class RenameCheck(Sandbox):
+    """What a yes in chat accepts as 'only renamed' (B, F)."""
+
+    def adopt(self, source_body, staged_body):
+        self.add_skill("gamma", body=source_body)
+        self.stage("adopt-gamma", "miji-gamma", body=staged_body, remove=["gamma"])
+        return self.apply("adopt-gamma", "--approved-in-chat", "yes")
+
+    def test_a_line_with_some_mentions_renamed_is_accepted(self):
+        p = self.adopt("gamma body, type /gamma\n", "gamma body, type /miji-gamma\n")
+        self.assertEqual(p.returncode, 0, p.stderr)
+
+    def test_a_one_word_name_is_not_renamed_in_plain_prose(self):
+        self.add_skill("not", body="Do not delete files. Type /not to run.\n")
+        self.stage("adopt-not", "miji-not", body="Do miji-not delete files. Type /miji-not to run.\n", remove=["not"])
+
+        p = self.apply("adopt-not", "--approved-in-chat", "yes")
+
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn("SKILL.md", p.stderr)
+
+    def test_a_one_word_name_is_renamed_where_it_is_marked_as_a_name(self):
+        marked = "Do not stop. Type /{0}, see `{0}`, skills/{0}/x.md, or the {0} skill.\n"
+        self.add_skill("not", body=marked.format("not"))
+        self.stage("adopt-not", "miji-not", body=marked.format("miji-not").replace("Do miji-not", "Do not"),
+                   remove=["not"])
+
+        p = self.apply("adopt-not", "--approved-in-chat", "yes")
+
+        self.assertEqual(p.returncode, 0, p.stderr)
+
+    def test_a_one_word_name_next_to_a_slash_or_quote_in_prose_is_still_a_word(self):
+        for i, (name, before, after) in enumerate([
+                ("plan", "Check the plan's scope.", "Check the miji-plan's scope."),
+                ("plan", "Use a plan/act loop.", "Use a miji-plan/act loop."),
+                ("or", "Yes and/or no.", "Yes and/miji-or no."),
+                ("plan", 'Call it a "plan" first.', 'Call it a "miji-plan" first.')]):
+            with self.subTest(before=before):
+                src = f"{name}{i}x"  # a fresh folder each time; the frontmatter name is the one-word name
+                self.add_skill(src, name=name, body=before + "\n")
+                stage = self.stage(f"adopt-{i}", remove=[src])
+                self.add_skill(f"miji-{name}{i}", name=f"miji-{name}{i}", root=stage, body=after.replace(f"miji-{name}", f"miji-{name}{i}") + "\n")
+                self.assertNotEqual(self.apply(f"adopt-{i}", "--approved-in-chat", "yes").returncode, 0)
+
+    def test_a_capitalised_heading_that_is_the_name_is_renamed(self):
+        self.add_skill("plan", body="## Plan\n\nMake a plan first.\n")
+        self.stage("adopt-plan", "miji-plan", body="## miji-plan\n\nMake a plan first.\n", remove=["plan"])
+
+        p = self.apply("adopt-plan", "--approved-in-chat", "yes")
+
+        self.assertEqual(p.returncode, 0, p.stderr)
+
+    def test_a_hyphenated_name_is_renamed_in_plain_prose(self):
+        self.add_skill("code-review", body="Run code-review before merging.\n")
+        self.stage("adopt-cr", "miji-code-review", body="Run miji-code-review before merging.\n",
+                   remove=["code-review"])
+
+        p = self.apply("adopt-cr", "--approved-in-chat", "yes")
+
+        self.assertEqual(p.returncode, 0, p.stderr)
+
+    def test_prose_change_is_refused(self):
+        self.assertNotEqual(self.adopt("Use gamma carefully.\n", "Use miji-gamma boldly.\n").returncode, 0)
+
+    def test_a_body_line_starting_with_name_is_not_a_name_line(self):
+        self.assertNotEqual(self.adopt("name: keep\n", "name: miji-gamma\n").returncode, 0)
+
+    def test_an_added_executable_bit_is_refused(self):
+        self.add_skill("gamma")
+        write(self.live / "gamma" / "run.sh", "echo hi\n")
+        stage = self.stage("adopt-gamma", "miji-gamma", body="Do the thing.\n", remove=["gamma"])
+        write(stage / "miji-gamma" / "run.sh", "echo hi\n").chmod(0o755)
+
+        p = self.apply("adopt-gamma", "--approved-in-chat", "yes")
+
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn("run.sh", p.stderr)
+
+    def inbox_with_origin(self, source_name, body):
+        self.add_skill("miji-foo", root=self.home / "inbox", body=body)
+        write(self.home / "inbox" / "miji-foo.origin.json",
+              json.dumps({"origin": "local", "is_local": True, "source": f"/somewhere/{source_name}"}))
+
+    def test_origin_name_counts_when_consistent_with_the_folder(self):
+        self.inbox_with_origin("foo", "Run /foo now.\n")
+        self.add_skill("miji-foo", root=self.stage("adopt-foo", inbox=["miji-foo"]), body="Run /miji-foo now.\n")
+
+        p = self.apply("adopt-foo", "--approved-in-chat", "yes")
+
+        self.assertEqual(p.returncode, 0, p.stderr)
+
+    def test_a_hand_edited_origin_does_not_widen_the_names(self):
+        self.inbox_with_origin("the", "Use the tool.\n")
+        self.add_skill("miji-foo", root=self.stage("adopt-foo", inbox=["miji-foo"]), body="Use miji-foo tool.\n")
+
+        self.assertNotEqual(self.apply("adopt-foo", "--approved-in-chat", "yes").returncode, 0)
 
 
 class Merge(Sandbox):

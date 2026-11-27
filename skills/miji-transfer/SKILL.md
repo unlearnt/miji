@@ -1,6 +1,6 @@
 ---
 name: miji-transfer
-description: Copy a skill into the current project as miji-<name>, from the personal ~/.claude/skills folder, a plugin, or a git repository URL such as a GitHub link, as an editable copy a personal skill cannot override. Use when the user wants to transfer, download, copy or bring over (传授) a personal, global or public skill into the project, pastes a GitHub link to a skill or a repository of skills, or wants to customize an installed skill for this project only. Not for organizing skills already in the project (miji) or searching the internet for better ones (miji-cultivate).
+description: Copy a skill into the current project as miji-<name>, from a personal skills folder, another skills folder of the project, a plugin, or a git repository URL, as an editable copy that does not clash with the original. Use when the user wants to transfer, download, copy or bring over (传授) a personal, global or public skill into the project, pastes a GitHub link to a skill or a repository of skills, or wants a project-only copy of an installed skill. Not for organizing skills already in the project (miji) or searching the internet for better ones (miji-cultivate).
 ---
 
 # miji-transfer (传授)
@@ -13,19 +13,19 @@ This skill is one part of miji, which has a single purpose: keeping this project
 
 - **The person decides.** For every decision that is theirs to make, ask one question at a time and give your recommendation with it. Settle by reading the files whatever can be settled that way. Keep asking until no question is open and they have no doubt left; an unsure answer is another question, not a yes.
 - **Two approvals before anything changes.** Once the decisions are made, the person approves a spec on the review page, then the exact text changes on a second one. Only then is a live skill changed. The miji skill runs both. There are exactly two exceptions, both defined there: a simple adoption needs only a yes in chat, and an archive unit (skills moved to the archive, no text rewritten) needs one approved review of its spec.
-- **The manual stays readable.** A run is not finished until `HOME/CATALOG.md` and the changelog show what changed, in the formats the miji skill defines, and you have told the person where to read them. If the catalog does not exist yet, load the miji skill and build it first.
+- **The manual stays readable.** A run is not finished until `HOME/CATALOG.md` and the changelog show what changed, in the formats in the miji skill's `references/records.md`, and you have told the person where to read them. If the catalog does not exist yet, load the miji skill and build it first.
 
 ## Why the copy is renamed
 
-Most public skills install into `~/.claude/skills/`. Copying one into a project under the same name achieves nothing: when a personal and a project skill share a name, Claude Code runs the personal one and ignores the project copy. So every transferred skill is renamed `miji-<name>`. Under that name both exist side by side, and the project copy can be edited and merged without touching the original.
+Copying a skill into the project under the same name achieves little: when two folders a tool reads hold a skill of the same name, the tool loads only one of them, and which one depends on the tool (Claude Code prefers the personal copy; OpenCode takes the folder it registers last; see the miji skill's `references/platforms.md`). So every transferred skill is renamed `miji-<name>`. Under that name both exist side by side, and the project copy can be edited and merged without touching the original.
 
-The personal original is only read. Never create, edit, move or delete anything under `~/.claude/`.
+The original is only read. Never create, edit, move or delete anything in a personal folder (`~/.claude/`, `~/.config/opencode/`, `~/.agents/`) or in the folder the skill came from.
 
 ## What this skill needs
 
 It is a companion to the miji skill and uses its helper. TOOL is `../miji/scripts/organizer.py` relative to this skill's own folder. If it is not there, tell the person miji must be installed beside this skill, and stop.
 
-PROJECT, LIVE and HOME mean what they mean in miji: PROJECT is the nearest folder at or above the working directory containing `.claude/` or `.git/`, LIVE is `PROJECT/.claude/skills/`, HOME is `PROJECT/.claude/miji/`. If the working directory is the home folder or there is no clear project, ask which project to use.
+PROJECT, LIVE and HOME mean what they mean in miji, and come from where it is installed: miji's folder is `LIVE/miji`, LIVE is `PROJECT/DOTDIR/skills/` (DOTDIR being `.claude`, `.agents` or `.opencode`), HOME is its sibling `PROJECT/DOTDIR/miji/`. If that does not give a clear project, ask which project to use.
 
 ## Steps
 
@@ -35,7 +35,7 @@ PROJECT, LIVE and HOME mean what they mean in miji: PROJECT is the nearest folde
    python3 TOOL scan --home HOME --live LIVE
    ```
 
-   The `personal` list in the output has each personal skill's name and description. A plugin skill is not in that list; ask for it by the path to its folder.
+   The `personal` list in the output has each personal skill's name, description and folder, from every personal skills folder; `elsewhere_in_project` lists the skills in the project's other skill folders, which can be transferred the same way. A plugin skill is in neither list; ask for it by the path to its folder.
 
 2. **Transfer each one.**
 
@@ -43,11 +43,11 @@ PROJECT, LIVE and HOME mean what they mean in miji: PROJECT is the nearest folde
    python3 TOOL transfer --home HOME --source <name-or-path>
    ```
 
-   This copies the folder to `HOME/inbox/miji-<name>/`, sets the `name` in its frontmatter to match, and writes an origin record beside it, `HOME/inbox/miji-<name>.origin.json`, so a later session can tell where the skill came from. A skill from `~/.claude/skills/` is recorded as `local` on its own. For any other folder, a plugin's included, pass `--origin`: `--origin local` for a folder already on this machine, or the source as text for anything fetched (see From a git URL); the tool refuses to guess. Add `--as <other-name>` if the person wants a different name; the `miji-` prefix is still added.
+   This copies the folder to `HOME/inbox/miji-<name>/`, sets the `name` in its frontmatter to match, and writes an origin record beside it, `HOME/inbox/miji-<name>.origin.json`, so a later session can tell where the skill came from. Given a name, the tool looks in every personal skills folder and the project's other skill folders; if the name is in more than one, it refuses and lists them, so ask the person which they mean and pass that path. A skill from those folders is recorded as `local` on its own. For any other folder, a plugin's included, pass `--origin`: `--origin local` for a folder already on this machine, or the source as text for anything fetched (see From a git URL); the tool refuses to guess. Add `--as <other-name>` if the person wants a different name; the `miji-` prefix is still added.
 
-   The tool refuses if that inbox item already exists, if the source is one of miji's own five skills, if a source outside `~/.claude/skills/` is itself a symbolic link (pass the real folder instead), or if the source contains a symbolic link anywhere inside it, since a link can point at any file on the machine (`discover` lists them as `symlinks`). Tell the person which links were found; they can replace them with real files or leave the skill out. A failed transfer leaves nothing in the inbox, so it can simply be run again.
+   The tool refuses if that inbox item already exists, if the source is one of miji's own five skills, if a source outside those folders is a symbolic link or is reached through one inside its git repository (pass the real folder instead), or if the source contains a symbolic link anywhere inside it, since a link can point at any file on the machine (`discover` lists them as `symlinks`). Tell the person which links were found; they can replace them with real files or leave the skill out. A failed transfer leaves nothing in the inbox, so it can simply be run again.
 
-3. **Check the mentions.** The output lists `lines_mentioning_old_name` in the copied `SKILL.md`. Read those lines. Where the skill refers to itself by its old name (for example telling the user to type `/<old-name>`), propose changing it to the new name. Where the old name is an ordinary word or refers to something else, leave it. Make these edits in the inbox copy only.
+3. **Check the mentions.** The output lists `lines_mentioning_old_name` in the copied `SKILL.md`. Read those lines. Where the skill refers to itself by its old name (for example telling the user to type `/<old-name>`), propose changing it to the new name. Where the old name is an ordinary word or refers to something else, leave it. For a one-word name, change it only where it is marked as a name (`/name`, in backticks, as part of a path, before the word skill, or alone in a heading): miji accepts a simple adoption only when the rename is limited to those, and a one-word name rewritten in plain prose sends the skill through the full review. Make these edits in the inbox copy only.
 
 4. **Hand over to miji.** The copy is in the inbox, so it is not active yet and nothing live has changed. Load the miji skill and run it: the transferred skill is pending there like any other, and goes through the same path as any other: a yes if it is a simple adoption, otherwise grill, spec review, diff review, apply. A skill fetched from a URL is never a simple adoption (its origin record says so). That decides whether it is adopted as it is or merged into a skill the manual already has, and it records the origin in the catalog and changelog as "transferred from your personal `<name>`".
 

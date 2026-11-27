@@ -2,9 +2,10 @@
 import subprocess
 import unittest
 
-from support import INSTALL, Sandbox, write
+from support import INSTALL, Sandbox, in_layouts, write
 
 
+@in_layouts(".opencode")
 class InManual(Sandbox):
     def test_hand_dropped_prefixed_skill_is_pending(self):
         self.add_skill("miji-rogue")
@@ -47,6 +48,7 @@ class Manifest(Sandbox):
         self.assertIn("manifest.json", out)
 
 
+@in_layouts(".opencode")
 class LinkKind(Sandbox):
     def test_reports_symlink_git_repo_and_submodule(self):
         self.add_skill("plain")
