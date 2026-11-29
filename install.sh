@@ -6,7 +6,7 @@
 #   opencode -> .opencode/skills. Claude Code reads neither of the last two.
 set -eu
 
-SKILLS="miji miji-transfer miji-forge miji-cultivate miji-cleanse"
+SKILLS="miji miji-transfer miji-transform miji-forge miji-cultivate miji-cleanse"
 
 die() { echo "install.sh: $1" >&2; exit 1; }
 
@@ -27,7 +27,8 @@ case "$TOOL" in
   *) die "--tool must be claude, agents or opencode (got: $TOOL)" ;;
 esac
 
-SRC="$(cd "$(dirname "$0")" && pwd -P)/skills"
+CHECKOUT="$(cd "$(dirname "$0")" && pwd -P)"
+SRC="$CHECKOUT/skills"
 [ -f "$SRC/miji/SKILL.md" ] || die "run this from a checkout of the miji repository (no skills/ folder beside the script)"
 
 TARGET="${TARGET:-$PWD}"
@@ -61,6 +62,9 @@ for d in "$PROJECT/$DOTDIR" "$PROJECT/$DOTDIR/skills"; do
   [ ! -e "$d" ] || [ -d "$d" ] || die "$d exists and is not a folder; move it aside and run again"
 done
 [ ! -e "$PROJECT/$DOTDIR" ] || refuse_personal "$(cd "$PROJECT/$DOTDIR" && pwd -P)"
+# A skills folder that is itself a link is never where miji is installed, wherever it leads (a dot folder that is a
+# link to dotfiles is fine): it would serve a manual kept somewhere else.
+[ ! -L "$PROJECT/$DOTDIR/skills" ] || die "$PROJECT/$DOTDIR/skills is a link; install into a real skills folder"
 
 DEST="$PROJECT/$DOTDIR/skills"
 mkdir -p "$DEST"
@@ -82,6 +86,24 @@ for skill in $SKILLS; do
   echo "$action $skill"
 done
 find "$DEST" -path "$DEST/miji*" -name "__pycache__" -type d -prune -exec rm -rf {} +
+
+# What this copy is: the checkout's version and the address it came from (its origin remote, credentials taken
+# out), so `updates check --miji` can compare it with the newest release there. Nothing is fetched here.
+VERSION_TEXT="$(head -n 1 "$CHECKOUT/VERSION" 2>/dev/null || true)"
+ADDRESS=""
+COMMIT=""
+if [ -e "$CHECKOUT/.git" ] && command -v git >/dev/null 2>&1; then
+  ADDRESS="$(git -C "$CHECKOUT" config --get remote.origin.url 2>/dev/null | head -n 1 \
+    | sed -E 's#^([A-Za-z][A-Za-z0-9+.-]*://)[^/]*@#\1#' || true)"
+  COMMIT="$(git -C "$CHECKOUT" rev-parse --verify --quiet HEAD 2>/dev/null || true)"
+fi
+# A folder on this machine is not recorded by its path, which would be committed with the project.
+case "$ADDRESS" in
+  file://*) ADDRESS="local checkout" ;;
+  *://*|*@*:*|"") ;;
+  *) ADDRESS="local checkout" ;;
+esac
+printf 'version: %s\naddress: %s\ncommit: %s\n' "$VERSION_TEXT" "$ADDRESS" "$COMMIT" > "$DEST/miji/INSTALLED"
 
 command -v python3 >/dev/null 2>&1 || echo "warning: python3 was not found; miji's helper script needs Python 3" >&2
 

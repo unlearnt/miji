@@ -4,7 +4,7 @@ import shutil
 import subprocess
 import unittest
 
-from support import INSTALL, PERSONAL_DIRS, REPO, TOOL_FOR_DOTDIR, Sandbox, in_layouts, write
+from support import SUMMARY, INSTALL, PERSONAL_DIRS, REPO, TOOL_FOR_DOTDIR, Sandbox, in_layouts, write
 
 
 class PersonalRoots(Sandbox):
@@ -15,7 +15,7 @@ class PersonalRoots(Sandbox):
             with self.subTest(root=root):
                 base = self.fake_home / root
                 self.fails("scan", "--home", base / "miji", "--live", base / "skills", "--record")
-                self.fails("review", "--home", base / "miji", "--id", "x", "--title", "t", "--no-open")
+                self.fails("review", "--home", base / "miji", "--id", "x", "--title", "t", "--summary", *SUMMARY, "--no-open")
                 self.assertFalse((base / "miji").exists())
 
     def test_a_case_variant_of_a_personal_root_is_refused(self):
@@ -68,7 +68,7 @@ class Siblings(Sandbox):
 
 
 class SameNameElsewhere(Sandbox):
-    def test_reports_each_other_folder_holding_the_same_skill(self):
+    def test_reports_each_other_project_folder_holding_the_same_skill(self):
         self.add_skill("foo")
         self.add_skill("foo", root=self.project / ".agents" / "skills")
         self.add_skill("foo", root=self.personal_dir(".config/opencode"))
@@ -79,13 +79,9 @@ class SameNameElsewhere(Sandbox):
 
         foo = next(s for s in out["skills"] if s["folder"] == "foo")
         places = sorted((p["scope"], p["path"]) for p in foo["same_name_at"])
-        self.assertEqual(places, sorted([
-            ("project", str(self.project / ".agents" / "skills" / "foo")),
-            ("personal", str(self.fake_home / ".config" / "opencode" / "skills" / "foo")),
-            ("personal", str(self.personal / "foo"))]))
+        self.assertEqual(places, [("project", str(self.project / ".agents" / "skills" / "foo"))])
         self.assertEqual(sorted(s["folder"] for s in out["elsewhere_in_project"]), ["bar", "foo"])
-        self.assertEqual({p["root"] for p in out["personal"]},
-                         {str(self.personal), str(self.fake_home / ".config" / "opencode" / "skills")})
+        self.assertNotIn("personal", out)
 
     def test_a_folder_linked_to_live_is_not_reported_as_elsewhere(self):
         self.add_skill("foo")
@@ -107,7 +103,7 @@ class TransferByName(Sandbox):
 
         self.assertIn(str(self.personal / "foo"), out)
         self.assertIn(str(self.fake_home / ".config" / "opencode" / "skills" / "foo"), out)
-        self.assertFalse((self.home / "inbox" / "miji-foo").exists())
+        self.assertFalse((self.home / "inbox" / "fa-foo").exists())
 
     def test_any_personal_root_is_searched_and_local(self):
         self.add_skill("foo", root=self.personal_dir(".agents"))
@@ -134,11 +130,12 @@ class LogLinePath(Sandbox):
         self.ok("stamp", "--live", self.live)
 
         line = next(l for l in md.read_text().splitlines() if l.startswith("<!-- miji:log"))
-        self.assertIn(f'"$d/{self.DOTDIR}/skills/miji/scripts/log_use.py" foo', line)
+        self.assertIn(f'"$d/{self.DOTDIR}/skills/miji/scripts/log_use.py" 2>/dev/null foo', line)
+        self.agree_to_logging()
         nested = self.project / "src"
         nested.mkdir()
         subprocess.run(["sh", "-c", line.split("`")[1]], cwd=nested, env=self.env, check=True)
-        self.assertIn('"foo"', (self.home / "usage.jsonl").read_text())
+        self.assertIn('"foo"', (self.home / "local" / "usage.jsonl").read_text())
 
 
 class XdgConfigHome(Sandbox):

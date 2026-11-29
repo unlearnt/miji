@@ -17,7 +17,7 @@ class TransferSymlinks(Sandbox):
         out = self.fails("transfer", "--home", self.home, "--source", src, "--origin", "https://example.com/r")
 
         self.assertIn("references", out)
-        self.assertFalse((self.home / "inbox" / "miji-foo").exists())
+        self.assertFalse((self.home / "inbox" / "fa-foo").exists())
 
     def test_discover_reports_symlinks_per_skill(self):
         src = self.root / "repo" / "foo"
@@ -35,7 +35,7 @@ class TransferSymlinks(Sandbox):
 
         out = self.ok("transfer", "--home", self.home, "--source", "foo")
 
-        self.assertEqual(out["new_name"], "miji-foo")
+        self.assertEqual(out["new_name"], "fa-foo")
 
 
 class TransferFailure(Sandbox):
@@ -47,11 +47,11 @@ class TransferFailure(Sandbox):
 
         self.fails("transfer", "--home", self.home, "--source", "foo")
 
-        self.assertFalse((self.home / "inbox" / "miji-foo").exists())
+        self.assertFalse((self.home / "inbox" / "fa-foo").exists())
         self.assertEqual([p.name for p in self.home.iterdir() if p.name.startswith(".")], [])
         locked.chmod(0o644)
         self.ok("transfer", "--home", self.home, "--source", "foo")
-        self.assertTrue((self.home / "inbox" / "miji-foo" / "data.txt").is_file())
+        self.assertTrue((self.home / "inbox" / "fa-foo" / "data.txt").is_file())
 
 
 @in_layouts(".opencode")
@@ -64,8 +64,8 @@ class TransferOrigin(Sandbox):
 
         self.ok("transfer", "--home", self.home, "--source", "foo")
 
-        self.assertTrue(self.origin("miji-foo")["is_local"])
-        self.assertFalse((self.home / "inbox" / "miji-foo" / "miji-foo.origin.json").exists())
+        self.assertTrue(self.origin("fa-foo")["is_local"])
+        self.assertFalse((self.home / "inbox" / "fa-foo" / "fa-foo.origin.json").exists())
 
     def test_outside_path_needs_an_origin(self):
         self.add_skill("foo", root=self.root / "clone")
@@ -80,15 +80,15 @@ class TransferOrigin(Sandbox):
 
         self.ok("transfer", "--home", self.home, "--source", self.root / "clone" / "foo", "--origin", url)
 
-        self.assertFalse(self.origin("miji-foo")["is_local"])
-        item = self.scan()[("inbox", "miji-foo")]
+        self.assertFalse(self.origin("fa-foo")["is_local"])
+        item = self.scan()[("inbox", "fa-foo")]
         self.assertEqual(item["origin"]["origin"], url)
         self.assertFalse(item["origin"]["is_local"])
 
     def test_inbox_item_without_origin_shows_null(self):
-        self.add_skill("miji-draft", root=self.home / "inbox")
+        self.add_skill("fa-draft", root=self.home / "inbox")
 
-        self.assertIsNone(self.scan()[("inbox", "miji-draft")]["origin"])
+        self.assertIsNone(self.scan()[("inbox", "fa-draft")]["origin"])
 
 
 class TransferSourceKind(Sandbox):

@@ -92,7 +92,7 @@ class Stamp(Sandbox):
         self.stamp()
 
         line = next(l for l in md.read_text().splitlines() if l.startswith("<!-- miji:log"))
-        self.assertIn('log_use.py" good`', line)
+        self.assertIn('log_use.py" 2>/dev/null good`', line)
         self.assertNotIn("PWNED", line)
 
     def test_unsafe_name_and_folder_is_skipped(self):
@@ -119,13 +119,14 @@ class StampedLine(Sandbox):
 
     def test_symlinked_install_logs_from_a_nested_repository(self):
         self.install_miji(link=True)
+        self.agree_to_logging()
         nested = self.project / "vendor" / "lib"
         (nested / ".git").mkdir(parents=True)
 
         p = self.run_line(nested)
 
         self.assertEqual((p.returncode, p.stdout, p.stderr), (0, "", ""))
-        self.assertIn('"foo"', (self.home / "usage.jsonl").read_text())
+        self.assertIn('"foo"', (self.home / "local" / "usage.jsonl").read_text())
         self.assertNotIn(str(REPO), self.command())
 
     def test_outside_any_project_it_is_silent(self):
@@ -140,7 +141,7 @@ class StampedLine(Sandbox):
 
 class Usage(Sandbox):
     def log(self, *entries):
-        write(self.home / "usage.jsonl", "".join(json.dumps(e) + "\n" for e in entries))
+        write(self.home / "local" / "usage.jsonl", "".join(json.dumps(e) + "\n" for e in entries))
 
     def usage(self):
         return {r["folder"]: r for r in self.ok("usage", "--home", self.home, "--live", self.live)["live"]}

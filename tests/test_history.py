@@ -10,7 +10,7 @@ import unittest
 from argparse import Namespace
 from unittest import mock
 
-from support import SCRIPTS, Sandbox, in_layouts, write
+from support import SUMMARY, SCRIPTS, Sandbox, in_layouts, write
 
 ENTRY_NAME = re.compile(r"^\d{8}T\d{6}Z-")
 
@@ -36,7 +36,7 @@ class Flow(Sandbox):
 
     def adopt(self, name, body="Do the thing.\n"):
         self.add_skill(name, body=body)
-        self.stage(f"adopt-{name}", f"miji-{name}", body=body, remove=[name])
+        self.stage(f"adopt-{name}", f"fa-{name}", body=body, remove=[name])
         p = self.apply(f"adopt-{name}", "--approved-in-chat", "yes")
         self.assertEqual(p.returncode, 0, p.stderr)
         return json.loads(p.stdout)
@@ -61,36 +61,36 @@ class EntryContents(Flow):
     def test_before_and_after_including_a_file_outside_the_skills_folder(self):
         write(self.project / "AGENTS.md", "Use foo for x.\n")
         self.add_skill("foo")
-        self.stage("adopt-foo", "miji-foo", remove=["foo"],
-                   edits={"AGENTS.md": "Use miji-foo for x.\n", "docs/new.md": "new\n"})
+        self.stage("adopt-foo", "fa-foo", remove=["foo"],
+                   edits={"AGENTS.md": "Use fa-foo for x.\n", "docs/new.md": "new\n"})
 
         p = self.apply_reviewed("adopt-foo")
 
         self.assertEqual(p.returncode, 0, p.stderr)
         entry = self.only_entry()
         self.assertRegex(entry.name, ENTRY_NAME.pattern + "adopt-foo-[0-9a-f]{8}$")
-        self.assertEqual((self.project / "AGENTS.md").read_text(), "Use miji-foo for x.\n")
+        self.assertEqual((self.project / "AGENTS.md").read_text(), "Use fa-foo for x.\n")
         self.assertEqual((entry / "before" / "files" / "AGENTS.md").read_text(), "Use foo for x.\n")
-        self.assertEqual((entry / "after" / "files" / "AGENTS.md").read_text(), "Use miji-foo for x.\n")
+        self.assertEqual((entry / "after" / "files" / "AGENTS.md").read_text(), "Use fa-foo for x.\n")
         self.assertFalse((entry / "before" / "files" / "docs" / "new.md").exists())
         self.assertEqual((entry / "after" / "files" / "docs" / "new.md").read_text(), "new\n")
         self.assertTrue((entry / "before" / "skills" / "foo" / "SKILL.md").is_file())
-        self.assertTrue((entry / "after" / "skills" / "miji-foo" / "SKILL.md").is_file())
+        self.assertTrue((entry / "after" / "skills" / "fa-foo" / "SKILL.md").is_file())
         record = self.record(entry)
         self.assertEqual(record["state"], "complete")
         self.assertEqual({e["path"] for e in record["edits"]}, {"AGENTS.md", "docs/new.md"})
         self.assertIsNone(next(e for e in record["edits"] if e["path"] == "docs/new.md")["before_sha"])
         self.assertEqual(set(record["skills_before"]), {"foo"})
-        self.assertEqual(set(record["skills_after"]), {"miji-foo"})
+        self.assertEqual(set(record["skills_after"]), {"fa-foo"})
 
     def test_a_completed_entry_never_changes_afterwards(self):
         first = self.adopt("foo")["entry"]
         before = tree_hash(self.home / "history" / first)
 
         self.scan("--record")
-        self.improve("miji-foo", "Better.\n")
-        self.restore(self.entries()[-1].name, "miji-foo")
-        self.apply("restore-miji-foo", "--approved-in-chat", "yes")
+        self.improve("fa-foo", "Better.\n")
+        self.restore(self.entries()[-1].name, "fa-foo")
+        self.apply("restore-fa-foo", "--approved-in-chat", "yes")
         self.ok("history", "--home", self.home)
 
         self.assertEqual(tree_hash(self.home / "history" / first), before)
@@ -102,7 +102,7 @@ class Edits(Flow):
         self.add_skill("foo")
 
     def refused(self, edits, needle, chat=True):
-        self.stage("adopt-foo", "miji-foo", body="Do the thing.\n", remove=["foo"], edits=edits)
+        self.stage("adopt-foo", "fa-foo", body="Do the thing.\n", remove=["foo"], edits=edits)
         p = (self.apply("adopt-foo", "--approved-in-chat", "yes", "--edits-approved-in-chat", "yes")
              if chat else self.apply_reviewed("adopt-foo"))
         self.assertNotEqual(p.returncode, 0, p.stdout)
@@ -116,7 +116,7 @@ class Edits(Flow):
         self.refused({"notes/x.md": "x\n"}, "symbolic link")
 
     def test_a_staged_edit_that_is_a_link(self):
-        stage = self.stage("adopt-foo", "miji-foo", body="Do the thing.\n", remove=["foo"])
+        stage = self.stage("adopt-foo", "fa-foo", body="Do the thing.\n", remove=["foo"])
         (stage / "edits").mkdir()
         (stage / "edits" / "AGENTS.md").symlink_to(self.root)
         p = self.apply("adopt-foo", "--approved-in-chat", "yes", "--edits-approved-in-chat", "yes")
@@ -124,7 +124,7 @@ class Edits(Flow):
         self.assertIn("symbolic link", p.stderr)
 
     def test_inside_home(self):
-        self.refused({f"{self.DOTDIR}/miji/CATALOG.md": "x\n"}, "HOME")
+        self.refused({f"{self.DOTDIR}/miji/CATALOG.md": "x\n"}, "MIJIDIR")
 
     def test_through_a_link_into_a_personal_folder(self):
         (self.project / "mine").symlink_to(self.fake_home / ".claude")
@@ -135,7 +135,7 @@ class Edits(Flow):
 
     def test_chat_yes_does_not_cover_edits(self):
         write(self.project / "AGENTS.md", "foo\n")
-        self.stage("adopt-foo", "miji-foo", body="Do the thing.\n", remove=["foo"], edits={"AGENTS.md": "miji-foo\n"})
+        self.stage("adopt-foo", "fa-foo", body="Do the thing.\n", remove=["foo"], edits={"AGENTS.md": "fa-foo\n"})
 
         p = self.apply("adopt-foo", "--approved-in-chat", "yes")
 
@@ -145,21 +145,21 @@ class Edits(Flow):
 
     def test_chat_yes_with_its_own_yes_for_the_edits(self):
         write(self.project / "AGENTS.md", "foo\n")
-        self.stage("adopt-foo", "miji-foo", body="Do the thing.\n", remove=["foo"], edits={"AGENTS.md": "miji-foo\n"})
+        self.stage("adopt-foo", "fa-foo", body="Do the thing.\n", remove=["foo"], edits={"AGENTS.md": "fa-foo\n"})
 
         p = self.apply("adopt-foo", "--approved-in-chat", "yes", "--edits-approved-in-chat", "yes, update AGENTS.md")
 
         self.assertEqual(p.returncode, 0, p.stderr)
-        self.assertEqual((self.project / "AGENTS.md").read_text(), "miji-foo\n")
+        self.assertEqual((self.project / "AGENTS.md").read_text(), "fa-foo\n")
         self.assertEqual(self.record(self.only_entry())["approval"]["edits_quote"], "yes, update AGENTS.md")
 
     def test_an_edit_not_shown_on_the_page(self):
         write(self.project / "AGENTS.md", "foo\n")
-        stage = self.stage("adopt-foo", "miji-foo", remove=["foo"])
-        self.review("adopt-foo-diff", "--added", "s", stage / "miji-foo" / "SKILL.md",
+        stage = self.stage("adopt-foo", "fa-foo", remove=["foo"])
+        self.review("adopt-foo-diff", "--added", "s", stage / "fa-foo" / "SKILL.md",
                     "--removed", "o", self.live / "foo" / "SKILL.md", *self.unit_doc("adopt-foo"))
         self.feedback("adopt-foo-diff")
-        write(stage / "edits" / "AGENTS.md", "miji-foo\n")
+        write(stage / "edits" / "AGENTS.md", "fa-foo\n")
 
         p = self.apply("adopt-foo", "--review", "adopt-foo-diff")
 
@@ -170,58 +170,58 @@ class Edits(Flow):
 class Kinds(Flow):
     def test_kind_must_match_what_the_unit_does(self):
         self.add_skill("foo")
-        self.stage("x", "miji-foo", body="Do the thing.\n", remove=["foo"], kind="archive")
+        self.stage("x", "fa-foo", body="Do the thing.\n", remove=["foo"], kind="archive")
         self.assertIn("archive", self.fails("apply", "--home", self.home, "--live", self.live, "--id", "x",
                                             "--approved-in-chat", "yes"))
 
     def test_a_merge_needs_two_sources(self):
         self.add_skill("foo")
-        self.stage("x", "miji-foo", body="Do the thing.\n", remove=["foo"], kind="merge")
+        self.stage("x", "fa-foo", body="Do the thing.\n", remove=["foo"], kind="merge")
         self.assertIn("merge", self.apply_reviewed("x").stderr)
 
     def test_unknown_kind(self):
         self.add_skill("foo")
-        self.stage("x", "miji-foo", remove=["foo"], kind="rollback")
+        self.stage("x", "fa-foo", remove=["foo"], kind="rollback")
         self.assertIn("kind", self.apply_reviewed("x").stderr)
 
 
 class ManifestCache(Flow):
     def test_missing_manifest_is_rebuilt_from_history(self):
         self.adopt("foo")
-        (self.home / "manifest.json").unlink()
+        (self.home / "local" / "manifest.json").unlink()
 
-        self.assertTrue(self.scan()[("live", "miji-foo")]["in_manual"])
-        self.assertTrue((self.home / "manifest.json").is_file())
+        self.assertTrue(self.scan()[("live", "fa-foo")]["in_manual"])
+        self.assertTrue((self.home / "local" / "manifest.json").is_file())
 
     def test_stale_manifest_is_rebuilt(self):
         self.adopt("foo")
-        manifest = self.home / "manifest.json"
+        manifest = self.home / "local" / "manifest.json"
         data = json.loads(manifest.read_text())
         manifest.write_text(json.dumps({**data, "adopted": {}, "entries": []}))
 
-        self.assertTrue(self.scan()[("live", "miji-foo")]["in_manual"])
+        self.assertTrue(self.scan()[("live", "fa-foo")]["in_manual"])
 
     def test_corrupt_manifest_is_rebuilt(self):
         self.adopt("foo")
-        (self.home / "manifest.json").write_text("{nope")
+        (self.home / "local" / "manifest.json").write_text("{nope")
 
-        self.assertTrue(self.scan()[("live", "miji-foo")]["in_manual"])
+        self.assertTrue(self.scan()[("live", "fa-foo")]["in_manual"])
 
     def test_in_manual_comes_from_history_not_the_manifest(self):
-        self.add_skill("miji-rogue")
+        self.add_skill("fa-rogue")
         self.scan("--record")
-        manifest = self.home / "manifest.json"
+        manifest = self.home / "local" / "manifest.json"
         data = json.loads(manifest.read_text())
-        manifest.write_text(json.dumps({**data, "adopted": {"miji-rogue": "x"}}))
+        manifest.write_text(json.dumps({**data, "adopted": {"fa-rogue": "x"}}))
 
-        self.assertFalse(self.scan()[("live", "miji-rogue")]["in_manual"])
+        self.assertFalse(self.scan()[("live", "fa-rogue")]["in_manual"])
 
     def test_an_incomplete_entry_does_not_count(self):
         result = self.adopt("foo")
         record = self.home / "history" / result["entry"] / "ENTRY.json"
         record.write_text(json.dumps({**json.loads(record.read_text()), "state": "started"}))
 
-        self.assertFalse(self.scan()[("live", "miji-foo")]["in_manual"])
+        self.assertFalse(self.scan()[("live", "fa-foo")]["in_manual"])
 
 
 class Format(Sandbox):
@@ -238,7 +238,7 @@ class Format(Sandbox):
 
     def test_newer_data_says_to_update(self):
         write(self.home / "FORMAT", "2\n")
-        self.assertIn("update miji", self.fails("review", "--home", self.home, "--id", "x", "--title", "t",
+        self.assertIn("update miji", self.fails("review", "--home", self.home, "--id", "x", "--title", "t", "--summary", *SUMMARY,
                                                 "--no-open").lower())
 
     def test_unreleased_layout_is_handled_by_hand(self):
@@ -282,14 +282,14 @@ class HistoryCommand(Flow):
         listed = self.ok("history", "--home", self.home)["entries"]
         self.assertEqual([e["entry"] for e in listed], [b, a])
 
-        only_foo = self.ok("history", "--home", self.home, "--skill", "miji-foo")["entries"]
+        only_foo = self.ok("history", "--home", self.home, "--skill", "fa-foo")["entries"]
         self.assertEqual([e["entry"] for e in only_foo], [a])
         self.assertEqual([e["entry"] for e in self.ok("history", "--home", self.home, "--skill", "foo")["entries"]], [a])
 
         shown = self.ok("history", "--home", self.home, "--entry", a)
-        self.assertEqual(shown["record"]["added"], "miji-foo")
+        self.assertEqual(shown["record"]["added"], "fa-foo")
         self.assertIn("before/skills/foo/SKILL.md", shown["files"])
-        self.assertIn("after/skills/miji-foo/SKILL.md", shown["files"])
+        self.assertIn("after/skills/fa-foo/SKILL.md", shown["files"])
 
     def test_unknown_entry(self):
         self.fails("history", "--home", self.home, "--entry", "nope")
@@ -299,64 +299,64 @@ class HistoryCommand(Flow):
 class Restore(Flow):
     def test_restores_a_replaced_skill_and_then_the_state_before_that(self):
         self.adopt("a", body="Version one.\n")
-        improved = self.improve("miji-a", "Version two.\n")["entry"]
+        improved = self.improve("fa-a", "Version two.\n")["entry"]
 
-        staged = self.restore(improved, "miji-a")
-        self.assertEqual(json.loads((self.home / "staging" / "restore-miji-a" / "UNIT.json").read_text())["kind"],
+        staged = self.restore(improved, "fa-a")
+        self.assertEqual(json.loads((self.home / "staging" / "restore-fa-a" / "UNIT.json").read_text())["kind"],
                          "restore")
-        p = self.apply("restore-miji-a", "--approved-in-chat", "yes, bring version one back")
+        p = self.apply("restore-fa-a", "--approved-in-chat", "yes, bring version one back")
         self.assertEqual(p.returncode, 0, p.stderr)
-        self.assertIn("Version one.", self.body_of("miji-a"))
+        self.assertIn("Version one.", self.body_of("fa-a"))
         restored = json.loads(p.stdout)["entry"]
 
-        self.restore(restored, "miji-a", unit="restore-again")
+        self.restore(restored, "fa-a", unit="restore-again")
         p = self.apply("restore-again", "--approved-in-chat", "yes")
         self.assertEqual(p.returncode, 0, p.stderr)
-        self.assertIn("Version two.", self.body_of("miji-a"))
+        self.assertIn("Version two.", self.body_of("fa-a"))
         self.assertEqual(len(self.entries()), 4)
-        self.assertTrue(staged["staged"].endswith("miji-a"))
+        self.assertTrue(staged["staged"].endswith("fa-a"))
 
     def test_restores_an_archived_skill(self):
         self.adopt("old")
-        self.stage("archive-old", remove=["miji-old"])
+        self.stage("archive-old", remove=["fa-old"])
         self.assertEqual(self.apply_reviewed("archive-old").returncode, 0)
         archived = self.entries()[-1].name
 
-        self.restore(archived, "miji-old")
-        p = self.apply("restore-miji-old", "--approved-in-chat", "yes")
+        self.restore(archived, "fa-old")
+        p = self.apply("restore-fa-old", "--approved-in-chat", "yes")
 
         self.assertEqual(p.returncode, 0, p.stderr)
-        self.assertTrue(self.scan()[("live", "miji-old")]["in_manual"])
+        self.assertTrue(self.scan()[("live", "fa-old")]["in_manual"])
 
     def test_restores_a_merged_away_skill(self):
         self.adopt("a")
         self.adopt("b", body="B's own steps.\n")
-        self.stage("merge-b-into-a", "miji-a", remove=["miji-a", "miji-b"])
+        self.stage("merge-b-into-a", "fa-a", remove=["fa-a", "fa-b"])
         self.assertEqual(self.apply_reviewed("merge-b-into-a").returncode, 0)
         merged = self.entries()[-1].name
 
-        self.restore(merged, "miji-b")
-        p = self.apply("restore-miji-b", "--approved-in-chat", "yes")
+        self.restore(merged, "fa-b")
+        p = self.apply("restore-fa-b", "--approved-in-chat", "yes")
 
         self.assertEqual(p.returncode, 0, p.stderr)
-        self.assertIn("B's own steps.", self.body_of("miji-b"))
+        self.assertIn("B's own steps.", self.body_of("fa-b"))
 
     def test_chat_yes_is_refused_for_anything_but_a_recorded_version(self):
         self.adopt("a", body="Version one.\n")
-        improved = self.improve("miji-a", "Version two.\n")["entry"]
-        self.restore(improved, "miji-a")
-        staged = self.home / "staging" / "restore-miji-a" / "miji-a" / "SKILL.md"
+        improved = self.improve("fa-a", "Version two.\n")["entry"]
+        self.restore(improved, "fa-a")
+        staged = self.home / "staging" / "restore-fa-a" / "fa-a" / "SKILL.md"
         staged.write_text(staged.read_text() + "A small change.\n")
 
-        p = self.apply("restore-miji-a", "--approved-in-chat", "yes")
+        p = self.apply("restore-fa-a", "--approved-in-chat", "yes")
 
         self.assertNotEqual(p.returncode, 0)
         self.assertIn("--review", p.stderr)
-        self.assertIn("Version two.", self.body_of("miji-a"))
+        self.assertIn("Version two.", self.body_of("fa-a"))
 
     def test_a_restore_of_a_skill_the_entry_did_not_touch(self):
         entry = self.adopt("a")["entry"]
-        self.fails("restore", "--home", self.home, "--live", self.live, "--entry", entry, "--skill", "miji-zzz",
+        self.fails("restore", "--home", self.home, "--live", self.live, "--entry", entry, "--skill", "fa-zzz",
                    "--side", "before", "--id", "r")
 
 

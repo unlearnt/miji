@@ -9,21 +9,23 @@ from support import INSTALL, REPO, TOOL_FOR_DOTDIR, Sandbox, in_layouts
 class LogUse(Sandbox):
     def test_writes_to_its_own_project_from_a_nested_repository(self):
         script = self.install_miji(self.live)
+        self.agree_to_logging()
         nested = self.project / "vendor" / "lib"
         (nested / ".git").mkdir(parents=True)
 
         p = self.run_script(script, "foo", cwd=nested)
 
         self.assertEqual((p.returncode, p.stdout), (0, ""))
-        self.assertIn('"foo"', (self.home / "usage.jsonl").read_text())
+        self.assertIn('"foo"', (self.home / "local" / "usage.jsonl").read_text())
         self.assertFalse((nested / self.DOTDIR).exists())
 
     def test_relative_path_from_project_root_works(self):
         self.install_miji(self.live)
+        self.agree_to_logging()
 
         self.run_script(f"{self.DOTDIR}/skills/miji/scripts/log_use.py", "foo", cwd=self.project)
 
-        self.assertTrue((self.home / "usage.jsonl").is_file())
+        self.assertTrue((self.home / "local" / "usage.jsonl").is_file())
 
     def test_refuses_under_personal_and_stays_silent(self):
         script = self.install_miji(self.personal)

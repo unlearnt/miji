@@ -7,8 +7,9 @@ import json, os, re, shutil, sys, tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
+import organizer as o
 from organizer import (BOM, FRONTMATTER, LOCAL_ORIGIN, MAX_DISCOVER_DEPTH, MAX_SKILL_NAME, OWN_SKILLS,
-                       PROJECT_DOTDIRS, SKIP, TRANSFER_PREFIX, files_of, frontmatter, origin_path,
+                       PROJECT_DOTDIRS, SKIP, adopted_name, files_of, frontmatter, origin_path,
                        personal_skill_dirs, read_md, same_folder, symlinks_in, valid_skill_name, write_md)
 
 def with_name(text, name):
@@ -23,22 +24,44 @@ def with_name(text, name):
 
 def cmd_discover(a):
     """List every skill folder under a directory (such as a cloned repository) without the agent reading each one."""
+    o.refuse_sources_anywhere([a.root])
     root = Path(a.root).expanduser().resolve()
     if not root.is_dir():
         sys.exit(f"Not a directory: {root}")
+    if not os.access(root, os.R_OK | os.X_OK):
+        sys.exit(f"{root} cannot be read, so no skill in it can be listed.")
+    json.dump({"root": str(root), "skills": skill_list(root)}, sys.stdout, indent=1)
+    print()
+
+def skill_md_files(root):
+    """Every SKILL.md under `root`, within the depth discover searches, found without following a link."""
+    def unreadable(err):
+        sys.exit(f"{err.filename} cannot be read, so the skills under it cannot be listed.")
+    for d, dirs, names in os.walk(root, onerror=unreadable):
+        rel = Path(d).relative_to(root)
+        dirs[:] = sorted(n for n in dirs if n not in SKIP and len(rel.parts) < MAX_DISCOVER_DEPTH)
+        if "SKILL.md" in names:
+            yield Path(d) / "SKILL.md"
+
+def skill_list(root):
+    """Each skill folder under `root`: path, name, description, lines, files, symlinks. A SKILL.md that is a link
+    is listed by its folder only: what it points to may be anywhere on this machine, so it is never read. So is
+    one that is not a regular file with a single name (a FIFO would hang the read; a hard link may be any file)."""
     found = []
-    for md in sorted(root.rglob("SKILL.md")):
-        rel = md.parent.relative_to(root)
-        if set(rel.parts) & SKIP or len(rel.parts) > MAX_DISCOVER_DEPTH:
+    for md in sorted(skill_md_files(root)):
+        if not o.plain_file(md):
+            what = "a symbolic link" if md.is_symlink() else "not a regular file with a single name"
+            found.append({"path": str(md.parent), "folder": md.parent.name, "name": md.parent.name,
+                          "description": "", "lines": 0, "files": 0, "symlinks": symlinks_in(md.parent),
+                          "is_root": md.parent == root, "note": f"SKILL.md is {what}; not read"})
             continue
         text = md.read_text(encoding="utf-8", errors="replace")
         meta = frontmatter(text)
         found.append({"path": str(md.parent), "folder": md.parent.name, "name": meta.get("name", md.parent.name),
                       "description": meta.get("description", ""), "lines": len(text.splitlines()),
-                      "files": sum(1 for _ in files_of(md.parent)), "symlinks": symlinks_in(md.parent),
+                      "files": sum(1 for _ in o.unlinked_files_of(md.parent)), "symlinks": symlinks_in(md.parent),
                       "is_root": md.parent == root})
-    json.dump({"root": str(root), "skills": found}, sys.stdout, indent=1)
-    print()
+    return found
 
 def local_skill_folders(home):
     """Where a transfer by name looks, all on this machine: every personal skills folder, then the project's
@@ -87,11 +110,15 @@ def refuse_links_on_the_way(given):
 
 def transfer_source(source, home):
     """(path as given, resolved folder): a path to a skill folder, else a skill name searched for locally."""
+    import confined
+    if source != Path(source).name:
+        confined.check_path(source, "--source")
     given = Path(source).expanduser()
     if not (given / "SKILL.md").is_file():
         if source != Path(source).name:
             sys.exit(f"No skill found at {given} (expected a folder containing SKILL.md).")
         given = find_by_name(source, home)
+    confined.check_path(given, "--source")
     if not in_local_skill_folder(given, home):
         refuse_links_on_the_way(given)
     src = given.resolve()
@@ -101,9 +128,18 @@ def transfer_source(source, home):
                  "so miji does not copy one. Replace each link with the files it should hold, or leave this skill out.")
     return given, src
 
+def refuse_the_skills_folder(given, src, home):
+    """A skill in the skills folder is already pending or in the manual, also when reached through a link (a tool
+    served the manual by a linked target): it is never transferred into the inbox."""
+    live = Path(os.path.abspath(Path(home).expanduser())).parent / "skills"
+    if live.is_dir() and o.is_under(src, live):
+        how = " (reached through a link: a tool served the manual through a linked target)" \
+            if Path(os.path.abspath(given)) != src else ""
+        sys.exit(f"{given} is in the skills folder {live}{how}: a skill there is already pending or in the manual, "
+                 "so it is not transferred.")
+
 def transfer_name(rename, old):
-    base = rename or old
-    new = base if base.startswith(TRANSFER_PREFIX) else TRANSFER_PREFIX + base
+    new = adopted_name(rename or old)
     if not valid_skill_name(new):
         sys.exit(f"'{new}' is not a valid skill name (lowercase letters, digits and hyphens, "
                  f"at most {MAX_SKILL_NAME} characters). Pass --as NAME to choose one.")
@@ -115,23 +151,40 @@ def origin_record(text, given, src, home):
                  f"commit and license; for a folder already on this machine, --origin {LOCAL_ORIGIN}. Only the "
                  "personal skills folders and this project's other skill folders are recorded as local without it.")
     text = text or LOCAL_ORIGIN
-    return {"origin": text, "is_local": text == LOCAL_ORIGIN, "source": str(src),
+    project = o.project_of(home)
+    found, as_given = o.record_path(src, project), given_path(given, project)
+    return {"origin": text, "is_local": text == LOCAL_ORIGIN, "source": found,
+            **({"given": as_given} if as_given != found else {}),
             "transferred": datetime.now(timezone.utc).isoformat(timespec="seconds")}
 
+def given_path(given, project):
+    """The folder as the person gave it, not resolved: a personal skill that is a link is recorded where it sits
+    (`~/.claude/skills/<name>`), so an update is taken from there while it still leads to the same place."""
+    p = Path(os.path.abspath(Path(given).expanduser()))
+    for root, prefix in ((Path(os.path.abspath(project)), ""), (Path(os.path.abspath(Path.home())), "~/")):
+        try:
+            return prefix + p.relative_to(root).as_posix()
+        except ValueError:
+            continue
+    return p.as_posix()
+
 def build_transfer(src, dest, origin):
-    """Copy and rename in a temporary folder inside HOME, then move into the inbox; on failure leave nothing."""
+    """Copy and rename in a temporary folder inside MIJIDIR, then move into the inbox; on failure leave nothing.
+    The origin record gets the digest of the folder as it was copied, so a later check can tell it changed.
+    Returns (the old name, the renamed SKILL.md text, the origin record)."""
     home, record = dest.parent.parent, origin_path(dest.parent, dest.name)
     tmp = Path(tempfile.mkdtemp(prefix=".transfer-", dir=home))
     try:
         work = tmp / dest.name
         shutil.copytree(src, work, ignore=shutil.ignore_patterns(*SKIP))
+        origin = {**origin, "digest": o.digest(src)}
         text, bom, nl = read_md(work / "SKILL.md")
         renamed = with_name(text, dest.name)
         write_md(work / "SKILL.md", renamed, bom, nl)
         (tmp / record.name).write_text(json.dumps(origin, indent=1), encoding="utf-8")
         os.replace(tmp / record.name, record)
         os.rename(work, dest)
-        return frontmatter(text).get("name", src.name), renamed
+        return frontmatter(text).get("name", src.name), renamed, origin
     except OSError as e:
         if not dest.exists():
             record.unlink(missing_ok=True)
@@ -140,19 +193,23 @@ def build_transfer(src, dest, origin):
         shutil.rmtree(tmp, ignore_errors=True)
 
 def cmd_transfer(a):
-    """Copy a skill from outside the project into the inbox as miji-<name>. The source is only read."""
+    """Copy a skill from outside the project into the inbox as fa-<name>. The source is only read."""
     home = Path(a.home).expanduser()
     given, src = transfer_source(a.source, home)
+    o.refuse_source_paths(home, [src])
+    refuse_the_skills_folder(given, src, home)
     old = given.name
     if old in OWN_SKILLS or src.name in OWN_SKILLS:
         sys.exit(f"{old} is part of miji and is not transferred.")
+    if a.rename in OWN_SKILLS:
+        sys.exit(f"{a.rename} is the name of one of miji's own skills. Pass --as with another name.")
     new = transfer_name(a.rename, old)
     origin = origin_record(a.origin, given, src, home)
     dest = home / "inbox" / new
     if dest.exists() or dest.is_symlink():
         sys.exit(f"{dest} already exists. Process or archive that inbox item first.")
     dest.parent.mkdir(parents=True, exist_ok=True)
-    old_name, renamed = build_transfer(src, dest, origin)
+    old_name, renamed, origin = build_transfer(src, dest, origin)
     mentions = [i for i, line in enumerate(renamed.splitlines(), 1)
                 if re.search(rf"(?<![\w-]){re.escape(old_name)}(?![\w-])", line)]
     json.dump({"source": str(src), "old_name": old_name, "new_name": new, "inbox_path": str(dest),

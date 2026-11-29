@@ -36,7 +36,7 @@ class ChatFeedback(Sandbox):
 
     def test_changes_requested_with_note_is_recorded(self):
         self.assertEqual(self.record("--decision", "changes-requested", "--note", "shorter").returncode, 0)
-        text = (self.home / "reviews" / "cleanse-x-r1.feedback.txt").read_text()
+        text = (self.home / "reviews" / "cleanse-x" / "r1.feedback.txt").read_text()
         self.assertIn("GENERAL: shorter", text)
         self.assertIn("SOURCE: chat", text)
 
@@ -44,11 +44,11 @@ class ChatFeedback(Sandbox):
         self.feedback("cleanse-x", "changes-requested")
         p = self.record("--decision", "approved")
         self.assertNotEqual(p.returncode, 0)
-        self.assertIn("changes-requested", (self.home / "reviews" / "cleanse-x-r1.feedback.txt").read_text())
+        self.assertIn("changes-requested", (self.home / "reviews" / "cleanse-x" / "r1.feedback.txt").read_text())
 
 
     def hand_save(self, decision):
-        write(self.home / "reviews" / "cleanse-x-r1.feedback.txt", f"MIJI REVIEW cleanse-x round 1\nDECISION: {decision}\n")
+        write(self.home / "reviews" / "cleanse-x" / "r1.feedback.txt", f"MIJI REVIEW cleanse-x round 1\nDECISION: {decision}\n")
 
     def test_replaces_a_hand_saved_block_that_has_no_nonce_and_keeps_it(self):
         self.hand_save("approved")
@@ -57,23 +57,23 @@ class ChatFeedback(Sandbox):
 
         self.assertEqual(p.returncode, 0, p.stderr)
         self.assertEqual(self.apply("cleanse-x", "--review", "cleanse-x").returncode, 0)
-        kept = list(self.home.rglob("cleanse-x-r1.feedback.hand-saved.txt"))
-        self.assertEqual(len(kept), 1)
+        kept = self.only_entry() / "reviews" / "cleanse-x" / "r1.feedback.hand-saved.txt"
+        self.assertTrue(kept.is_file())
 
     def test_a_hand_saved_approval_with_a_note_is_not_replaced(self):
-        write(self.home / "reviews" / "cleanse-x-r1.feedback.txt",
+        write(self.home / "reviews" / "cleanse-x" / "r1.feedback.txt",
               "MIJI REVIEW cleanse-x round 1\nDECISION: approved\nGENERAL: but fix the title first\n")
         p = self.record("--decision", "approved")
         self.assertNotEqual(p.returncode, 0)
         self.assertIn("note", p.stderr)
 
     def test_page_feedback_under_a_preamble_line_is_not_replaced(self):
-        write(self.home / "reviews" / "cleanse-x-r1.feedback.txt",
+        write(self.home / "reviews" / "cleanse-x" / "r1.feedback.txt",
               f"here it is\nMIJI REVIEW cleanse-x round 1 nonce {self.nonce('cleanse-x')}\nDECISION: approved\n")
         self.assertNotEqual(self.record("--decision", "approved").returncode, 0)
 
     def test_a_folder_in_the_feedback_place_is_a_clean_error(self):
-        (self.home / "reviews" / "cleanse-x-r1.feedback.txt").mkdir()
+        (self.home / "reviews" / "cleanse-x" / "r1.feedback.txt").mkdir()
         p = self.record("--decision", "approved")
         self.assertNotEqual(p.returncode, 0)
         self.assertNotIn("Traceback", p.stderr)
@@ -93,7 +93,7 @@ class ApplyMessages(Sandbox):
         self.add_skill("old")
         stage = self.stage("cleanse-x", remove=["old"])
         self.review("cleanse-x", "--doc", "Spec", stage / "SPEC.md", *self.unit_doc("cleanse-x"))
-        self.path = self.home / "reviews" / "cleanse-x-r1.feedback.txt"
+        self.path = self.home / "reviews" / "cleanse-x" / "r1.feedback.txt"
 
     def refusal(self):
         p = self.apply("cleanse-x", "--review", "cleanse-x")

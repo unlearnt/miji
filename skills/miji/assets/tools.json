@@ -1,0 +1,40 @@
+{
+ "format": 1,
+ "about": "The tools miji knows, each as its own documentation describes it (references/platforms.md). reads: the project skills folders it loads, lowest precedence first. folder: its own project skills folder, where a link to the manual goes when it does not read the manual's folder. precedence: every place it loads skills from, lowest first; a skill of the same name later in the list is the one that loads.",
+ "tools": {
+  "claude-code": {
+   "name": "Claude Code",
+   "reads": [".claude/skills"],
+   "folder": ".claude/skills",
+   "call": "/<name>",
+   "instructions": "CLAUDE.md",
+   "precedence": [
+    {"place": ".claude/skills", "scope": "project"},
+    {"place": "~/.claude/skills", "scope": "personal"},
+    {"place": "enterprise (managed) skills", "scope": "other"}
+   ],
+   "notes": ["Plugin skills are named plugin-name:skill-name and do not clash with the manual."]
+  },
+  "opencode": {
+   "name": "OpenCode",
+   "reads": [".claude/skills", ".agents/skills", ".opencode/skills"],
+   "folder": ".opencode/skills",
+   "call": "@<name>",
+   "instructions": "AGENTS.md (in a folder without one, CLAUDE.md)",
+   "precedence": [
+    {"place": "built-in skills", "scope": "other"},
+    {"place": "~/.claude/skills", "scope": "personal"},
+    {"place": ".claude/skills", "scope": "project"},
+    {"place": "~/.agents/skills", "scope": "personal"},
+    {"place": ".agents/skills", "scope": "project"},
+    {"place": "~/.config/opencode/skills", "scope": "personal"},
+    {"place": ".opencode/skills", "scope": "project"},
+    {"place": "entries in the skills array of opencode.json", "scope": "other"}
+   ],
+   "notes": [
+    "OPENCODE_DISABLE_CLAUDE_CODE=1 makes it skip every .claude/skills folder.",
+    "It also loads these folders in subfolders between the working directory and the project root; a same-named skill there wins over the one at the project root."
+   ]
+  }
+ }
+}

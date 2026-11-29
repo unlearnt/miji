@@ -1,7 +1,7 @@
 """miji history: the append-only record of the manual, and what is derived from it. Python 3 stdlib only.
 
 Imported by organizer.py (the `history`, `restore`, `observe` and `migrate` commands and the format check)
-and by apply.py (writing entries). Each entry is a folder HOME/history/<UTC timestamp>-<slug>-<suffix>/:
+and by apply.py (writing entries). Each entry is a folder MIJIDIR/history/<UTC timestamp>-<slug>-<suffix>/:
 
   ENTRY.json  the record: kind, state (started, then complete), the entry before it (`previous`), the steps
               done, the approval, the skills taken out and put live with their digests, and each edited file
@@ -9,7 +9,7 @@ and by apply.py (writing entries). Each entry is a folder HOME/history/<UTC time
   before/     skills/<name>/ for every live skill removed or replaced, inbox/<item>/ with its origin record,
               and files/<path> for the old version of every other file edited
   after/      skills/<name>/ for the skill put live, and files/<path> for the new version of each edited file
-  unit/       what was staged besides the skill: SPEC.md, TESTS.md, UNIT.json, changes.json, edits/
+  unit/       what was staged besides the skill: SPEC.md, UNIT.json, OVERLAP.json, RESULTS.json, RESULTS.md, changes.json (the edits are in before/ and after/)
   reviews/    the unit's review pages and feedback: the spec review and the one it was applied on
 
 Most entries are units. Two kinds are not: `observed` (a change made by hand that miji found and recorded,
@@ -31,9 +31,9 @@ NOT_UNITS = ("observed", "migration")  # entry kinds no review or yes in chat ap
 # {format the data is in: step(home) that brings it to the next format}. Empty while there is only format 1.
 MIGRATIONS = {}
 # What miji's unreleased layout left in HOME. It has no FORMAT file and is not migrated automatically.
-OLD_LAYOUT = ("archive", o.MANIFEST)
+OLD_LAYOUT = ("archive", "manifest.json")
 # Never copied into the committed history by `migrate`: personal data and caches.
-NOT_KEPT = {HISTORY, o.USAGE_LOG, "reviews", "staging", o.MANIFEST}
+NOT_KEPT = {HISTORY, *o.OLD_PERSONAL, *o.SELF_IGNORED, o.LOCAL}  # local/: personal, the cache and the clones
 LISTS = ("removed", "inbox")
 MAPS = ("skills_before", "skills_after", "touched_before", "touched_after")
 
@@ -59,7 +59,7 @@ def refuse_old_layout(home):
                  "again, and bring back what you need.")
 
 def check_format(home, write):
-    """Stop unless HOME is in this miji's format. A fresh HOME gets the format number when a command writes."""
+    """Stop unless MIJIDIR is in this miji's format. A fresh one gets the format number when a command writes."""
     found = data_format(home)
     if found is None:
         refuse_old_layout(home)
@@ -237,7 +237,8 @@ def cmd_history(a):
         json.dump({"entry": entry.name, "record": record, "files": files}, sys.stdout, indent=1)
     else:
         listed = [summary(p, r) for p, r in reversed(all_entries(home)) if not a.skill or touches(r, a.skill)]
-        json.dump({"entries": listed, "unreadable": unreadable_names(home), "problems": history_problems(home)},
+        json.dump({"count": len(listed), "entries": listed, "unreadable": unreadable_names(home),
+                   "problems": history_problems(home)},
                   sys.stdout, indent=1)
     print()
 
@@ -254,8 +255,8 @@ def recorded_side(entry, skill, side):
 
 def stage_version(src, stage, skill):
     """Copy the recorded version into staging. A version from before the skill joined the manual is staged
-    as miji-<name>, with its frontmatter name set, so it joins the manual as an adoption would."""
-    name = skill if skill.startswith(o.TRANSFER_PREFIX) else o.TRANSFER_PREFIX + skill
+    as fa-<name>, with its frontmatter name set, so it joins the manual as an adoption would."""
+    name = o.adopted_name(skill)
     copy_skill(src, stage / name)
     if name != skill:
         import transfer
@@ -272,12 +273,10 @@ def cmd_restore(a):
     if not record or record["state"] != "complete":
         sys.exit(f"{entry} is not a complete history entry.")
     skill = o.plain_name(a.skill, "--skill")
+    if skill in o.OWN_SKILLS:
+        sys.exit(f"{skill} is one of miji's own skills, never part of the manual, so it is not restored.")
     side = recorded_side(entry, skill, a.side)
-    name = skill if skill.startswith(o.TRANSFER_PREFIX) else o.TRANSFER_PREFIX + skill
-    if name in o.OWN_SKILLS:
-        sys.exit(f"{skill} would come back as {name}, the name of one of miji's own skills. Restore it by hand "
-                 "under another name and take it through both reviews.")
-    stage = home / "staging" / o.plain_name(a.id or f"restore-{skill}", "--id")
+    stage = home / "staging" / o.unit_id(a.id or f"restore-{skill}")
     if stage.exists():
         sys.exit(f"{stage} already exists. Finish or remove that unit first, or pass another --id.")
     stage.mkdir(parents=True)
@@ -320,7 +319,9 @@ def record_before_and_after(plan, entry):
     """Everything the unit will touch, old and new, copied into the entry and checked, before anything live
     or in the inbox changes. Returns the parts of the record this fills in."""
     before = {d.name: copy_skill(d, entry / "before" / "skills" / d.name) for d in plan["removes"]}
-    links = {d.name: os.readlink(d) for d in plan["removes"] if d.is_symlink()}
+    project = plan["live_dir"].parent.parent
+    links = {d.name: o.record_path(os.readlink(d), project) if os.path.isabs(os.readlink(d)) else os.readlink(d)
+             for d in plan["removes"] if d.is_symlink()}
     copy_inbox(plan["inbox"], entry)
     after = {plan["new"].name: copy_skill(plan["new"], entry / "after" / "skills" / plan["new"].name)} \
         if plan["new"] else {}
@@ -368,6 +369,9 @@ def cmd_observe(a):
     """Append an `observed` entry for a skill in the manual that was changed or removed by hand."""
     home, live = Path(a.home).expanduser(), Path(os.path.abspath(Path(a.live).expanduser()))
     skill = o.plain_name(a.skill, "--skill")
+    if skill in o.OWN_SKILLS:
+        sys.exit(f"{skill} is one of miji's own tools, not part of the manual. A change to it means miji was "
+                 "updated, a missing one that miji is incomplete (reinstall it); there is nothing to observe.")
     recorded = manual(home)
     if skill not in recorded:
         sys.exit(f"{skill} is not in the manual, so there is no recorded version to compare with.")
@@ -388,13 +392,16 @@ def cmd_observe(a):
     save_record(entry, record)
     record = {**record, "state": "complete", "completed": precise_now()}
     save_record(entry, record)
+    if not exists:
+        import flow
+        flow.forget(home, [skill])
     json.dump(record, sys.stdout, indent=1)
     print()
 
 # ---------- migrate ----------
 
 def keep_old_data(home, entry):
-    """Copy HOME's committed data into the entry before a migration step touches any of it. Personal data and
+    """Copy MIJIDIR's committed data into the entry before a migration step touches any of it. Personal data and
     caches (the usage log, reviews, staging, the manifest) are left out."""
     for p in sorted(home.iterdir()):
         if p.name not in NOT_KEPT:
@@ -403,7 +410,7 @@ def keep_old_data(home, entry):
             (shutil.copytree if p.is_dir() else shutil.copy2)(p, target)
 
 def cmd_migrate(a):
-    """Bring HOME's data up to this miji's format, one step at a time, keeping the old data in the history."""
+    """Bring MIJIDIR's data up to this miji's format, one step at a time, keeping the old data in the history."""
     home = Path(a.home).expanduser()
     found = data_format(home)
     if found is None:
@@ -452,6 +459,6 @@ def add_history_parsers(sub):
     ob.add_argument("--live", required=True)
     ob.add_argument("--skill", required=True)
     ob.set_defaults(fn=cmd_observe)
-    m = sub.add_parser("migrate", help="bring HOME's data up to this miji's format")
+    m = sub.add_parser("migrate", help="bring MIJIDIR's data up to this miji's format")
     m.add_argument("--home", required=True)
     m.set_defaults(fn=cmd_migrate)

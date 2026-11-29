@@ -1,29 +1,40 @@
 """miji apply: put one approved unit live. Python 3 stdlib only.
 
 Imported by organizer.py, which provides the `apply` command; run it as `organizer.py apply`.
-The unit is HOME/staging/<id>/: UNIT.json (its kind, what it removes and uses up), the staged skill if any,
+The unit is MIJIDIR/staging/<id>/ (MIJIDIR is the folder given as --home):
+UNIT.json (its kind, what it removes and uses up), the staged skill if any,
 edits/ (new versions of other project files, at their project-relative paths), and the spec and test notes.
 Everything is checked before anything changes. Then the whole before and after goes into a new history entry
 and is checked there before anything live is removed, and the entry says how far apply got.
 """
 import json, os, re, shutil, sys
+from datetime import datetime
 from pathlib import Path
 
+import cases
+import flow as fl
 import history as h
+import observations as obs
+import pages as pg
+import results as res
+import verify as vf
+import verify_gate as vg
 import organizer as o
+from renames import EXEC_BITS, not_a_rename
 
 UNIT_FILE = "UNIT.json"
-UNIT_KEYS = ("kind", "remove", "inbox", "restore_of")
+UNIT_KEYS = ("kind", "remove", "inbox", "restore_of", "accepted_losses", "no_tests_reason", "contributes_no_job",
+             "transform", "keeps_two", "returned", "batch", "addresses")
 KINDS = ("adoption", "merge", "improvement", "archive", "restore")
-EXEC_BITS = 0o111
+ONE_PAGE_MAX_LINES = 60  # a skill drafted with the person may show spec and exact text on one page below this
 
 # ---------- the unit ----------
 
 def stage_folder(home, unit_id):
     root = home / "staging"
-    stage = root / o.plain_name(unit_id, "--id")
+    stage = root / o.unit_id(unit_id)
     if stage.is_symlink():
-        sys.exit(f"{stage} is a symbolic link; a unit is staged in a real folder inside HOME/staging.")
+        sys.exit(f"{stage} is a symbolic link; a unit is staged in a real folder inside MIJIDIR/staging.")
     if not stage.is_dir():
         sys.exit(f"No staging folder at {stage}.")
     return stage
@@ -50,14 +61,35 @@ def unit_spec(stage):
         twice = sorted({n for n in names if names.count(n) > 1})
         if twice:
             sys.exit(f'{path}: {", ".join(twice)} listed more than once under "{key}".')
+    check_test_keys(path, data)
+    if not isinstance(data.get("transform", False), bool):
+        sys.exit(f'{path}: "transform" is true or false.')
+    if data.get("returned", False) not in (True, False) or (data.get("returned") and data["kind"] != "archive"):
+        sys.exit(f'{path}: "returned": true marks an archive of live skills that came back, and nothing else.')
     return data
+
+def check_test_keys(path, data):
+    """accepted_losses: each blocking test result the person accepted, by case, with their reason;
+    no_tests_reason: why tests cannot run at all; contributes_no_job: a skill a merge absorbs that brings no job
+    of its own, with the reason. All in the person's words, and all on the diff review page."""
+    reason = lambda x: res.real_reason(x)
+    named = lambda key, x: (isinstance(x, dict) and set(x) == {key, "reason"} and isinstance(x[key], str)
+                            and reason(x["reason"]))
+    for key, field in (("accepted_losses", "case"), ("contributes_no_job", "skill")):
+        items = data.get(key, [])
+        if not isinstance(items, list) or not all(named(field, x) for x in items):
+            sys.exit(f'{path}: "{key}" is a list of {{"{field}": ..., "reason": <the person\'s reason, in a '
+                     "sentence: three different words, or six letters in a script written without spaces>}.")
+    if data.get("no_tests_reason") is not None and not reason(data["no_tests_reason"]):
+        sys.exit(f"{path}: \"no_tests_reason\" is the person's reason, in a sentence (three different words, or "
+                 "six letters in a script written without spaces), why tests cannot run.")
 
 def skip_entries(folder):
     """Relative paths of entries named like .git or node_modules: review pages never show them."""
     return sorted((Path(d) / n).relative_to(folder).as_posix()
                   for d, dirs, files in os.walk(folder) for n in dirs + files if n in o.SKIP)
 
-def staged_skill(stage, live_dir, removes):
+def staged_skill(stage, live_dir, removes, kind=None):
     found = [d for d in sorted(stage.iterdir()) if d.name != "edits" and (d / "SKILL.md").is_file()]
     if len(found) > 1:
         sys.exit(f"{stage} holds more than one skill folder; a unit puts at most one skill live.")
@@ -66,8 +98,9 @@ def staged_skill(stage, live_dir, removes):
     new = found[0]
     if new.is_symlink():
         sys.exit(f"{new} is a symbolic link; stage a real copy of the skill.")
-    if not (new.name.startswith(o.TRANSFER_PREFIX) and o.valid_skill_name(new.name)) or new.name in o.OWN_SKILLS:
-        sys.exit(f"Staged folder '{new.name}' must be a valid miji-<name> that is not one of miji's own skills.")
+    if not (new.name.startswith(o.ADOPTED_PREFIX) and o.valid_skill_name(new.name)):
+        sys.exit(f"Staged folder '{new.name}' must be a valid fa-<name>: every skill in the manual is fa-<name>, "
+                 "and miji- names belong to miji's own skills.")
     if o.frontmatter((new / "SKILL.md").read_text(encoding="utf-8", errors="replace")).get("name") != new.name:
         sys.exit(f"The frontmatter name in {new}/SKILL.md must be '{new.name}'.")
     checks = ((o.symlinks_in(new), "symbolic links"), (skip_entries(new), "entries a review page never shows"))
@@ -76,6 +109,10 @@ def staged_skill(stage, live_dir, removes):
             sys.exit(f"{new} contains {what} ({', '.join(found_in)}); remove them from the staged copy.")
     target = live_dir / new.name
     if (target.exists() or target.is_symlink()) and new.name not in removes:
+        if kind == "adoption":
+            sys.exit(f"{target} already exists, so this skill cannot be adopted as {new.name}. Choose another fa- "
+                     "name with the person (another name takes the review pages), or merge the two into one "
+                     "skill (a unit of kind \"merge\").")
         sys.exit(f"{target} already exists. List it under \"remove\" in {UNIT_FILE} if this unit replaces it.")
     return new
 
@@ -86,13 +123,17 @@ def links_leaving(folder):
             if os.path.isabs(os.readlink(folder / rel)) or not o.is_under((folder / rel).resolve(), real)]
 
 def live_source(live_dir, name):
-    d = live_dir / o.plain_name(name, f'"remove" entry')
+    d = live_dir / o.plain_name(name, '"remove" entry')
     if not (d.exists() or d.is_symlink()):
         sys.exit(f"'{name}' is not in {live_dir}.")
     if not d.is_dir():
         sys.exit(f"{d} is not a skill folder (or a link to one); apply only takes skill folders out.")
     if name in o.OWN_SKILLS:
         sys.exit(f"{name} is part of miji and is not changed by apply.")
+    if not (d / "SKILL.md").is_file():
+        where = f" (a link now leading to {d.resolve()})" if d.is_symlink() else ""
+        sys.exit(f"{d}{where} holds no SKILL.md, so it is not the skill the unit was staged from. Nothing was "
+                 "changed; stage the unit again from what is there now.")
     if o.link_kind(d) == "submodule":
         sys.exit(f"{d} is a git submodule; miji leaves submodules alone.")
     leaving = [] if d.is_symlink() else links_leaving(d)
@@ -103,7 +144,7 @@ def live_source(live_dir, name):
     return d
 
 def inbox_item(home, name):
-    p = home / "inbox" / o.plain_name(name, f'"inbox" entry')
+    p = home / "inbox" / o.plain_name(name, '"inbox" entry')
     if not p.is_dir() or p.is_symlink():
         sys.exit(f"'{name}' is not a folder in {home / 'inbox'}.")
     return p
@@ -113,8 +154,12 @@ def unit_plan(home, live_dir, project, unit_id):
     spec = unit_spec(stage)
     removes = spec.get("remove", [])
     plan = {"id": unit_id, "stage": stage, "unit": stage / UNIT_FILE, "kind": spec["kind"],
-            "restore_of": spec.get("restore_of"),
-            "new": staged_skill(stage, live_dir, removes),
+            "restore_of": spec.get("restore_of"), "accepted_losses": spec.get("accepted_losses", []),
+            "no_tests_reason": spec.get("no_tests_reason"), "contributes_no_job": spec.get("contributes_no_job", []),
+            "transform": spec.get("transform") is True, "keeps_two": spec.get("keeps_two"),
+            "returned": spec.get("returned") is True, "batch": spec.get("batch"), "addresses": spec.get("addresses"),
+            "live_dir": live_dir,
+            "new": staged_skill(stage, live_dir, removes, spec["kind"]),
             "removes": [live_source(live_dir, n) for n in removes],
             "inbox": [inbox_item(home, n) for n in spec.get("inbox", [])]}
     touched = {*removes, *([plan["new"].name] if plan["new"] else [])}
@@ -197,10 +242,15 @@ def check_edit_target(target, rel, project, home, live_dir, touched):
             sys.exit(f"Edit {rel}: {here} is a symbolic link; edits are written only to real project files.")
         if depth < len(parts) and here.exists() and not here.is_dir():
             sys.exit(f"Edit {rel}: {here} is a file, so nothing can be written below it.")
+    keys = lambda path: [name_key(x) for x in Path(os.path.abspath(path)).parts]
+    named = keys(Path(project) / live_dir.parent.name / live_dir.name)  # by name, letter case ignored
+    if o.is_under(target, live_dir) and keys(target)[:len(named)] != named:
+        sys.exit(f"Edit {rel} reaches the skills folder through a link (such as a linked target's folder); edits are "
+                 "written only through the skills folder's own path.")
     if any(o.is_under(target, root) for root in o.personal_roots()):
         sys.exit(f"Edit {rel} would land under a personal folder; miji never writes there.")
     if o.is_under(target, home):
-        sys.exit(f"Edit {rel} would land inside HOME ({home}), which only miji's own commands write.")
+        sys.exit(f"Edit {rel} would land inside MIJIDIR ({home}), which only miji's own commands write.")
     problem = edit_rule_problem(parts, live_dir, touched)
     if problem:
         sys.exit(f"Edit {rel} is refused: {problem}.")
@@ -245,11 +295,11 @@ def staged_edits(stage, project, home, live_dir, touched):
 
 def latest_review(home, rid):
     """(round, record) of the newest page built for this review id."""
-    rounds = [(int(m.group(1)), p) for p in (home / "reviews").glob(f"{rid}-r*.json")
-              if (m := re.fullmatch(rf"{re.escape(rid)}-r(\d+)\.json", p.name))]
+    rounds = o.review_rounds(o.review_dir(home, rid))
     if not rounds:
         sys.exit(f"No review page was built for '{rid}'. Run the review first.")
-    n, path = max(rounds)
+    n = max(rounds)
+    path = rounds[n]
     try:
         return n, json.loads(path.read_text(encoding="utf-8"))
     except ValueError as e:
@@ -265,7 +315,7 @@ def feedback_problem(lines, rid, n, nonce):
         return f"it is not a feedback block for '{rid}' round {n}."
     if head.group(3) is None:
         return ("its first line has no nonce, so it cannot be tied to the page. If the person answered in chat "
-                f"after seeing the content, record it with `organizer.py feedback --home HOME --id {rid} --round {n} "
+                f"after seeing the content, record it with `organizer.py feedback --home MIJIDIR --id {rid} --round {n} "
                 "--decision approved`; otherwise have them use the page.")
     if head.group(3) != nonce:
         return f"it came from an earlier build of the page, and feedback on that does not count. {new_round}"
@@ -279,7 +329,7 @@ def feedback_problem(lines, rid, n, nonce):
 def check_approved(home, rid):
     """The latest round's feedback approves, came from that very build of the page (its nonce), and has no note."""
     n, record = latest_review(home, rid)
-    fb = home / "reviews" / f"{rid}-r{n}.feedback.txt"
+    fb = o.review_dir(home, rid) / f"r{n}.feedback.txt"
     if not fb.is_file():
         sys.exit(f"No feedback recorded for review '{rid}' round {n}, the latest page built (expected {fb}).")
     lines = [l.strip() for l in fb.read_text(encoding="utf-8", errors="replace").splitlines() if l.strip()]
@@ -288,16 +338,20 @@ def check_approved(home, rid):
         sys.exit(f"Review '{rid}' round {n} is not approved: {problem}")
     return n, record, ("chat" if "SOURCE: chat" in lines else "page")
 
-def check_shown(record, n, must_show):
+def shown_on(record, path, project):
+    files = record.get("files", {})
+    return o.record_path(path, project) in files or str(Path(path).resolve()) in files
+
+def check_shown(record, n, must_show, rid, project):
     """Every file on the page is still as shown, and every file in `must_show` was on the page."""
     shown = record.get("files", {})
-    changed = sorted(p for p, h in shown.items() if o.file_sha(Path(p)) != h)
+    changed = sorted(p for p, h in shown.items() if o.file_sha(o.recorded_path(p, project)) != h)
     if changed:
-        sys.exit("Changed since the review page was built: " + ", ".join(changed) +
-                 f". Build a new round (--round {n + 1}) so the person sees what will really be applied.")
-    missing = sorted(str(p) for p in must_show if str(p.resolve()) not in shown)
+        sys.exit(f"Changed since review '{rid}' round {n} was built: " + ", ".join(changed) +
+                 f". Build a new round of '{rid}' (--round {n + 1}) so the person sees what will really be applied.")
+    missing = sorted(str(p) for p in must_show if not shown_on(record, p, project))
     if missing:
-        sys.exit("Not shown on the review page: " + ", ".join(missing) +
+        sys.exit(f"Not shown on review '{rid}': " + ", ".join(missing) +
                  f". Add each with --doc, --diff, --added or --removed and build a new round (--round {n + 1}).")
 
 def review_approval(home, unit_id, review, plan):
@@ -306,84 +360,85 @@ def review_approval(home, unit_id, review, plan):
         sys.exit(f"Review '{rid}' does not belong to unit '{unit_id}': apply on '{unit_rid}-diff' (or '{unit_rid}' "
                  "for an archive unit's one review).")
     n, record, source = check_approved(home, rid)
-    must = [plan["unit"], *(e["staged"] for e in plan["edits"]), *(e["target"] for e in plan["edits"]
-                                                                       if e["target"].is_file())]
-    if plan["new"]:
+    renamed = pg.rename_only_page(plan)
+    transformed = plan["transform"] and plan["kind"] == "adoption" and not renamed
+    needs_tests = plan["kind"] in cases.NEEDS_TESTS or transformed
+    results_page = [plan["stage"] / cases.RESULTS_MD] if needs_tests and (plan["stage"] / cases.RESULTS_MD).is_file() else []
+    verified = vf.needs_verify(plan)
+    results_page += [f for f in (plan["stage"] / vf.VERIFY_MD, plan["stage"] / vf.LOOP_JSON) if verified and f.is_file()]
+    must = [plan["unit"], *results_page, *(e["staged"] for e in plan["edits"]),
+            *(e["target"] for e in plan["edits"] if e["target"].is_file())]
+    if renamed:  # the original as it arrived, where it came from, the overlap; the staged copy differs only by the rename
+        overlap = overlap_evidence(home, plan)
+        must += pg.rename_only_shows(plan)
+        pg.check_rename_diff(record, plan, rid, n, o.project_of(home))
+    elif plan["new"]:
         must += [*o.files_of(plan["new"]), *(f for d in plan["removes"] if not d.is_symlink() for f in o.files_of(d))]
-    check_shown(record, n, must)
-    return {"kind": "review", "review": rid, "round": n, "nonce": record.get("nonce"), "recorded_from": source}
+    if plan["transform"]:  # the page shows the originals beside the transformed skill, and the suggestions
+        must += pg.transform_shows(plan)
+    check_shown(record, n, must, rid, o.project_of(home))
+    if plan["kind"] == "merge":
+        import reviews as rv
+        missing = rv.unaccounted(plan["stage"], {"remove": [d.name for d in plan["removes"]],
+                                                 "inbox": [p.name for p in plan["inbox"]]})
+        if missing:
+            sys.exit(f"SPEC.md does not account for {', '.join(missing)}. {rv.ACCOUNTING_FORM} Then build the spec "
+                     "review again.")
+    tests = res.check_results(plan, plan["live_dir"], h.manual(home)) if needs_tests else {}
+    if renamed:
+        spec = {"spec": "none: a source skill only renamed, nothing written", "overlap": overlap}
+    elif transformed and tests.get("tests") == "run" and not plan["edits"]:
+        spec = {"spec": "transform: the standard shape is the spec"}  # one page: diff, suggestions, results
+    else:
+        spec = spec_gate(home, plan, record)
+    if verified:  # last, once the spec and the results are known to be in order
+        tests = {**tests, **vg.check_verified(home, plan, plan["live_dir"], tests.get("blocking", []), h.manual(home))}
+    # How long each page was open stays in the git-ignored local folder, never in the committed history.
+    plan["page_seconds"] = {rid: page_seconds(record),
+                            **({spec["spec_review"]: spec.pop("spec_seconds")} if "spec_review" in spec else {})}
+    return {"kind": "review", "review": rid, "round": n, "nonce": record.get("nonce"), "recorded_from": source,
+            **spec, **tests}
 
-def is_local(item):
-    record = o.read_origin(o.origin_path(item.parent, item.name))
-    return bool(record) and record.get("is_local") is True
-
-def name_line_index(text):
-    """Index of the frontmatter `name:` line, the one line a rename may rewrite outright; None if absent."""
-    lines = text.lstrip(o.BOM).split("\n")
-    end = o.frontmatter_end(lines)
-    return next((i for i in range(1, end) if lines[i].startswith("name:")), None) if end else None
-
-
-def name_pattern(name):
-    """Where an old name may be read as the new one. A name of several parts (code-review) is unlikely to be
-    an ordinary word, so any whole-word use counts. A one-word name (plan, not) counts only where it is marked
-    as a name: a command (/plan, with only the line start, whitespace, an opening bracket or a backtick before
-    the slash), a path part between two slashes after a word-character part (skills/plan/, never ://plan or
-    ~/plan), in backticks, followed by the word skill, or a whole heading (# plan, in any letter case). In plain
-    prose, quotes included (and/or, the plan's scope, "plan"), it is left as the word it probably is."""
-    word, before, after = re.escape(name), r"(?<![\w-])", r"(?![\w-])"
-    if not name.isalpha():
-        return f"{before}{word}{after}"
-    command = rf"(?<=/)(?<![^\s(\[{{`]/){word}{after}"
-    path_part = rf"(?<=[\w.-]/){word}(?=/)"
-    ticked = rf"(?<=`){word}{after}|{before}{word}(?=`)"
-    return rf"{command}|{path_part}|{ticked}|{before}{word}(?=\s+skill\b)|(?<=# )(?i:{word})(?=\s*$)"
-
-def rename_only(old_text, new_text, old_names, new_name, name_line=None):
-    """True when the texts match once every old name (see name_pattern) is read as the new one, apart from the
-    frontmatter name line (index `name_line`), which may become `name: <new>`, keeping its line ending."""
-    a, b = old_text.split("\n"), new_text.split("\n")
-    names = re.compile("|".join(name_pattern(n) for n in sorted(old_names)))
-    renamed = lambda x: f"name: {new_name}" + ("\r" if x.endswith("\r") else "")
-    return len(a) == len(b) and all(
-        names.sub(new_name, x) == names.sub(new_name, y) or (i == name_line and y == renamed(x))
-        for i, (x, y) in enumerate(zip(a, b)))
-
-def old_names_of(src):
-    """The source's folder name and frontmatter name, plus, for a local transfer whose record matches the
-    inbox folder (`foo` came in as `miji-foo`), the folder it came from. Nothing else, however the record reads."""
-    meta_name = o.frontmatter((src / "SKILL.md").read_text(encoding="utf-8", errors="replace")).get("name")
-    names = {src.name, meta_name}
-    origin = o.read_origin(o.origin_path(src.parent, src.name)) or {}
-    came_from = Path(str(origin.get("source", ""))).name
-    if origin.get("is_local") is True and came_from and src.name in (came_from, o.TRANSFER_PREFIX + came_from):
-        names.add(came_from)
-    return {n for n in names if n}
-
-def same_but_renamed(x_path, y_path, rel, old_names, new_name):
-    if (x_path.stat().st_mode ^ y_path.stat().st_mode) & EXEC_BITS:
-        return False
-    x, y = x_path.read_bytes(), y_path.read_bytes()
-    if x == y:
-        return True
+def page_seconds(record):
+    """How long the page was open before it was answered, when it was served by the tool; else None."""
     try:
-        old_text, new_text = x.decode("utf-8"), y.decode("utf-8")
-    except UnicodeDecodeError:
-        return False
-    if rel != "SKILL.md":
-        return rename_only(old_text, new_text, old_names, new_name)
-    old_text, new_text = (o.unstamped(t.encode("utf-8")).decode("utf-8") for t in (old_text, new_text))
-    return rename_only(old_text, new_text, old_names, new_name, name_line_index(old_text))
+        start, end = (datetime.strptime(record[k], "%Y-%m-%dT%H:%M:%S.%fZ") for k in ("served_at", "answered_at"))
+    except (KeyError, TypeError, ValueError):
+        return None
+    return round((end - start).total_seconds(), 1)
 
-def not_a_rename(src, new):
-    """Files of the staged skill that differ from the source by more than the rename, mode included."""
-    old_names = old_names_of(src)
-    before = {p.relative_to(src).as_posix(): p for p in o.files_of(src)}
-    after = {p.relative_to(new).as_posix(): p for p in o.files_of(new)}
-    bad = sorted(set(before) ^ set(after))
-    bad += [rel for rel in sorted(set(before) & set(after))
-            if not same_but_renamed(before[rel], after[rel], rel, old_names, new.name)]
-    return bad
+ONE_PAGE_RULE = (f"spec and exact text may share one page only for a skill drafted with the person (origin "
+                 f"`forged`), adopted from the inbox, removing nothing live, editing no other file, and consisting of "
+                 f"SKILL.md alone, under {ONE_PAGE_MAX_LINES} lines")
+
+def one_page_allowed(plan):
+    if plan["kind"] != "adoption" or plan["removes"] or len(plan["inbox"]) != 1 or plan["edits"]:
+        return False
+    origin = o.read_origin(o.origin_path(plan["inbox"][0].parent, plan["inbox"][0].name)) or {}
+    files = [p.relative_to(plan["new"]).as_posix() for p in o.files_of(plan["new"])]
+    lines = len((plan["new"] / "SKILL.md").read_text(encoding="utf-8", errors="replace").splitlines())
+    return origin.get("origin") == "forged" and files == ["SKILL.md"] and lines < ONE_PAGE_MAX_LINES
+
+def spec_gate(home, plan, record):
+    """A unit that writes text needs its intent approved too: its own spec review `<id>-spec`, cleanly
+    approved, showing SPEC.md and unchanged since; or, for a small skill drafted with the person, SPEC.md shown
+    on the diff page itself. An archive writes no text and has its one review."""
+    if plan["kind"] == "archive":
+        return {}
+    spec_file = plan["stage"] / "SPEC.md"
+    on_page = spec_file.is_file() and shown_on(record, spec_file, o.project_of(home))
+    if on_page and one_page_allowed(plan):
+        return {"spec": "on the diff review page"}
+    rid = f"{o.review_id(plan['id'])}-spec"
+    if not o.review_rounds(o.review_dir(home, rid)):
+        why = f" One page is refused here: {ONE_PAGE_RULE}." if on_page else ""
+        sys.exit(f"No spec review `{rid}` was built for this unit.{why} Show SPEC.md on its own review page and "
+                 "have the person approve it before the diff review.")
+    n, spec_record, _ = check_approved(home, rid)
+    check_shown(spec_record, n, [spec_file], rid, o.project_of(home))
+    return {"spec_review": rid, "spec_round": n, "spec_seconds": page_seconds(spec_record)}
+
+is_local = pg.is_local
 
 def chat_restore(home, plan, quote):
     """A yes in chat covers a restore only of a version an approved unit put in the manual, unchanged."""
@@ -397,18 +452,76 @@ def chat_restore(home, plan, quote):
                  "Keep the kind `restore` and take it through both reviews with --review.")
     return {"kind": "chat", "quote": quote, "restore_of": plan["restore_of"]}
 
-def chat_approval(home, plan, quote, edits_quote):
-    """A yes in chat covers a simple adoption (one local source, renamed, nothing else changed) or a restore of
-    a version an approved unit left, unchanged. Edits to other files need their own yes."""
+def chat_approval(home, plan, quote, edits_quote, risk=None):
+    """A yes in chat covers a simple adoption (one local source, renamed, nothing else changed, with overlap
+    evidence) or a restore of a version an approved unit left, unchanged. Edits to other files need their own
+    yes, and edits into a skill of the manual need a page."""
+    if plan["keeps_two"] is not None:
+        sys.exit("\"keeps_two\" in UNIT.json is the person's reason for keeping two skills on one stage, and it is "
+                 "shown on the unit's page: pass --review.")
+    if plan["kind"] == "archive" and plan["returned"]:
+        import returned
+        return returned.chat_approval(home, plan, quote)
     if plan["kind"] not in ("adoption", "restore"):
         sys.exit(f"A yes in chat covers one adoption or one exact restore; a {plan['kind']} needs approval on "
                  "a review page, so pass --review.")
+    in_manual = sorted(set(touched_names(plan, plan["live_dir"])) & set(h.manual(home)))
+    if in_manual:
+        sys.exit(f"This unit edits {', '.join(in_manual)}, which {'is' if len(in_manual) == 1 else 'are'} in the "
+                 "manual. An edit to a skill of the manual is not approved by a word in chat: put the unit on a "
+                 "review page (spec, then diff) and pass --review.")
     if plan["edits"] and not edits_quote:
         sys.exit("This unit edits other files (" + ", ".join(e["path"] for e in plan["edits"]) + "). The yes to "
                  "the skill does not cover them: show the person each exact edit, and pass their yes with "
                  "--edits-approved-in-chat QUOTE.")
-    approval = chat_restore(home, plan, quote) if plan["kind"] == "restore" else rename_approval(home, plan, quote)
+    if plan["kind"] == "restore":
+        approval = chat_restore(home, plan, quote)
+    else:
+        approval = {**rename_approval(home, plan, quote), "overlap": overlap_evidence(home, plan)}
+    if risk:
+        approval = {**approval, "risk": risk[0], "risk_acknowledged": risk[1]}
     return {**approval, "edits_quote": edits_quote} if plan["edits"] else approval
+
+OVERLAP_FILE = "OVERLAP.json"
+VERDICTS = ("distinct", "adjacent", "partial", "duplicate", "supersedes", "conflict")
+
+def overlap_evidence(home, plan):
+    """The two skills closest to the one adopted on a yes (fewer only if the project has fewer), each with the
+    verdict and one line of evidence: the line the yes question showed. Anything but `distinct` is not simple."""
+    path = plan["stage"] / OVERLAP_FILE
+    if not path.is_file():
+        sys.exit(f"An adoption on a yes, or a source skill only renamed, needs {path}: {OVERLAP_FORM}. The yes question or "
+                 "the page shows each evidence line.")
+    sources = {d.name for d in plan["removes"]} | {p.name for p in plan["inbox"]} | {plan["new"].name}
+    try:
+        closest = json.loads(path.read_text(encoding="utf-8"))["closest"]
+    except (ValueError, KeyError, TypeError) as e:
+        sys.exit(f"{path} is not overlap evidence ({e}). Write it as {OVERLAP_FORM}.")
+    return check_closest(path, closest, other_skills(home, plan["live_dir"], sources))
+
+OVERLAP_FORM = ('{"closest": [{"skill": <name>, "verdict": <verdict>, "evidence": <one line>}, ...]}, the two closest '
+                "skills (in the manual or pending) by what they do")
+
+def other_skills(home, live_dir, leave_out):
+    """Every skill live or in the inbox but these (and miji's own): what overlap evidence may name."""
+    roots = [r for r in (live_dir, home / "inbox") if r.is_dir()]
+    return {d.name for r in roots for d in r.iterdir()
+            if (d / "SKILL.md").is_file() and d.name not in leave_out and d.name not in o.OWN_SKILLS}
+
+def check_closest(path, closest, others):
+    """The two (or three) closest skills, fewer only if the project has fewer, each `distinct`, with evidence."""
+    good = lambda c: (isinstance(c, dict) and set(c) == {"skill", "verdict", "evidence"} and c["skill"] in others
+                      and c["verdict"] in VERDICTS and isinstance(c["evidence"], str) and c["evidence"].strip()
+                      and "\n" not in c["evidence"].strip())
+    need, most = min(2, len(others)), min(3, len(others))
+    if not isinstance(closest, list) or not all(good(c) for c in closest) or len({c["skill"] for c in closest}) != len(closest):
+        sys.exit(f"{path} must be {OVERLAP_FORM}; each skill one in this project, each evidence a single line.")
+    if not need <= len(closest) <= most:
+        sys.exit(f"{path} names {len(closest)} skill(s); it needs the {'two (or three)' if need == 2 else need} closest.")
+    not_simple = [f"{c['skill']} ({c['verdict']})" for c in closest if c["verdict"] != "distinct"]
+    if not_simple:
+        sys.exit(f"The overlap with {', '.join(not_simple)} means this is not a simple adoption: take the full path.")
+    return closest
 
 def rename_approval(home, plan, quote):
     new, sources = plan["new"], plan["removes"] + plan["inbox"]
@@ -418,6 +531,10 @@ def rename_approval(home, plan, quote):
     src, same_name = sources[0], home / "inbox" / new.name
     if same_name.exists() and src != same_name:
         sys.exit(f"{same_name} is in the inbox under the staged name; list it under \"inbox\" in {UNIT_FILE}.")
+    if new.name != o.adopted_name(src.name):
+        sys.exit(f"A yes in chat adopts {src.name} as {o.adopted_name(src.name)}, the name the rule gives; it is "
+                 f"staged as {new.name}. Another name is the person's explicit choice and takes the review pages "
+                 "(spec, then diff): pass --review.")
     if src in plan["inbox"] and not is_local(src):
         sys.exit(f"{src.name} has no origin record saying it is local (fetched, forged, or unknown), "
                  "so it takes the full path, not a yes in chat.")
@@ -425,7 +542,7 @@ def rename_approval(home, plan, quote):
     if changed:
         sys.exit(f"A yes in chat covers only a rename, and these staged files differ from {src} by more: "
                  f"{', '.join(changed)}. Changed text takes the full path.")
-    return {"kind": "chat", "quote": quote, "source": str(src)}
+    return {"kind": "chat", "quote": quote, "source": o.record_path(src, o.project_of(home))}
 
 # ---------- carrying the unit out ----------
 
@@ -451,19 +568,21 @@ def do_step(step, plan, live_dir, entry, home, approval):
             o.origin_path(item.parent, item.name).unlink(missing_ok=True)
     elif step == STEPS[4]:
         shutil.move(str(plan["stage"]), str(entry / "unit"))
+        shutil.rmtree(entry / "unit" / "edits", ignore_errors=True)  # already in before/files and after/files
     elif step == STEPS[5]:
         consume_review(home, plan["id"], entry)
+        for src, dst in plan.get("keep_copies", ()):  # a batch's page and files, copied into each member's entry
+            if src.is_dir():
+                shutil.copytree(src, entry / dst)
 
 def consume_review(home, unit_id, entry):
     """Move the unit's review pages and feedback into the entry: its own review ids exactly, <id>, <id>-spec
     and <id>-diff, so the record of both approvals is in the history and neither can be used again. Another
     unit whose id merely starts with this one keeps its reviews."""
-    ids = "|".join(re.escape(o.review_id(unit_id) + s) for s in ("", "-spec", "-diff"))
-    files = [p for p in (home / "reviews").glob("*") if re.fullmatch(rf"(?:{ids})-r\d+\..+", p.name)]
-    if files:
+    folders = [o.review_dir(home, o.review_id(unit_id) + s) for s in ("", "-spec", "-diff")]
+    for folder in (f for f in folders if f.is_dir()):
         (entry / "reviews").mkdir(exist_ok=True)
-    for p in files:
-        shutil.move(str(p), str(entry / "reviews" / p.name))
+        shutil.move(str(folder), str(entry / "reviews" / folder.name))
 
 def touched_names(plan, live_dir):
     """Live skills whose files an edit changes (a neighbour's sharpened description). The edit rules allow only
@@ -491,46 +610,97 @@ def entry_key(plan, approval, previous):
     staged = o.digest(plan["new"]) if plan["new"] else ""
     return json.dumps([plan["unit"].read_text(encoding="utf-8"), staged, approval, previous], sort_keys=True)
 
-def cmd_apply(a):
-    """Put one approved unit live: check everything, record the whole before and after, then swap."""
-    home, live_dir = Path(a.home).expanduser(), Path(a.live).expanduser().resolve()
-    project = Path(os.path.abspath(Path(a.live).expanduser())).parent.parent
-    plan = unit_plan(home, live_dir, project, a.id)
-    if a.edits_approved_in_chat and not a.approved_in_chat:
-        sys.exit("--edits-approved-in-chat goes with --approved-in-chat; with --review the page covers the edits.")
-    approval = chat_approval(home, plan, a.approved_in_chat, a.edits_approved_in_chat) if a.approved_in_chat \
-        else review_approval(home, a.id, a.review, plan)
+def commit(home, live_dir, plan, approval, extra=None):
+    """Record the whole before and after in a new history entry, then swap, and bring the cache and the flow in
+    step. Everything has been checked before this is called. Returns the complete record."""
     had_cache, previous = o.load_cache(home) is not None, h.last_complete(home)
     touched = touched_names(plan, live_dir)
-    entry = h.new_entry(home, a.id, entry_key(plan, approval, previous))
+    entry = h.new_entry(home, plan["id"], entry_key(plan, approval, previous))
     try:
         copies = h.record_before_and_after(plan, entry)
-    except OSError as e:
-        sys.exit(f"Could not record the unit in {entry} ({e}); nothing live was changed.")
-    record = {"format": h.FORMAT, "entry": entry.name, "id": a.id, "kind": plan["kind"], "state": "started",
+    except (OSError, SystemExit) as e:
+        shutil.rmtree(entry, ignore_errors=True)  # a half-made entry would read as a broken one
+        sys.exit(f"Could not record the unit in {entry} ({getattr(e, 'code', None) or e}); nothing live was "
+                 "changed.")
+    record = {"format": h.FORMAT, "entry": entry.name, "id": plan["id"], "kind": plan["kind"], "state": "started",
               "previous": previous, "started": h.precise_now(), "approval": approval,
               "added": plan["new"] and plan["new"].name,
               "removed": [d.name for d in plan["removes"]], "inbox": [p.name for p in plan["inbox"]],
               "restore_of": plan["restore_of"], **copies, "touched_before": skill_digests(touched, live_dir),
-              "steps_done": []}
+              **(extra or {}), "steps_done": []}
     h.save_record(entry, record)
     carry_out(plan, live_dir, entry, home, approval, record)
     record = {**record, "state": "complete", "completed": h.precise_now(),
               "touched_after": skill_digests(touched, live_dir)}
     h.save_record(entry, record)
     o.refresh_cache(home, live_dir, seed_all=not had_cache)
+    fl.after_apply(home, plan, record.get("flow_stage"))
+    if plan.get("page_seconds"):
+        with open(cases.local_dir(home) / "page-times.jsonl", "a", encoding="utf-8") as log:
+            log.write(json.dumps({"entry": entry.name, "seconds": plan["page_seconds"]}) + "\n")
+    return record
+
+def cmd_apply(a):
+    """Put one approved unit live (or, with --batch, every member of a family): check everything, record the
+    whole before and after, then swap."""
+    home, live_dir = Path(a.home).expanduser(), Path(a.live).expanduser().resolve()
+    project = Path(os.path.abspath(Path(a.live).expanduser())).parent.parent
+    batch, standing = getattr(a, "batch", None), getattr(a, "standing", False)
+    if bool(a.id) == bool(batch):
+        sys.exit("Name one unit with --id, or one batch with --batch.")
+    if batch:
+        import batch as bt
+        return bt.apply_batch(a, home, live_dir, project)
+    plan = unit_plan(home, live_dir, project, a.id)
+    if a.edits_approved_in_chat and not a.approved_in_chat:
+        sys.exit("--edits-approved-in-chat goes with --approved-in-chat; with --review the page covers the edits.")
+    risk = check_risk_flags(a)
+    addressed = obs.check_addresses(home, plan, plan["addresses"])  # ids only: a note never leaves this machine
+    stage = fl.check_unit(home, plan, h.manual(home))
+    if standing:
+        import returned
+        approval = returned.standing_approval(home, plan)
+    elif a.approved_in_chat:
+        approval = chat_approval(home, plan, a.approved_in_chat, a.edits_approved_in_chat, risk)
+    else:
+        approval = review_approval(home, a.id, a.review, plan)
+    extra = {**({"flow_stage": stage} if stage else {}), **({"addresses": addressed} if addressed else {})}
+    record = commit(home, live_dir, plan, approval, extra or None)
+    obs.mark_addressed(home, addressed, record["entry"])
+    if standing:
+        record = {**record, "report": returned.standing_report(approval)}
     json.dump(record, sys.stdout, indent=1)
     print()
+
+def check_risk_flags(a):
+    """A risky skill that is only renamed is adopted on one question naming the risk: both the risk and the
+    person's words are given, and only on the chat route."""
+    risk, said = getattr(a, "risk", None), getattr(a, "risk_acknowledged", None)
+    if not (risk or said):
+        return None
+    if not a.approved_in_chat:
+        sys.exit("--risk and --risk-acknowledged go with --approved-in-chat (a risky skill that is only renamed); "
+                 "on a page, the page shows the risk.")
+    if not (risk and risk.strip() and said and said.strip()):
+        sys.exit("Give both --risk (the action the risk screen found, as named in the question) and "
+                 "--risk-acknowledged (the person's words).")
+    return risk.strip(), said.strip()
 
 def add_apply_parser(sub):
     p = sub.add_parser("apply", help="put one approved unit live")
     p.add_argument("--home", required=True)
     p.add_argument("--live", required=True)
-    p.add_argument("--id", required=True, help=f"the unit; its folder is HOME/staging/ID, with {UNIT_FILE}")
+    p.add_argument("--id", help=f"the unit; its folder is MIJIDIR/staging/ID, with {UNIT_FILE}")
+    p.add_argument("--batch", help="a family adopted together: MIJIDIR/staging/BATCH/BATCH.json, on --review BATCH-diff")
     how = p.add_mutually_exclusive_group(required=True)
     how.add_argument("--review", help="the review id (ID or ID-something) whose latest round must be approved")
     how.add_argument("--approved-in-chat", metavar="QUOTE",
-                     help="a simple adoption or an exact restore: the person's yes, quoted")
+                     help="a simple adoption, an exact restore, or a returned skill archived again: the person's "
+                     "yes, quoted")
+    how.add_argument("--standing", action="store_true",
+                     help="archive returned, unchanged skills under the person's standing answer (MIJIDIR/standing.json)")
+    p.add_argument("--risk", help="with --approved-in-chat: the risk the question named")
+    p.add_argument("--risk-acknowledged", metavar="QUOTE", help="the person's words accepting that risk")
     p.add_argument("--edits-approved-in-chat", metavar="QUOTE",
                    help="with --approved-in-chat: the person's separate yes to the exact edits of other files")
     p.set_defaults(fn=cmd_apply)

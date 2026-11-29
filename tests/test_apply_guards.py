@@ -33,63 +33,63 @@ class RefusedBeforeAnyChange(Sandbox):
         return p.stderr
 
     def test_id_with_traversal(self):
-        self.stage("adopt-foo", "miji-foo", body="Do the thing.\n", remove=["foo"])
+        self.stage("adopt-foo", "fa-foo", body="Do the thing.\n", remove=["foo"])
         self.refused(unit="../staging/adopt-foo")
 
     def test_unit_entry_with_traversal(self):
-        self.stage("adopt-foo", "miji-foo", body="Do the thing.\n", remove=["../skills/foo"])
+        self.stage("adopt-foo", "fa-foo", body="Do the thing.\n", remove=["../skills/foo"])
         self.refused(needle="plain folder name")
 
     def test_inbox_entry_with_traversal(self):
-        self.stage("adopt-foo", "miji-foo", body="Do the thing.\n", inbox=["../../skills/foo"])
+        self.stage("adopt-foo", "fa-foo", body="Do the thing.\n", inbox=["../../skills/foo"])
         self.refused(needle="plain folder name")
 
     def test_duplicate_entries(self):
-        self.stage("adopt-foo", "miji-foo", body="Do the thing.\n", remove=["foo", "foo"])
+        self.stage("adopt-foo", "fa-foo", body="Do the thing.\n", remove=["foo", "foo"])
         self.refused(needle="more than once")
 
     def test_staged_folder_without_prefix(self):
         self.stage("adopt-foo", "foo2", body="Do the thing.\n", remove=["foo"])
-        self.refused(needle="miji-")
+        self.refused(needle="fa-<name>")
 
     def test_staged_frontmatter_name_mismatch(self):
         stage = self.stage("adopt-foo", remove=["foo"])
-        self.add_skill("miji-foo", name="something-else", root=stage)
+        self.add_skill("fa-foo", name="something-else", root=stage)
         self.refused(needle="frontmatter name")
 
     def test_symlink_inside_staged_skill(self):
-        stage = self.stage("adopt-foo", "miji-foo", body="Do the thing.\n", remove=["foo"])
-        (stage / "miji-foo" / "notes.md").symlink_to(self.root)
+        stage = self.stage("adopt-foo", "fa-foo", body="Do the thing.\n", remove=["foo"])
+        (stage / "fa-foo" / "notes.md").symlink_to(self.root)
         self.refused(needle="symbolic link")
 
     def test_staged_folder_that_is_a_symlink(self):
         stage = self.stage("adopt-foo", remove=["foo"])
-        self.add_skill("miji-foo", root=self.root / "elsewhere", body="Do the thing.\n")
-        (stage / "miji-foo").symlink_to(self.root / "elsewhere" / "miji-foo")
+        self.add_skill("fa-foo", root=self.root / "elsewhere", body="Do the thing.\n")
+        (stage / "fa-foo").symlink_to(self.root / "elsewhere" / "fa-foo")
         self.refused(needle="symbolic link")
 
     def test_staging_folder_that_is_a_symlink(self):
         outside = self.root / "outside"
         write(outside / "UNIT.json", json.dumps({"remove": ["foo"]}))
-        self.add_skill("miji-foo", root=outside, body="Do the thing.\n")
+        self.add_skill("fa-foo", root=outside, body="Do the thing.\n")
         (self.home / "staging").mkdir(parents=True)
         (self.home / "staging" / "adopt-foo").symlink_to(outside)
         self.refused(needle="symbolic link")
 
     def test_skip_named_entry_in_staged_skill(self):
-        stage = self.stage("adopt-foo", "miji-foo", body="Do the thing.\n", remove=["foo"])
-        write(stage / "miji-foo" / "node_modules" / "x.js", "evil()\n")
+        stage = self.stage("adopt-foo", "fa-foo", body="Do the thing.\n", remove=["foo"])
+        write(stage / "fa-foo" / "node_modules" / "x.js", "evil()\n")
         self.refused(needle="node_modules")
 
     def test_live_skill_with_a_link_pointing_outside_itself(self):
         (self.live / "foo" / "ref.md").symlink_to("../../../outside.md")
         write(self.project / "outside.md", "x\n")
-        self.stage("adopt-foo", "miji-foo", body="Do the thing.\n", remove=["foo"])
+        self.stage("adopt-foo", "fa-foo", body="Do the thing.\n", remove=["foo"])
         self.refused(needle="ref.md")
 
     def test_remove_entry_that_is_a_plain_file(self):
         write(self.live / "notes.txt", "x\n")
-        self.stage("adopt-foo", "miji-foo", body="Do the thing.\n", remove=["notes.txt"])
+        self.stage("adopt-foo", "fa-foo", body="Do the thing.\n", remove=["notes.txt"])
         self.refused(needle="skill folder")
 
 
@@ -97,17 +97,17 @@ class Manifest(Sandbox):
     def test_without_a_manifest_apply_records_the_whole_live_state(self):
         self.add_skill("foo")
         self.add_skill("other")
-        self.stage("adopt-foo", "miji-foo", body="Do the thing.\n", remove=["foo"])
+        self.stage("adopt-foo", "fa-foo", body="Do the thing.\n", remove=["foo"])
 
         self.assertEqual(self.apply("adopt-foo", "--approved-in-chat", "yes").returncode, 0)
 
         found = self.scan()
         self.assertEqual(found[("live", "other")]["status"], "unchanged")
-        self.assertTrue(found[("live", "miji-foo")]["in_manual"])
+        self.assertTrue(found[("live", "fa-foo")]["in_manual"])
 
     def test_a_manifest_without_a_format_is_the_unreleased_layout(self):
-        self.add_skill("miji-old")
-        write(self.home / "manifest.json", json.dumps({"miji-old": {"folder": "miji-old", "name": "miji-old",
+        self.add_skill("fa-old")
+        write(self.home / "manifest.json", json.dumps({"fa-old": {"folder": "fa-old", "name": "fa-old",
                                                                      "hash": "x"}}))
 
         out = self.fails("scan", "--home", self.home, "--live", self.live)
@@ -136,7 +136,7 @@ class InProcess(Sandbox):
         patcher.start()
         self.addCleanup(patcher.stop)
         self.add_skill("foo")
-        self.stage("adopt-foo", "miji-foo", body="Do the thing.\n", remove=["foo"])
+        self.stage("adopt-foo", "fa-foo", body="Do the thing.\n", remove=["foo"])
         self.args = Namespace(home=str(self.home), live=str(self.live), id="adopt-foo", review=None,
                               approved_in_chat="yes", edits_approved_in_chat=None)
 
@@ -170,7 +170,7 @@ class InProcess(Sandbox):
         self.assertEqual(record["state"], "started")
         self.assertIn("placed the new skill", record["steps_done"])
         self.assertTrue((entry / "before" / "skills" / "foo" / "SKILL.md").is_file())
-        self.assertTrue((entry / "after" / "skills" / "miji-foo" / "SKILL.md").is_file())
+        self.assertTrue((entry / "after" / "skills" / "fa-foo" / "SKILL.md").is_file())
 
 
 if __name__ == "__main__":

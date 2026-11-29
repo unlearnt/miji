@@ -3,17 +3,18 @@ import json
 import os
 import unittest
 
-from support import Sandbox, write
+from support import Sandbox, in_layouts, write
 from test_history import Flow
 
 
+@in_layouts(".opencode")
 class EditGuard(Flow):
     def setUp(self):
         super().setUp()
         self.add_skill("foo")
 
     def refused(self, edits, needle, live=None):
-        self.stage("adopt-foo", "miji-foo", body="Do the thing.\n", remove=["foo"], edits=edits)
+        self.stage("adopt-foo", "fa-foo", body="Do the thing.\n", remove=["foo"], edits=edits)
         p = self.tool("apply", "--home", self.home, "--live", live or self.live, "--id", "adopt-foo",
                       "--approved-in-chat", "yes", "--edits-approved-in-chat", "yes")
         self.assertNotEqual(p.returncode, 0, p.stdout)
@@ -25,22 +26,22 @@ class EditGuard(Flow):
 
     def test_one_of_mijis_own_skills(self):
         self.add_skill("miji-forge")
-        self.refused({".claude/skills/miji-forge/SKILL.md": "x\n"}, "miji's own")
+        self.refused({f"{self.DOTDIR}/skills/miji-forge/SKILL.md": "x\n"}, "miji's own")
         self.assertIn("Do the thing.", (self.live / "miji-forge" / "SKILL.md").read_text())
 
     def test_own_skill_through_a_letter_case_variant(self):
         self.add_skill("miji-forge")
-        self.refused({".claude/SKILLS/MIJI-FORGE/SKILL.md": "x\n"}, "miji's own")
+        self.refused({f"{self.DOTDIR}/SKILLS/MIJI-FORGE/SKILL.md": "x\n"}, "miji's own")
         self.assertIn("Do the thing.", (self.live / "miji-forge" / "SKILL.md").read_text())
 
     def test_own_skill_when_live_is_given_through_a_linked_path(self):
         self.add_skill("miji-forge")
         (self.root / "alias").symlink_to(self.root)
-        linked_live = self.root / "alias" / "proj" / ".claude" / "skills"
-        self.refused({".claude/skills/miji-forge/SKILL.md": "x\n"}, "miji's own", live=linked_live)
+        linked_live = self.root / "alias" / "proj" / self.DOTDIR / "skills"
+        self.refused({f"{self.DOTDIR}/skills/miji-forge/SKILL.md": "x\n"}, "miji's own", live=linked_live)
 
     def test_inside_the_skill_this_unit_puts_live(self):
-        self.refused({".claude/skills/miji-foo/extra.md": "x\n"}, "miji-foo")
+        self.refused({f"{self.DOTDIR}/skills/fa-foo/extra.md": "x\n"}, "fa-foo")
 
     def test_target_that_is_a_folder(self):
         (self.project / "docs").mkdir()
@@ -51,7 +52,7 @@ class EditGuard(Flow):
         self.refused({"notes.txt/more.md": "x\n"}, "notes.txt")
 
     def test_edits_folder_that_is_a_link(self):
-        stage = self.stage("adopt-foo", "miji-foo", body="Do the thing.\n", remove=["foo"])
+        stage = self.stage("adopt-foo", "fa-foo", body="Do the thing.\n", remove=["foo"])
         (self.root / "elsewhere").mkdir()
         (stage / "edits").symlink_to(self.root / "elsewhere")
         p = self.apply("adopt-foo", "--approved-in-chat", "yes", "--edits-approved-in-chat", "yes")
@@ -71,7 +72,7 @@ class EditGuard(Flow):
         self.refused({".agents/skills/x/SKILL.md": "x\n"}, ".agents")
 
     def test_a_file_directly_in_the_skills_folder_is_refused(self):
-        self.refused({".claude/skills/README.md": "x\n"}, "skill folder")
+        self.refused({f"{self.DOTDIR}/skills/README.md": "x\n"}, "skill folder")
 
     def test_opencode_config(self):
         self.refused({"opencode.json": "{}\n"}, "opencode.json")
@@ -80,7 +81,7 @@ class EditGuard(Flow):
         self.refused({"sub/opencode.jsonc": "{}\n"}, "opencode.jsonc")
 
     def test_inside_home(self):
-        self.refused({".claude/miji/CATALOG.md": "x\n"}, "HOME")
+        self.refused({f"{self.DOTDIR}/miji/CATALOG.md": "x\n"}, "MIJIDIR")
 
     def test_dropping_an_executable_bit(self):
         write(self.project / "run.sh", "echo\n").chmod(0o755)
@@ -88,7 +89,7 @@ class EditGuard(Flow):
         self.assertTrue(os.access(self.project / "run.sh", os.X_OK))
 
     def test_a_new_executable_file(self):
-        stage = self.stage("adopt-foo", "miji-foo", body="Do the thing.\n", remove=["foo"], edits={"new.sh": "x\n"})
+        stage = self.stage("adopt-foo", "fa-foo", body="Do the thing.\n", remove=["foo"], edits={"new.sh": "x\n"})
         (stage / "edits" / "new.sh").chmod(0o755)
         p = self.apply("adopt-foo", "--approved-in-chat", "yes", "--edits-approved-in-chat", "yes")
         self.assertNotEqual(p.returncode, 0)
@@ -105,7 +106,7 @@ class EditUnderPersonal(Flow):
         self.add_skill("foo")
 
     def test_refused(self):
-        self.stage("adopt-foo", "miji-foo", body="Do the thing.\n", remove=["foo"],
+        self.stage("adopt-foo", "fa-foo", body="Do the thing.\n", remove=["foo"],
                    edits={"user/.claude/CLAUDE.md": "x\n"})
         p = self.apply("adopt-foo", "--approved-in-chat", "yes", "--edits-approved-in-chat", "yes")
         self.assertNotEqual(p.returncode, 0)
@@ -113,24 +114,25 @@ class EditUnderPersonal(Flow):
         self.assertFalse((self.project / "user" / ".claude" / "CLAUDE.md").exists())
 
 
+@in_layouts(".opencode")
 class EditAllowed(Flow):
     def test_a_neighbour_skill_is_edited_and_its_new_digest_recorded(self):
         self.adopt("bar")
         self.add_skill("foo")
-        self.stage("adopt-foo", "miji-foo", body="Do the thing.\n", remove=["foo"],
-                   edits={".claude/skills/miji-bar/SKILL.md": "---\nname: miji-bar\ndescription: sharper\n---\n"})
+        self.stage("adopt-foo", "fa-foo", body="Do the thing.\n", remove=["foo"],
+                   edits={f"{self.DOTDIR}/skills/fa-bar/SKILL.md": "---\nname: fa-bar\ndescription: sharper\n---\n"})
 
-        p = self.apply("adopt-foo", "--approved-in-chat", "yes", "--edits-approved-in-chat", "yes")
+        p = self.apply_reviewed("adopt-foo")
 
         self.assertEqual(p.returncode, 0, p.stderr)
         record = json.loads(p.stdout)
-        self.assertEqual(list(record["touched_after"]), ["miji-bar"])
-        self.assertEqual(self.scan()[("live", "miji-bar")]["status"], "unchanged")
+        self.assertEqual(list(record["touched_after"]), ["fa-bar"])
+        self.assertEqual(self.scan()[("live", "fa-bar")]["status"], "unchanged")
 
     def test_keeps_the_mode_of_the_file_it_replaces(self):
         write(self.project / "run.sh", "echo\n").chmod(0o755)
         self.add_skill("foo")
-        stage = self.stage("adopt-foo", "miji-foo", body="Do the thing.\n", remove=["foo"],
+        stage = self.stage("adopt-foo", "fa-foo", body="Do the thing.\n", remove=["foo"],
                            edits={"run.sh": "echo hi\n"})
         (stage / "edits" / "run.sh").chmod(0o755)
 
@@ -141,7 +143,7 @@ class EditAllowed(Flow):
 
     def test_a_project_that_is_itself_a_skill(self):
         self.add_skill("foo")
-        self.stage("adopt-foo", "miji-foo", body="Do the thing.\n", remove=["foo"],
+        self.stage("adopt-foo", "fa-foo", body="Do the thing.\n", remove=["foo"],
                    edits={"SKILL.md": "---\nname: the-project\n---\n"})
 
         p = self.apply("adopt-foo", "--approved-in-chat", "yes", "--edits-approved-in-chat", "yes")
@@ -157,9 +159,9 @@ class EditShownOnThePage(Flow):
         super().setUp()
         self.add_skill("foo")
         write(self.project / "AGENTS.md", "foo\n")
-        self.stage("adopt-foo", "miji-foo", remove=["foo"], edits={"AGENTS.md": "miji-foo\n"})
+        self.stage("adopt-foo", "fa-foo", remove=["foo"], edits={"AGENTS.md": "fa-foo\n"})
         stage = self.home / "staging" / "adopt-foo"
-        self.base = ("--added", "s", stage / "miji-foo" / "SKILL.md", "--removed", "o", self.live / "foo" / "SKILL.md",
+        self.base = ("--added", "s", stage / "fa-foo" / "SKILL.md", "--removed", "o", self.live / "foo" / "SKILL.md",
                      *self.unit_doc("adopt-foo"))
         self.staged_edit = stage / "edits" / "AGENTS.md"
 
@@ -183,7 +185,7 @@ class EditShownOnThePage(Flow):
 class ChatFlags(Sandbox):
     def test_edits_yes_needs_the_chat_yes(self):
         self.add_skill("foo")
-        self.stage("adopt-foo", "miji-foo", remove=["foo"])
+        self.stage("adopt-foo", "fa-foo", remove=["foo"])
         out = self.fails("apply", "--home", self.home, "--live", self.live, "--id", "adopt-foo",
                          "--review", "adopt-foo-diff", "--edits-approved-in-chat", "yes")
         self.assertIn("--approved-in-chat", out)

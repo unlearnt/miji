@@ -9,45 +9,47 @@ from support import INSTALL, Sandbox, in_layouts, write
 @in_layouts(".opencode")
 class InManual(Sandbox):
     def test_hand_dropped_prefixed_skill_is_pending(self):
-        self.add_skill("miji-rogue")
+        self.add_skill("fa-rogue")
 
-        self.assertFalse(self.scan()[("live", "miji-rogue")]["in_manual"])
+        self.assertFalse(self.scan()[("live", "fa-rogue")]["in_manual"])
 
     def test_inbox_item_is_never_in_manual(self):
-        self.add_skill("miji-foo", root=self.home / "inbox")
+        self.add_skill("fa-foo", root=self.home / "inbox")
 
-        self.assertFalse(self.scan()[("inbox", "miji-foo")]["in_manual"])
+        self.assertFalse(self.scan()[("inbox", "fa-foo")]["in_manual"])
 
-    def test_mijis_own_skills_are_in_manual(self):
+    def test_mijis_own_skills_are_its_tools_not_the_manual(self):
         self.add_skill("miji")
 
-        self.assertTrue(self.scan()[("live", "miji")]["in_manual"])
+        found = self.scan()[("live", "miji")]
+
+        self.assertEqual((found["own"], found["in_manual"]), (True, False))
 
     def test_applied_skill_is_in_manual_and_record_keeps_it(self):
         self.add_skill("foo")
-        self.stage("adopt-foo", "miji-foo", body="Do the thing.\n", remove=["foo"])
+        self.stage("adopt-foo", "fa-foo", body="Do the thing.\n", remove=["foo"])
         p = self.apply("adopt-foo", "--approved-in-chat", "yes")
         self.assertEqual(p.returncode, 0, p.stderr)
 
-        self.assertTrue(self.scan("--record")[("live", "miji-foo")]["in_manual"])
-        self.assertTrue(self.scan()[("live", "miji-foo")]["in_manual"])
+        self.assertTrue(self.scan("--record")[("live", "fa-foo")]["in_manual"])
+        self.assertTrue(self.scan()[("live", "fa-foo")]["in_manual"])
 
     def test_record_alone_does_not_adopt(self):
-        self.add_skill("miji-rogue")
+        self.add_skill("fa-rogue")
 
         self.scan("--record")
 
-        self.assertFalse(self.scan()[("live", "miji-rogue")]["in_manual"])
+        self.assertFalse(self.scan()[("live", "fa-rogue")]["in_manual"])
 
 
 class Manifest(Sandbox):
     def test_corrupt_manifest_is_rebuilt(self):
         self.scan()
-        write(self.home / "manifest.json", "{not json")
+        write(self.home / "local" / "manifest.json", "{not json")
 
         self.scan()
 
-        self.assertEqual(json.loads((self.home / "manifest.json").read_text())["format"], 1)
+        self.assertEqual(json.loads((self.home / "local" / "manifest.json").read_text())["format"], 1)
 
 
 @in_layouts(".opencode")
