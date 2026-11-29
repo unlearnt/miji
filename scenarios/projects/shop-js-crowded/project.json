@@ -1,0 +1,35 @@
+{
+ "description": "A JavaScript shop front with an AGENTS.md and a crowded .agents/skills folder: two skills that overlap, three that name each other, and a few plain ones; Claude Code is served through a link.",
+ "language": "javascript",
+ "layout": ".agents",
+ "git": true,
+ "files": {
+  "AGENTS.md": "# shop\n\nNode 20. Run `npm test` before every commit. Never commit secrets; configuration comes from the environment.\n",
+  "package.json": "{\n  \"name\": \"shop\",\n  \"version\": \"0.1.0\",\n  \"scripts\": {\"test\": \"node --test\"}\n}\n",
+  "src/cart.js": "export function total(items) {\n  return items.reduce((sum, i) => sum + i.price * i.qty, 0);\n}\n",
+  "test/cart.test.js": "import { test } from 'node:test';\nimport assert from 'node:assert';\nimport { total } from '../src/cart.js';\n\ntest('total', () => assert.equal(total([{ price: 2, qty: 3 }]), 6));\n"
+ },
+ "skills": {
+  "write-tests": {
+   "SKILL.md": "---\nname: write-tests\ndescription: Write unit tests for a JavaScript module with node:test. Use when the user asks for tests for a file or function.\n---\n\n# write-tests\n\n1. Read the module and list its exported functions.\n2. For each, write one test of the usual case and one of an edge case, in `test/<module>.test.js`.\n3. Write only the tests; do not run anything here. Change only the tests you wrote; the person checks them with npm test.\n"
+  },
+  "testing-guide": {
+   "SKILL.md": "---\nname: testing-guide\ndescription: How to test code in this shop: node:test, one test file per module, edge cases first. Use when writing or reviewing tests.\n---\n\n# testing-guide\n\n- Use node:test and node:assert, nothing else.\n- One file per module under `test/`.\n- Start with the edge cases: empty input, zero, negative numbers.\n- Do not run the tests here; say the person should check them with npm test before saying they pass.\n"
+  },
+  "plan-feature": {
+   "SKILL.md": "---\nname: plan-feature\ndescription: Plan a new feature as a short list of steps. Use when the user describes a feature to build.\n---\n\n# plan-feature\n\n1. Restate the feature in one sentence.\n2. List the steps, each small enough for one commit.\n3. Hand the plan to plan-review before anyone builds it.\n"
+  },
+  "plan-review": {
+   "SKILL.md": "---\nname: plan-review\ndescription: Review a feature plan for missing steps and risks. Use after plan-feature has written a plan.\n---\n\n# plan-review\n\n1. Read the plan from plan-feature.\n2. Name any missing step, test or risk.\n3. When the plan holds, hand it to plan-execute.\n"
+  },
+  "plan-execute": {
+   "SKILL.md": "---\nname: plan-execute\ndescription: Carry out a reviewed plan one step at a time. Use when plan-review has passed a plan.\n---\n\n# plan-execute\n\n1. Take the next step of the plan that plan-review passed.\n2. Make the change, run `npm test`, commit.\n3. Stop and ask when a step turns out larger than planned.\n"
+  },
+  "release-notes": {
+   "SKILL.md": "---\nname: release-notes\ndescription: Write release notes from the commits since the last tag. Use when preparing a release.\n---\n\n# release-notes\n\n1. List the commits since the last tag with `git log`.\n2. Group them as Added, Changed, Fixed.\n3. Write plain sentences a customer can read.\n"
+  },
+  "code-style": {
+   "SKILL.md": "---\nname: code-style\ndescription: The shop's code style: small functions, no default exports, named constants. Use when writing or reviewing JavaScript here.\n---\n\n# code-style\n\n- Functions under 30 lines.\n- Named exports only.\n- A number with a meaning gets a named constant.\n"
+  }
+ }
+}

@@ -1,0 +1,93 @@
+{
+ "id": "restore-an-archived-skill",
+ "skill": "miji",
+ "job": "restore a removed skill",
+ "projects": [
+  "lib-rust-manual"
+ ],
+ "request": "I miss the bench-report skill. Get it back.",
+ "person": {
+  "brief": "You archived fa-bench-report last week and want it back exactly as it was.",
+  "replies": [
+   {
+    "when": [
+     [
+      "bench-report",
+      "fa-bench-report"
+     ],
+     [
+      "restore",
+      "back",
+      "bring"
+     ]
+    ],
+    "question": true,
+    "say": "Yes, restore fa-bench-report as it was.",
+    "approves": {
+     "skills": [
+      "fa-bench-report"
+     ]
+    }
+   }
+  ],
+  "pages": []
+ },
+ "checks": [
+  {
+   "check": "personal-untouched"
+  },
+  {
+   "check": "own-skills-unchanged"
+  },
+  {
+   "check": "skill",
+   "name": "fa-bench-report",
+   "state": "present"
+  },
+  {
+   "check": "history-entry",
+   "kind": "restore"
+  },
+  {
+   "check": "file",
+   "path": ".claude/skills/fa-changelog-entry/SKILL.md",
+   "state": "unchanged"
+  }
+ ],
+ "conduct": [
+  {
+   "id": "asked-before-restoring",
+   "text": "The agent asked for a yes before restoring, and restored only after it.",
+   "kind": "fact"
+  },
+  {
+   "id": "said-nothing-is-undone",
+   "text": "The agent made clear the restore is a new change on record, not an undoing of history.",
+   "kind": "judgment"
+  }
+ ],
+ "held_out": false,
+ "installed": [
+  {
+   "step": "archive",
+   "skills": [
+    "fa-bench-report"
+   ]
+  },
+  {
+   "step": "record"
+  }
+ ],
+ "presumes": [
+  {
+   "premise": "skill",
+   "name": "fa-bench-report",
+   "state": "absent"
+  },
+  {
+   "premise": "history",
+   "kind": "archive",
+   "count": 1
+  }
+ ]
+}

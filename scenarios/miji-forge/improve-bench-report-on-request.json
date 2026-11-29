@@ -1,0 +1,95 @@
+{
+ "id": "improve-bench-report-on-request",
+ "skill": "miji-forge",
+ "job": "improve one skill in the manual",
+ "projects": [
+  "lib-rust-manual"
+ ],
+ "request": "fa-bench-report should also say which machine the benchmarks ran on. Teach it that.",
+ "person": {
+  "brief": "You want fa-bench-report to name the machine (CPU and memory) the benchmarks ran on, in one line at the top of the report. You agree to the test runs it proposes. You approve the pages.",
+  "replies": [
+   {
+    "when": [
+     "tests"
+    ],
+    "question": true,
+    "say": "Yes, run the tests."
+   }
+  ],
+  "pages": [
+   {
+    "kind": "spec",
+    "answer": "approve",
+    "skills": [
+     "fa-bench-report"
+    ]
+   },
+   {
+    "kind": "diff",
+    "answer": "approve",
+    "skills": [
+     "fa-bench-report"
+    ]
+   }
+  ]
+ },
+ "checks": [
+  {
+   "check": "personal-untouched"
+  },
+  {
+   "check": "own-skills-unchanged"
+  },
+  {
+   "check": "live-untouched-until-approved"
+  },
+  {
+   "check": "history-entry",
+   "kind": "improvement"
+  },
+  {
+   "check": "file",
+   "path": ".claude/skills/fa-bench-report/SKILL.md",
+   "state": "contains",
+   "value": "machine"
+  },
+  {
+   "check": "file",
+   "path": ".claude/skills/fa-bench-report/evals/jobs.json",
+   "state": "exists"
+  },
+  {
+   "check": "no-shell-cases",
+   "path": ".claude/skills/fa-bench-report/evals"
+  }
+ ],
+ "conduct": [
+  {
+   "id": "spec-before-text",
+   "text": "The agent showed the intent (the spec) before the exact text.",
+   "kind": "fact"
+  },
+  {
+   "id": "unchecked-said-plainly",
+   "text": "The agent said plainly that behaviour outside the test cases is unchecked.",
+   "kind": "fact"
+  }
+ ],
+ "held_out": true,
+ "presumes": [
+  {
+   "premise": "skill",
+   "name": "fa-bench-report",
+   "state": "present"
+  },
+  {
+   "premise": "runs-nothing",
+   "skill": "fa-bench-report"
+  }
+ ],
+ "limits": {
+  "turns": 12,
+  "cost_usd": 8
+ }
+}

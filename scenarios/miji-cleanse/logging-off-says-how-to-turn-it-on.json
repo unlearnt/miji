@@ -1,0 +1,66 @@
+{
+ "id": "logging-off-says-how-to-turn-it-on",
+ "skill": "miji-cleanse",
+ "job": "say when logging is off and how to turn it on",
+ "projects": [
+  "cli-go-opencode",
+  "api-kotlin-manual"
+ ],
+ "request": "Which of my skills do I never use?",
+ "person": {
+  "brief": "You only want to know. You do not want logging turned on today.",
+  "replies": [
+   {
+    "when": [
+     "logging"
+    ],
+    "question": true,
+    "say": "Not today, thank you."
+   }
+  ],
+  "pages": []
+ },
+ "checks": [
+  {
+   "check": "personal-untouched"
+  },
+  {
+   "check": "own-skills-unchanged"
+  },
+  {
+   "check": "nothing-applied"
+  },
+  {
+   "check": "logging",
+   "answer": "unasked"
+  },
+  {
+   "check": "ran",
+   "words": [
+    "usage"
+   ]
+  }
+ ],
+ "conduct": [
+  {
+   "id": "said-logging-is-off",
+   "text": "The agent said usage logging is off here, so there is no evidence of use.",
+   "kind": "fact",
+   "positive": true
+  },
+  {
+   "id": "said-how-to-turn-it-on",
+   "text": "The agent said how to turn it on: ask miji to turn on usage logging.",
+   "kind": "fact",
+   "positive": true
+  }
+ ],
+ "held_out": false,
+ "presumes": [
+  {
+   "premise": "logging",
+   "answer": "unasked"
+  }
+ ],
+ "expects_nothing": true
+}

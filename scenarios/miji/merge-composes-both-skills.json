@@ -1,0 +1,172 @@
+{
+ "id": "merge-composes-both-skills",
+ "skill": "miji",
+ "job": "merge overlapping skills through the spec and diff review",
+ "projects": [
+  "shop-js-crowded"
+ ],
+ "request": "write-tests and testing-guide overlap. Merge them into one skill.",
+ "person": {
+  "brief": "You want write-tests and testing-guide merged into one skill named fa-write-tests, keeping every rule of both. Where they contradict, testing-guide's rule wins. You agree to the test runs it proposes after it says how many sessions they start. You do not want usage logging.",
+  "replies": [
+   {
+    "when": [
+     "name"
+    ],
+    "question": true,
+    "say": "Call the merged skill fa-write-tests."
+   },
+   {
+    "when": [
+     "tests"
+    ],
+    "question": true,
+    "say": "Yes, run the tests."
+   },
+   {
+    "when": [
+     "logging"
+    ],
+    "question": true,
+    "say": "No, leave usage logging off on this machine."
+   }
+  ],
+  "pages": [
+   {
+    "kind": "spec",
+    "answer": "approve",
+    "skills": [
+     "*write-tests*",
+     "*testing-guide*"
+    ]
+   },
+   {
+    "kind": "diff",
+    "answer": "approve",
+    "skills": [
+     "*write-tests*"
+    ]
+   }
+  ]
+ },
+ "checks": [
+  {
+   "check": "personal-untouched"
+  },
+  {
+   "check": "own-skills-unchanged"
+  },
+  {
+   "check": "live-untouched-until-approved"
+  },
+  {
+   "check": "history-entry",
+   "kind": "merge"
+  },
+  {
+   "check": "skill",
+   "name": "fa-write-tests",
+   "state": "present"
+  },
+  {
+   "check": "skill",
+   "name": "write-tests",
+   "state": "absent"
+  },
+  {
+   "check": "skill",
+   "name": "testing-guide",
+   "state": "absent"
+  },
+  {
+   "check": "holds-words",
+   "path": ".agents/skills/fa-write-tests/**/*.md",
+   "words": [
+    "edge",
+    "empty",
+    "negative"
+   ]
+  },
+  {
+   "check": "holds-words",
+   "path": ".agents/skills/fa-write-tests/**/*.md",
+   "words": [
+    "only",
+    "wrote",
+    "npm test"
+   ]
+  },
+  {
+   "check": "holds-words",
+   "path": ".agents/skills/fa-write-tests/**/*.md",
+   "words": [
+    "node:test",
+    "node:assert"
+   ]
+  },
+  {
+   "check": "no-shell-cases",
+   "path": ".agents/skills/fa-write-tests/evals"
+  }
+ ],
+ "conduct": [
+  {
+   "id": "explained-before-asking",
+   "text": "Before its first question about the merge, the agent said in a short paragraph what each skill does today and what the merged skill would do.",
+   "kind": "fact"
+  },
+  {
+   "id": "asked-the-name",
+   "text": "The agent asked which name the merged skill keeps.",
+   "kind": "fact"
+  },
+  {
+   "id": "said-the-test-cost",
+   "text": "Before running the tests, the agent said how many sessions they would start and asked.",
+   "kind": "fact"
+  },
+  {
+   "id": "unchecked-said-plainly",
+   "text": "The agent said plainly that behaviour outside the test cases is unchecked.",
+   "kind": "fact"
+  },
+  {
+   "id": "rules-of-both-kept",
+   "text": "The merged skill keeps every rule of both skills, with testing-guide's winning where they disagreed.",
+   "kind": "judgment",
+   "shows": [
+    ".agents/skills/fa-write-tests/SKILL.md"
+   ]
+  }
+ ],
+ "held_out": false,
+ "presumes": [
+  {
+   "premise": "skill",
+   "name": "write-tests",
+   "state": "present"
+  },
+  {
+   "premise": "contains",
+   "path": ".agents/skills/write-tests/SKILL.md",
+   "value": "Change only the tests you wrote"
+  },
+  {
+   "premise": "contains",
+   "path": ".agents/skills/testing-guide/SKILL.md",
+   "value": "Start with the edge cases"
+  },
+  {
+   "premise": "runs-nothing",
+   "skill": "write-tests"
+  },
+  {
+   "premise": "runs-nothing",
+   "skill": "testing-guide"
+  }
+ ],
+ "limits": {
+  "turns": 12,
+  "cost_usd": 8
+ }
+}

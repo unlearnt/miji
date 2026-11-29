@@ -1,0 +1,6 @@
+[
+ "rewrite an arrived skill into the standard shape",
+ "rewrite a manual skill that left the shape",
+ "test the rewrite against the original",
+ "keep what the skill tells the agent to do"
+]

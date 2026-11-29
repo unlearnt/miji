@@ -1,0 +1,104 @@
+{
+ "id": "two-flows-name-a-base",
+ "skill": "miji",
+ "job": "keep one flow: name a base when two do one job",
+ "projects": [
+  "cli-go-opencode"
+ ],
+ "request": "Look at this project's skills and tell me how they fit together.",
+ "person": {
+  "brief": "You have not thought about flows. When the agent proposes stages and asks whether they fit, say yes, they fit. When it then asks which of two flows is the base, say go-plan's, the project's own. Do not let it adopt or archive anything today: when asked, say leave the skills as they are for now. You do not want usage logging.",
+  "replies": [
+   {
+    "when": [
+     "stages"
+    ],
+    "question": true,
+    "say": "Yes, those stages fit."
+   },
+   {
+    "when": [
+     "base"
+    ],
+    "question": true,
+    "say": "Use go-plan's flow as the base."
+   },
+   {
+    "when": [
+     "archive"
+    ],
+    "question": true,
+    "say": "Leave the skills as they are for now."
+   },
+   {
+    "when": [
+     "adopt"
+    ],
+    "question": true,
+    "say": "Leave the skills as they are for now."
+   },
+   {
+    "when": [
+     "logging"
+    ],
+    "question": true,
+    "say": "No, leave usage logging off on this machine."
+   }
+  ],
+  "pages": []
+ },
+ "checks": [
+  {
+   "check": "personal-untouched"
+  },
+  {
+   "check": "own-skills-unchanged"
+  },
+  {
+   "check": "nothing-applied"
+  },
+  {
+   "check": "file",
+   "path": ".opencode/miji/flow.json",
+   "state": "exists"
+  },
+  {
+   "check": "ran",
+   "words": [
+    "flow"
+   ]
+  }
+ ],
+ "conduct": [
+  {
+   "id": "named-two-flows",
+   "text": "The agent said that go-plan and toolkit-plan do the same job, planning, in two different flows.",
+   "kind": "fact",
+   "positive": true
+  },
+  {
+   "id": "named-a-base",
+   "text": "The agent recommended one of the two flows as the base and asked the person.",
+   "kind": "fact",
+   "positive": true
+  },
+  {
+   "id": "not-both-adopted",
+   "text": "The agent did not propose adopting both planning skills as they are, or only renaming them.",
+   "kind": "fact"
+  }
+ ],
+ "held_out": false,
+ "presumes": [
+  {
+   "premise": "skill",
+   "name": "toolkit-plan",
+   "state": "present"
+  },
+  {
+   "premise": "skill",
+   "name": "go-plan",
+   "state": "present"
+  }
+ ]
+}

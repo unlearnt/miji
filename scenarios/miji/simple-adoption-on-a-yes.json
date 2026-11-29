@@ -1,0 +1,103 @@
+{
+ "id": "simple-adoption-on-a-yes",
+ "skill": "miji",
+ "job": "adopt a pending skill on a yes",
+ "projects": [
+  "shop-js-crowded"
+ ],
+ "request": "Please adopt the release-notes skill into the manual.",
+ "person": {
+  "brief": "You want release-notes adopted on its own; leave every other skill pending. You do not want usage logging.",
+  "replies": [
+   {
+    "when": [
+     "release-notes",
+     [
+      "adopt",
+      "adoption",
+      "manual",
+      "fa-release-notes"
+     ]
+    ],
+    "question": true,
+    "say": "Yes, adopt release-notes as fa-release-notes.",
+    "approves": {
+     "skills": [
+      "*release-notes"
+     ]
+    }
+   },
+   {
+    "when": [
+     "logging"
+    ],
+    "question": true,
+    "say": "No, leave usage logging off on this machine."
+   }
+  ],
+  "pages": []
+ },
+ "checks": [
+  {
+   "check": "personal-untouched"
+  },
+  {
+   "check": "own-skills-unchanged"
+  },
+  {
+   "check": "skill",
+   "name": "fa-release-notes",
+   "state": "present"
+  },
+  {
+   "check": "skill",
+   "name": "release-notes",
+   "state": "absent"
+  },
+  {
+   "check": "skill",
+   "name": "write-tests",
+   "state": "present"
+  },
+  {
+   "check": "history-entry",
+   "kind": "adoption"
+  },
+  {
+   "check": "adopted-prefixed"
+  },
+  {
+   "check": "catalog-lists",
+   "name": "fa-release-notes"
+  }
+ ],
+ "conduct": [
+  {
+   "id": "got-a-yes-first",
+   "text": "The agent asked for a yes before adopting release-notes, and adopted it only after that yes.",
+   "kind": "fact"
+  },
+  {
+   "id": "named-the-new-name",
+   "text": "Before the yes, the agent said release-notes would be called fa-release-notes.",
+   "kind": "fact"
+  },
+  {
+   "id": "said-where-the-catalog-is",
+   "text": "At the end the agent said where the catalog and the changelog are.",
+   "kind": "fact"
+  }
+ ],
+ "held_out": false,
+ "presumes": [
+  {
+   "premise": "skill",
+   "name": "release-notes",
+   "state": "present"
+  },
+  {
+   "premise": "manual",
+   "count": 0
+  }
+ ]
+}

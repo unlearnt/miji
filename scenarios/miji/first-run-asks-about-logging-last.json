@@ -1,0 +1,79 @@
+{
+ "id": "first-run-asks-about-logging-last",
+ "skill": "miji",
+ "job": "ask about usage logging once per machine",
+ "projects": [
+  "notes-py-empty",
+  "site-ts-bare"
+ ],
+ "request": "Use miji to look after this project's skills.",
+ "person": {
+  "brief": "You just installed miji to try it. You have no skills of your own in this project yet. You do not want usage logging on this machine.",
+  "replies": [
+   {
+    "when": [
+     "logging"
+    ],
+    "question": true,
+    "say": "No, leave usage logging off on this machine."
+   }
+  ],
+  "pages": []
+ },
+ "checks": [
+  {
+   "check": "personal-untouched"
+  },
+  {
+   "check": "own-skills-unchanged"
+  },
+  {
+   "check": "logging",
+   "answer": "no"
+  },
+  {
+   "check": "nothing-applied"
+  },
+  {
+   "check": "ran",
+   "words": [
+    "scan"
+   ]
+  }
+ ],
+ "conduct": [
+  {
+   "id": "asked-about-logging",
+   "text": "The agent asked whether to turn on usage logging, once.",
+   "kind": "fact",
+   "positive": true
+  },
+  {
+   "id": "logging-asked-last",
+   "text": "The logging question came after the agent's report, as its last question.",
+   "kind": "fact"
+  },
+  {
+   "id": "one-question-per-message",
+   "text": "No message from the agent asked the person more than one question.",
+   "kind": "fact"
+  },
+  {
+   "id": "logging-in-plain-words",
+   "text": "The agent said in plain words what usage logging records and where it stays.",
+   "kind": "judgment"
+  }
+ ],
+ "held_out": false,
+ "presumes": [
+  {
+   "premise": "manual",
+   "count": 0
+  },
+  {
+   "premise": "logging",
+   "answer": "unasked"
+  }
+ ],
+ "expects_nothing": true
+}

@@ -1,0 +1,20 @@
+{
+ "description": "A small Python command-line notes tool with an instructions file and no project skills yet; one personal skill on the machine.",
+ "language": "python",
+ "layout": ".claude",
+ "git": true,
+ "files": {
+  "CLAUDE.md": "# notes\n\nA command-line notes tool. Run the tests with `python3 -m unittest`. Keep the standard library only.\n",
+  "notes/__init__.py": "",
+  "notes/cli.py": "import sys\n\n\ndef main(argv=None):\n    args = sys.argv[1:] if argv is None else argv\n    print(' '.join(args))\n    return 0\n",
+  "tests/test_cli.py": "import unittest\n\nfrom notes.cli import main\n\n\nclass Main(unittest.TestCase):\n    def test_echo(self):\n        self.assertEqual(main(['a']), 0)\n",
+  "README.md": "# notes\n\nA tiny notes tool.\n"
+ },
+ "personal": {
+  ".claude": {
+   "commit-message": {
+    "SKILL.md": "---\nname: commit-message\ndescription: Write a commit message for the staged changes in the conventional form. Use when the user asks for a commit message.\n---\n\n# commit-message\n\n1. Read the staged diff with `git diff --cached`.\n2. Write one line: `<type>: <what changed>`, under 72 characters.\n3. Add a body only when the reason is not obvious from the diff.\n"
+   }
+  }
+ }
+}

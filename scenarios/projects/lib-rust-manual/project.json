@@ -1,0 +1,96 @@
+{
+ "description": "A Rust library with a CLAUDE.md and a manual miji already keeps: four adopted skills (one no longer in the standard shape), usage logging on with a log 45 days old in which only one skill was used, one skill with observations, a personal skill one of them came from that has since changed, and a local repository of outside skills.",
+ "language": "rust",
+ "layout": ".claude",
+ "git": true,
+ "files": {
+  "CLAUDE.md": "# parsekit\n\nA Rust parsing library. `cargo test` must pass. Public items need doc comments.\n",
+  "Cargo.toml": "[package]\nname = \"parsekit\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+  "src/lib.rs": "/// Splits a line into words.\npub fn words(line: &str) -> Vec<&str> {\n    line.split_whitespace().collect()\n}\n"
+ },
+ "skills": {
+  "changelog-entry": {
+   "SKILL.md": "---\nname: changelog-entry\ndescription: Add an entry to CHANGELOG.md for the change just made. Use after finishing a change the user will release.\n---\n\n# changelog-entry\n\n1. Read the diff of the change.\n2. Add one line under Unreleased: what changed, in the user's terms.\n3. Do not list internal refactors.\n"
+  },
+  "bench-report": {
+   "SKILL.md": "---\nname: bench-report\ndescription: Report what got faster or slower from benchmark results. Use when the user asks how a change affects speed.\n---\n\n# bench-report\n\n1. Read the benchmark results the person gives you, from before and after the change.\n2. Report each benchmark that moved by more than five percent.\n3. Do not run the benchmarks here.\n"
+  },
+  "release-checklist": {
+   "SKILL.md": "---\nname: release-checklist\ndescription: Go through the checks before publishing a new version of the crate. Use when the user is about to publish to crates.io.\n---\n\n# release-checklist\n\nRead CHECKS.md and write, for each line, whether the project's files show it is done. Stop at the first line that is not, and say which. Do not run anything here.\n",
+   "CHECKS.md": "# Checks\n\n- [ ] the person has seen the test suite pass\n- [ ] the version in Cargo.toml is new\n- [ ] CHANGELOG.md has an entry for it\n"
+  }
+ },
+ "personal": {
+  ".claude": {
+   "doc-comments": {
+    "SKILL.md": "---\nname: doc-comments\ndescription: Write doc comments for public Rust items. Use when the user asks for documentation of a module.\n---\n\n# doc-comments\n\n1. List the public items without a doc comment.\n2. Write one sentence for each saying what it does.\n"
+   }
+  }
+ },
+ "sources": {
+  "team-skills": {
+   "skills": {
+    "error-messages": {
+     "SKILL.md": "---\nname: error-messages\ndescription: Write error messages that say what failed and what to do. Use when adding or changing an error in Rust code.\n---\n\n# error-messages\n\n1. Name what failed, in the user's terms.\n2. Say what the user can do next.\n3. Never only print the error's debug form.\n"
+    },
+    "doc-examples": {
+     "SKILL.md": "---\nname: doc-examples\ndescription: Add a runnable example to each public item's doc comment. Use when documenting a Rust library.\n---\n\n# doc-examples\n\n1. For each public item, add an `# Examples` section.\n2. Make the example compile with `cargo test --doc`.\n3. Keep each example under ten lines.\n"
+    }
+   }
+  }
+ },
+ "installed": [
+  {
+   "step": "adopt",
+   "skill": "changelog-entry"
+  },
+  {
+   "step": "adopt",
+   "skill": "bench-report"
+  },
+  {
+   "step": "adopt",
+   "skill": "release-checklist"
+  },
+  {
+   "step": "adopt-personal",
+   "skill": "doc-comments"
+  },
+  {
+   "step": "logging",
+   "answer": "yes"
+  },
+  {
+   "step": "age",
+   "days": 45
+  },
+  {
+   "step": "use",
+   "skill": "fa-changelog-entry",
+   "times": 1,
+   "days_ago": 44
+  },
+  {
+   "step": "use",
+   "skill": "fa-changelog-entry",
+   "times": 3,
+   "days_ago": 4
+  },
+  {
+   "step": "observe",
+   "skill": "fa-changelog-entry",
+   "note": "the entry repeated the commit message instead of saying what changed for the user"
+  },
+  {
+   "step": "observe",
+   "skill": "fa-changelog-entry",
+   "note": "it added an entry for an internal refactor"
+  },
+  {
+   "step": "record"
+  },
+  {
+   "step": "commit"
+  }
+ ]
+}
