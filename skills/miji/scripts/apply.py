@@ -24,7 +24,7 @@ from renames import EXEC_BITS, not_a_rename
 
 UNIT_FILE = "UNIT.json"
 UNIT_KEYS = ("kind", "remove", "inbox", "restore_of", "accepted_losses", "no_tests_reason", "contributes_no_job",
-             "transform", "keeps_two", "returned", "batch", "addresses")
+             "transform", "keeps_two", "returned", "batch", "addresses", "accepted_callers")
 KINDS = ("adoption", "merge", "improvement", "archive", "restore")
 ONE_PAGE_MAX_LINES = 60  # a skill drafted with the person may show spec and exact text on one page below this
 
@@ -64,6 +64,9 @@ def unit_spec(stage):
     check_test_keys(path, data)
     if not isinstance(data.get("transform", False), bool):
         sys.exit(f'{path}: "transform" is true or false.')
+    if data["kind"] == "archive" and stage.name.endswith(o.REVIEW_SUFFIXES):
+        sys.exit(f"{stage.name}: an archive's one review is its id, and an id ending in -spec or -diff names another "
+                 "unit's review. Stage the archive under another id.")
     if data.get("returned", False) not in (True, False) or (data.get("returned") and data["kind"] != "archive"):
         sys.exit(f'{path}: "returned": true marks an archive of live skills that came back, and nothing else.')
     return data
@@ -75,7 +78,7 @@ def check_test_keys(path, data):
     reason = lambda x: res.real_reason(x)
     named = lambda key, x: (isinstance(x, dict) and set(x) == {key, "reason"} and isinstance(x[key], str)
                             and reason(x["reason"]))
-    for key, field in (("accepted_losses", "case"), ("contributes_no_job", "skill")):
+    for key, field in (("accepted_losses", "case"), ("contributes_no_job", "skill"), ("accepted_callers", "name")):
         items = data.get(key, [])
         if not isinstance(items, list) or not all(named(field, x) for x in items):
             sys.exit(f'{path}: "{key}" is a list of {{"{field}": ..., "reason": <the person\'s reason, in a '
@@ -103,7 +106,8 @@ def staged_skill(stage, live_dir, removes, kind=None):
                  "and miji- names belong to miji's own skills.")
     if o.frontmatter((new / "SKILL.md").read_text(encoding="utf-8", errors="replace")).get("name") != new.name:
         sys.exit(f"The frontmatter name in {new}/SKILL.md must be '{new.name}'.")
-    checks = ((o.symlinks_in(new), "symbolic links"), (skip_entries(new), "entries a review page never shows"))
+    kept = [x for x in skip_entries(new) if kind != "restore" or set(Path(x).parts) & o.JUNK]  # a restore puts back
+    checks = ((o.symlinks_in(new), "symbolic links"), (kept, "entries a review page never shows"))  # what was kept
     for found_in, what in checks:
         if found_in:
             sys.exit(f"{new} contains {what} ({', '.join(found_in)}); remove them from the staged copy.")
@@ -158,10 +162,15 @@ def unit_plan(home, live_dir, project, unit_id):
             "no_tests_reason": spec.get("no_tests_reason"), "contributes_no_job": spec.get("contributes_no_job", []),
             "transform": spec.get("transform") is True, "keeps_two": spec.get("keeps_two"),
             "returned": spec.get("returned") is True, "batch": spec.get("batch"), "addresses": spec.get("addresses"),
-            "live_dir": live_dir,
+            "accepted_callers": spec.get("accepted_callers", []), "live_dir": live_dir,
             "new": staged_skill(stage, live_dir, removes, spec["kind"]),
             "removes": [live_source(live_dir, n) for n in removes],
             "inbox": [inbox_item(home, n) for n in spec.get("inbox", [])]}
+    if plan["kind"] in ("adoption", "merge", "improvement"):  # stage refuses these first; this is the backstop
+        for d in plan["removes"]:
+            o.refuse_not_adoptable(d, own_repository_ok=True)
+        for item in plan["inbox"]:
+            o.refuse_not_adoptable(item)
     touched = {*removes, *([plan["new"].name] if plan["new"] else [])}
     plan["edits"] = staged_edits(stage, project, home, live_dir, touched)
     manual = h.manual(home)
@@ -288,6 +297,8 @@ def staged_edits(stage, project, home, live_dir, touched):
         target = project / rel
         check_edit_target(target, rel.as_posix(), project, home, live_dir, touched)
         check_edit_mode(f, target, rel.as_posix())
+        if target.is_file() and target.read_bytes() == f.read_bytes():
+            sys.exit(f"Edit {rel.as_posix()} changes nothing: it is the file it would replace. Remove it from edits/.")
         edits.append({"path": rel.as_posix(), "staged": f, "target": target})
     return edits
 
@@ -342,10 +353,12 @@ def shown_on(record, path, project):
     files = record.get("files", {})
     return o.record_path(path, project) in files or str(Path(path).resolve()) in files
 
-def check_shown(record, n, must_show, rid, project):
-    """Every file on the page is still as shown, and every file in `must_show` was on the page."""
+def check_shown(record, n, must_show, rid, project, may_change=()):
+    """Every file on the page is still as shown, and every file in `must_show` was on the page. `may_change` are
+    files a pure rename edit rewrites, which apply makes again from what is live (caller_edits)."""
     shown = record.get("files", {})
-    changed = sorted(p for p, h in shown.items() if o.file_sha(o.recorded_path(p, project)) != h)
+    changed = sorted(p for p, h in shown.items()
+                     if p not in may_change and o.file_sha(o.recorded_path(p, project)) != h)
     if changed:
         sys.exit(f"Changed since review '{rid}' round {n} was built: " + ", ".join(changed) +
                  f". Build a new round of '{rid}' (--round {n + 1}) so the person sees what will really be applied.")
@@ -356,6 +369,8 @@ def check_shown(record, n, must_show, rid, project):
 
 def review_approval(home, unit_id, review, plan):
     rid, unit_rid = o.review_id(review), o.review_id(unit_id)
+    if rid == unit_rid and (plan["kind"] != "archive" or rid not in o.review_ids(unit_rid)):
+        sys.exit(f"Review '{rid}' is not this unit's: a {plan['kind']} applies on '{unit_rid}-diff'.")
     if rid not in (unit_rid, f"{unit_rid}-diff"):
         sys.exit(f"Review '{rid}' does not belong to unit '{unit_id}': apply on '{unit_rid}-diff' (or '{unit_rid}' "
                  "for an archive unit's one review).")
@@ -366,7 +381,9 @@ def review_approval(home, unit_id, review, plan):
     results_page = [plan["stage"] / cases.RESULTS_MD] if needs_tests and (plan["stage"] / cases.RESULTS_MD).is_file() else []
     verified = vf.needs_verify(plan)
     results_page += [f for f in (plan["stage"] / vf.VERIFY_MD, plan["stage"] / vf.LOOP_JSON) if verified and f.is_file()]
-    must = [plan["unit"], *results_page, *(e["staged"] for e in plan["edits"]),
+    import callers
+    shown_callers = [plan["stage"] / callers.PAGE_FILE] if (plan["stage"] / callers.PAGE_FILE).is_file() else []
+    must = [plan["unit"], *results_page, *shown_callers, *(e["staged"] for e in plan["edits"]),
             *(e["target"] for e in plan["edits"] if e["target"].is_file())]
     if renamed:  # the original as it arrived, where it came from, the overlap; the staged copy differs only by the rename
         overlap = overlap_evidence(home, plan)
@@ -376,7 +393,9 @@ def review_approval(home, unit_id, review, plan):
         must += [*o.files_of(plan["new"]), *(f for d in plan["removes"] if not d.is_symlink() for f in o.files_of(d))]
     if plan["transform"]:  # the page shows the originals beside the transformed skill, and the suggestions
         must += pg.transform_shows(plan)
-    check_shown(record, n, must, rid, o.project_of(home))
+    import caller_edits as ce
+    check_shown(record, n, must, rid, o.project_of(home),
+                ce.may_change(plan, o.project_of(home), plan.get("remade_copy", set())))
     if plan["kind"] == "merge":
         import reviews as rv
         missing = rv.unaccounted(plan["stage"], {"remove": [d.name for d in plan["removes"]],
@@ -397,7 +416,7 @@ def review_approval(home, unit_id, review, plan):
     plan["page_seconds"] = {rid: page_seconds(record),
                             **({spec["spec_review"]: spec.pop("spec_seconds")} if "spec_review" in spec else {})}
     return {"kind": "review", "review": rid, "round": n, "nonce": record.get("nonce"), "recorded_from": source,
-            **spec, **tests}
+            **({"ignored_notice": record["ignored_notice"]} if record.get("ignored_notice") else {}), **spec, **tests}
 
 def page_seconds(record):
     """How long the page was open before it was answered, when it was served by the tool; else None."""
@@ -459,18 +478,23 @@ def chat_approval(home, plan, quote, edits_quote, risk=None):
     if plan["keeps_two"] is not None:
         sys.exit("\"keeps_two\" in UNIT.json is the person's reason for keeping two skills on one stage, and it is "
                  "shown on the unit's page: pass --review.")
+    import callers
+    if plan["accepted_callers"]:
+        sys.exit("\"accepted_callers\" in UNIT.json is the person's acceptance that lines stop working; it is shown on "
+                 "the unit's page and approved there, never by a word in chat: pass --review.")
     if plan["kind"] == "archive" and plan["returned"]:
         import returned
         return returned.chat_approval(home, plan, quote)
     if plan["kind"] not in ("adoption", "restore"):
         sys.exit(f"A yes in chat covers one adoption or one exact restore; a {plan['kind']} needs approval on "
                  "a review page, so pass --review.")
-    in_manual = sorted(set(touched_names(plan, plan["live_dir"])) & set(h.manual(home)))
+    callers_only = callers.renames_only(home, plan["live_dir"], plan)  # the rename's own rewrites: the yes covers them
+    in_manual = [] if callers_only else sorted(set(touched_names(plan, plan["live_dir"])) & set(h.manual(home)))
     if in_manual:
         sys.exit(f"This unit edits {', '.join(in_manual)}, which {'is' if len(in_manual) == 1 else 'are'} in the "
                  "manual. An edit to a skill of the manual is not approved by a word in chat: put the unit on a "
                  "review page (spec, then diff) and pass --review.")
-    if plan["edits"] and not edits_quote:
+    if plan["edits"] and not edits_quote and not callers_only:
         sys.exit("This unit edits other files (" + ", ".join(e["path"] for e in plan["edits"]) + "). The yes to "
                  "the skill does not cover them: show the person each exact edit, and pass their yes with "
                  "--edits-approved-in-chat QUOTE.")
@@ -480,6 +504,8 @@ def chat_approval(home, plan, quote, edits_quote, risk=None):
         approval = {**rename_approval(home, plan, quote), "overlap": overlap_evidence(home, plan)}
     if risk:
         approval = {**approval, "risk": risk[0], "risk_acknowledged": risk[1]}
+    if callers_only and not edits_quote:
+        return {**approval, "edits": "the rename's own rewrites of its callers, listed in the question"}
     return {**approval, "edits_quote": edits_quote} if plan["edits"] else approval
 
 OVERLAP_FILE = "OVERLAP.json"
@@ -579,7 +605,7 @@ def consume_review(home, unit_id, entry):
     """Move the unit's review pages and feedback into the entry: its own review ids exactly, <id>, <id>-spec
     and <id>-diff, so the record of both approvals is in the history and neither can be used again. Another
     unit whose id merely starts with this one keeps its reviews."""
-    folders = [o.review_dir(home, o.review_id(unit_id) + s) for s in ("", "-spec", "-diff")]
+    folders = [o.review_dir(home, r) for r in o.review_ids(o.review_id(unit_id))]
     for folder in (f for f in folders if f.is_dir()):
         (entry / "reviews").mkdir(exist_ok=True)
         shutil.move(str(folder), str(entry / "reviews" / folder.name))
@@ -613,6 +639,8 @@ def entry_key(plan, approval, previous):
 def commit(home, live_dir, plan, approval, extra=None):
     """Record the whole before and after in a new history entry, then swap, and bring the cache and the flow in
     step. Everything has been checked before this is called. Returns the complete record."""
+    import ignored
+    ignored.check_copy(home, plan, o.project_of(home), approval)  # the one place text enters the entry
     had_cache, previous = o.load_cache(home) is not None, h.last_complete(home)
     touched = touched_names(plan, live_dir)
     entry = h.new_entry(home, plan["id"], entry_key(plan, approval, previous))
@@ -627,13 +655,15 @@ def commit(home, live_dir, plan, approval, extra=None):
               "added": plan["new"] and plan["new"].name,
               "removed": [d.name for d in plan["removes"]], "inbox": [p.name for p in plan["inbox"]],
               "restore_of": plan["restore_of"], **copies, "touched_before": skill_digests(touched, live_dir),
+              **({"not_committed": kept} if (kept := ignored.repository_lines([plan], o.project_of(home))) else {}),
               **(extra or {}), "steps_done": []}
     h.save_record(entry, record)
     carry_out(plan, live_dir, entry, home, approval, record)
     record = {**record, "state": "complete", "completed": h.precise_now(),
               "touched_after": skill_digests(touched, live_dir)}
     h.save_record(entry, record)
-    o.refresh_cache(home, live_dir, seed_all=not had_cache)
+    o.refresh_cache(home, live_dir, seed_all=not had_cache,
+                    edited={k: (record["touched_before"].get(k), v) for k, v in record["touched_after"].items()})
     fl.after_apply(home, plan, record.get("flow_stage"))
     if plan.get("page_seconds"):
         with open(cases.local_dir(home) / "page-times.jsonl", "a", encoding="utf-8") as log:
@@ -651,7 +681,11 @@ def cmd_apply(a):
     if batch:
         import batch as bt
         return bt.apply_batch(a, home, live_dir, project)
-    plan = unit_plan(home, live_dir, project, a.id)
+    import caller_edits as ce
+    remade = ce.refresh_copy(stage_folder(home, a.id))  # a rename's copy made again if another unit changed its source
+    plan = {**unit_plan(home, live_dir, project, a.id), "remade_copy": remade}
+    import callers
+    ce.check_renames(plan, callers.unit_renames(live_dir, plan))
     if a.edits_approved_in_chat and not a.approved_in_chat:
         sys.exit("--edits-approved-in-chat goes with --approved-in-chat; with --review the page covers the edits.")
     risk = check_risk_flags(a)
@@ -664,7 +698,12 @@ def cmd_apply(a):
         approval = chat_approval(home, plan, a.approved_in_chat, a.edits_approved_in_chat, risk)
     else:
         approval = review_approval(home, a.id, a.review, plan)
-    extra = {**({"flow_stage": stage} if stage else {}), **({"addresses": addressed} if addressed else {})}
+    import caller_edits as ce
+    import callers
+    plan = ce.settle(plan, callers.unit_renames(live_dir, plan), bool(a.approved_in_chat))  # rename edits made again on what is live now, so other units' changes are kept
+    called = callers.check(home, live_dir, project, [plan], plan["id"])
+    extra = {**({"flow_stage": stage} if stage else {}), **({"addresses": addressed} if addressed else {}),
+             **({"callers": called} if called else {})}
     record = commit(home, live_dir, plan, approval, extra or None)
     obs.mark_addressed(home, addressed, record["entry"])
     if standing:

@@ -4,13 +4,11 @@ test and verifier runs (local/runs/<id>, which would otherwise make a new unit o
 else: never the history, the catalog, the inbox or LIVE. It refuses an applied (or half-applied) unit, an id that is
 not a plain unit name, and anything reached through a link, and says what it removed."""
 import json
-import stat
 import sys
 
-from support import REPO, SCRIPTS, Sandbox, skill_md, write
+from support import SCRIPTS, Sandbox, skill_md, write
 
 sys.path.insert(0, str(SCRIPTS))
-import confined  # noqa: E402
 from test_history import Flow  # noqa: E402
 
 
@@ -115,7 +113,7 @@ class Abandon(Flow):
 
     def test_ids_that_are_not_a_plain_unit_name_are_refused(self):
         self.make_unit()
-        for bad in ("../staging", ".hidden", "a/b", "x-spec", "x-diff", ""):
+        for bad in ("../staging", ".hidden", "a/b", ""):
             with self.subTest(bad=bad):
                 p = self.abandon(bad)
                 self.assertNotEqual(p.returncode, 0)
@@ -156,22 +154,6 @@ class Abandon(Flow):
         self.assertNotEqual(p.returncode, 0)
         self.assertIn("link", p.stderr)
         self.assertTrue((self.root / "real-miji" / "staging" / "improve-notes").exists())
-
-    def test_in_a_confined_run_a_mijidir_outside_is_refused(self):
-        self.install_miji(self.live)
-        launcher = write(self.root / "browser", "#!/bin/sh\n")
-        launcher.chmod(launcher.stat().st_mode | stat.S_IXUSR)
-        confined.write(self.live, [self.project], [REPO], launcher)
-        mine = self.live / "miji" / "scripts" / "organizer.py"
-        self.make_unit()
-        p = self.run_script(mine, "abandon", "--home", self.home, "--live", self.live, "--id", "improve-notes",
-                            "--approved-in-chat", self.WORDS)
-        self.assertEqual(p.returncode, 0, p.stderr)
-        p = self.run_script(mine, "abandon", "--home", self.root / "x" / ".claude" / "miji",
-                            "--live", self.root / "x" / ".claude" / "skills", "--id", "improve-notes",
-                            "--approved-in-chat", self.WORDS)
-        self.assertNotEqual(p.returncode, 0)
-        self.assertIn("confined", p.stderr)
 
     def test_a_unit_abandoned_can_start_again_under_the_same_id(self):
         self.make_unit()

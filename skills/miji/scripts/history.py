@@ -295,8 +295,10 @@ def cmd_restore(a):
 # ---------- writing entries ----------
 
 def copy_skill(src, dst):
-    """Copy a skill folder (following it if it is a link) and check the copy."""
-    shutil.copytree(src, dst, symlinks=True)
+    """Copy a skill folder (following it if it is a link) and check the copy: everything but the junk (.DS_Store,
+    __pycache__), so an archived skill's node_modules or .git is kept and a restore puts it back. What the entry holds
+    is exactly what ignored.files checks before it is copied (organizer.entry_files)."""
+    shutil.copytree(src, dst, symlinks=True, ignore=shutil.ignore_patterns(*o.JUNK))
     if o.digest(dst) != o.digest(src):
         sys.exit(f"The copy {dst} does not match {src}; nothing live was changed.")
     return o.skill_digest(dst)

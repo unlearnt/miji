@@ -152,7 +152,10 @@ class References(FamilyFlow):
     def test_a_wrong_rewrite_removed_before_the_page_is_accepted(self):
         self.staged_members()
         readme = next(self.home.glob("staging/*/edits/README.md"))
-        readme.write_text(self.readme)
+        readme.write_text(self.readme)  # the whole edit undone: it changes nothing now, so it goes
+        self.assertIn("changes nothing", self.tool("review", "--home", self.home, "--id", "fam-diff", "--batch", "fam",
+                                                   "--title", "F", "--summary", "a", "b", "c", "--no-open").stderr)
+        readme.unlink()
         self.approve()
         self.assertEqual(self.apply_batch().returncode, 0)
 

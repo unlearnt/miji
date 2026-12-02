@@ -184,7 +184,8 @@ class Sandbox(unittest.TestCase):
         edits = stage / "edits"
         for f in sorted(p for p in edits.rglob("*") if p.is_file()) if edits.is_dir() else []:
             target = self.project / f.relative_to(edits)
-            items += ["--diff", str(f), target, f] if target.is_file() else ["--added", str(f), f]
+            label = f.relative_to(edits).as_posix()
+            items += ["--diff", label, target, f] if target.is_file() else ["--added", label, f]
         self.review(f"{unit}-diff", *items)
         self.feedback(f"{unit}-diff")
         return self.apply(unit, "--review", f"{unit}-diff")

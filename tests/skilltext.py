@@ -1,4 +1,6 @@
-"""No skill text gives the agent a shell command a confined session cannot run. Python 3 stdlib only.
+"""The skill-text guard: no skill text tells the agent to run a shell command other than miji's own. A step that
+needs a program is a step a script should own (miji's command runs it, checks it and refuses with a message), not
+one the agent improvises in a shell. Python 3 stdlib only; a test support module, read by test_skill_text_commands.
 
 The rule is an allow-list, not a list of banned programs:
 
@@ -19,9 +21,11 @@ The rule is an allow-list, not a list of banned programs:
 Prose ("copy the folder into staging") is not read: it is read by hand.
 """
 import re
+import sys
 from pathlib import Path
 
-from paths import SKILL_TEXT
+SKILL_TEXT = Path(__file__).resolve().parent.parent / "skills"  # the text the guard reads
+sys.path.insert(0, str(SKILL_TEXT / "miji" / "scripts"))  # organizer, for miji's command names
 
 PROGRAMS = {"cp", "mv", "rm", "rmdir", "mkdir", "ln", "git", "gh", "open", "xdg-open", "curl", "wget", "npm", "npx",
             "yarn", "pnpm", "cargo", "go", "jq", "sed", "awk", "sudo", "chmod", "chown", "tar", "unzip", "zip", "claude",
@@ -110,7 +114,7 @@ def subcommands():
     return set(action.choices)
 
 def verdict(command, shorthand=False):
-    """None when a confined session may run the command as written; else why not. With shorthand (an inline span),
+    """None when the command is miji's own, as written; else why not. With shorthand (an inline span),
     a span that starts with one of miji's command names is miji's command too."""
     if VERSION.match(command):
         return None
@@ -142,7 +146,7 @@ def inline_spans(lines, in_block):
     return found
 
 def findings(text, rel=None):
-    """[(line number, command, why)] for every command in the text a confined session could not run, less those
+    """[(line number, command, why)] for every command in the text that is not miji's own, less those
     listed for the file `rel` in NOT_COMMANDS."""
     lines, out = text.splitlines(), []
     excepted = lambda t: (rel, t) in NOT_COMMANDS  # noqa: E731

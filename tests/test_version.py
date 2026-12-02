@@ -22,7 +22,7 @@ class Root(Sandbox):
         self.assertRegex(version, r"^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$")
         text = (REPO / "CHANGELOG.md").read_text()
         self.assertIn("## Unreleased", text)
-        for words in ("before-and-after", "model", "regression", "accepted by name", "problem"):
+        for words in ("what changed", "the problem that prompted it", "trials on real skill sets", "docs/adr/0005"):
             self.assertIn(words, text)
 
 

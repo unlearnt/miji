@@ -82,14 +82,16 @@ def name_pattern(name):
     return rf"{command}|{path_part}|{ticked}|{before}{word}(?=\s+skill\b)|(?<=# )(?i:{word})(?=\s*$)"
 
 def kind_of(rel, text=""):
-    """"markdown" or "other", by the file's suffix."""
+    """"markdown", "gitignore" (whose comment lines are never rewritten) or "other", by the file's name."""
+    if Path(rel).name == ".gitignore":
+        return "gitignore"
     return "markdown" if Path(rel).suffix.lower() in MARKDOWN_SUFFIXES else "other"
 
 def zones(lines, kind, scope):
     """The zone of each line: "project" for every line of a file outside skill folders and instructions files;
     otherwise "frontmatter", "prose" or "code" (a fenced block, or a file that is not Markdown)."""
     if scope == "project":
-        return ["project"] * len(lines)
+        return ["comment" if kind == "gitignore" and x.lstrip().startswith("#") else "project" for x in lines]
     if kind != "markdown":
         return ["code"] * len(lines)
     end = o.frontmatter_end([x.lstrip(o.BOM) for x in lines[:1]] + lines[1:])
@@ -162,7 +164,7 @@ def substitution(mapping):
     rx = re.compile("|".join(rf"(?<![\w-]){re.escape(n)}(?![\w-])" for n in names))
 
     def sub(line, zone, own=None, depth=None):
-        if zone == "frontmatter":
+        if zone in ("frontmatter", "comment"):
             return line
         heading = re.fullmatch(r"(#+ )(\S+)(\s*)", line) if zone == "prose" and own else None
         if heading and mapping.get(heading.group(2)) == own:
@@ -219,7 +221,7 @@ def mentions(text, names, kind, scope, skip=()):
     for i, (x, zone) in enumerate(zip(lines, zones(lines, kind, scope)), 1):
         found = [m for m in rx.finditer(x)] if i not in skip else []
         if found:
-            likely = zone != "project" and any(likely_reference(x[:m.start()], x[m.end():], m.group(), zone)
+            likely = zone not in ("project", "comment") and any(likely_reference(x[:m.start()], x[m.end():], m.group(), zone)
                                                 for m in found)
             out.append((i, x.rstrip("\r"), zone, likely))
     return out

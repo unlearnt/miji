@@ -16,7 +16,7 @@ DEFAULT_LAYOUT = ".claude"  # the default command is Claude Code, which reads sk
 # starts with '-' is refused instead (cases.py). MCP servers from the project are not loaded, user settings
 # are left out, and every tool not allowed below is denied in a -p run.
 DEFAULT_SESSION = ["claude", "-p", "{request}", "--output-format", "stream-json", "--verbose", "--model", "{model}",
-                   "--max-budget-usd", "{budget}", "--setting-sources", "project,local", "--strict-mcp-config",
+                   "--setting-sources", "project,local", "--strict-mcp-config",
                    "--permission-mode", "default", "--allowedTools", "{allow}", "--disallowedTools", "{deny}"]
 NEVER = ("dangerously-skip-permissions", "bypassPermissions", "dangerously-load-development-channels")
 # A test session starts with no earlier context: flags that resume a conversation or change the system prompt
@@ -40,9 +40,6 @@ def template(flag_value, env_name, owned):
     wrapper or another tool's flags may do anything), so it needs --i-own-this-command: what it allows is then the
     person's to answer for. Never one that skips the tool's permission checks or carries earlier context."""
     raw = flag_value or os.environ.get(env_name)
-    if raw or owned:
-        import confined
-        confined.refuse(f"A custom session or grader command ({env_name} or its flag) or --i-own-this-command")
     argv = shlex.split(raw) if raw else list(DEFAULT_SESSION)
     if not argv or not any("{request}" in t for t in argv):
         sys.exit("The session command template must contain {request}, where the request (or the grading prompt) "
@@ -103,21 +100,17 @@ def session_values(request, model, shell, project, real_project):
     """A test session may read, search, write and edit files in its scratch project, and nothing in the real
     project or the home folder; a shell only when the case needs one and the person agreed (--allow-shell), and
     then it can run any command as the person."""
-    import confined
     deny = ([] if shell else ["Bash"]) + [path_rule("Read", real_project), path_rule("Edit", real_project),
                                           "Read(~/**)", "Edit(~/**)"]
-    deny += [path_rule(t, d) for d in confined.denied_folders() for t in ("Read", "Edit")]  # a confined run's own
-    return {"request": request, "model": model, "budget": confined.session_budget(),  # a confined run caps each
+    return {"request": request, "model": model,
             # Skill: a skill whose frontmatter sets allowed-tools is otherwise denied and never loads (seen in a
             # real session); a denied Skill call still makes the run errored.
             "allow": [path_rule("Read", project), path_rule("Edit", project), "Skill"] + (["Bash"] if shell else []),
             "deny": deny}
 
-def grader_values(prompt, model, budget=None):
-    """A grading session: no tools. Its budget is the caller's, or in a confined run the confinement's."""
-    import confined
-    return {"request": prompt, "model": model, "allow": None, "deny": list(GRADER_DENY),
-            "budget": budget if budget is not None else (confined.session_budget() if confined.active() else None)}
+def grader_values(prompt, model):
+    """A grading session: no tools."""
+    return {"request": prompt, "model": model, "allow": None, "deny": list(GRADER_DENY)}
 
 # ---------- running a command ----------
 
@@ -159,9 +152,6 @@ def stop_all(grace=0):
                 except OSError:
                     pass
 
-WATCH_SECONDS = 1  # how often a watched session is asked whether it must stop
-REAP_SECONDS = 2  # how long a finished session's process group may take to empty before it counts as left running
-
 def group_alive(pgid):
     try:
         os.killpg(pgid, 0)
@@ -169,51 +159,15 @@ def group_alive(pgid):
     except (ProcessLookupError, PermissionError, AttributeError):
         return False
 
-def reap_group(pgid, report):
-    """After the session's own process ended: wait briefly for its group to empty; anything still running (a review
-    server waiting on a page) is reported and ended."""
-    deadline = time.monotonic() + REAP_SECONDS
-    while group_alive(pgid) and time.monotonic() < deadline:
-        time.sleep(0.05)
-    report["left_running"] = group_alive(pgid)
-    for sig in (signal.SIGTERM, getattr(signal, "SIGKILL", signal.SIGTERM)):
-        if group_alive(pgid):
-            try:
-                os.killpg(pgid, sig)
-            except OSError:
-                pass
-            time.sleep(0.1)
-    report["still_alive_after_reap"] = group_alive(pgid)
-
-def communicate(p, timeout, watch):
-    """(stdout, stderr, why it stopped early or None): with `watch`, it is asked every WATCH_SECONDS whether the
-    session must stop now (a budget passed), and the session's process group is ended when it says so."""
-    deadline = time.monotonic() + timeout
-    while True:
-        step = min(WATCH_SECONDS, max(0.0, deadline - time.monotonic())) if watch else timeout
-        try:
-            out, err = p.communicate(timeout=step)
-            return out, err, None
-        except subprocess.TimeoutExpired:
-            if time.monotonic() >= deadline:
-                raise
-            reason = watch()
-            if reason:
-                stop(p)
-                out, err = p.communicate()
-                return out, err, reason
-
-def call(argv, cwd, timeout, env=None, reap=None, watch=None):
+def call(argv, cwd, timeout):
     """(stdout, stderr, why it failed or None, seconds). A session that cannot start, runs out of time or exits
-    with a non-zero code has failed to run, which is not the same as a result that fails its checklist. `env` is
-    the environment it runs in (a scenario's fake home); by default the runner's own. With `reap` (a dict), the
-    session's process group is ended when it finishes and the dict says whether anything was left running."""
+    with a non-zero code has failed to run, which is not the same as a result that fails its checklist."""
     started = time.monotonic()
     if STOPPED.is_set():
         return "", "", "not started: the run was interrupted", 0.0
     try:
         p = subprocess.Popen(argv, cwd=cwd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                             stderr=subprocess.PIPE, text=True, start_new_session=True, env=env)
+                             stderr=subprocess.PIPE, text=True, start_new_session=True)
     except OSError as e:
         return "", "", f"could not start ({e})", 0.0
     with LOCK:
@@ -223,8 +177,8 @@ def call(argv, cwd, timeout, env=None, reap=None, watch=None):
     if late:  # the interruption came between starting the session and listing it
         stop(p)
     try:
-        out, err, early = communicate(p, timeout, watch)
-        why = early or (f"exited with code {p.returncode}" if p.returncode else None)
+        out, err = p.communicate(timeout=timeout)
+        why = f"exited with code {p.returncode}" if p.returncode else None
     except subprocess.TimeoutExpired:
         stop(p)
         out, err = p.communicate()
@@ -232,8 +186,6 @@ def call(argv, cwd, timeout, env=None, reap=None, watch=None):
     finally:
         with LOCK:
             RUNNING.discard(p)
-        if reap is not None and hasattr(os, "killpg"):
-            reap_group(p.pid, reap)
     return out, err, why, time.monotonic() - started
 
 def result_event(stdout):

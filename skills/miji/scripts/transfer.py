@@ -110,15 +110,11 @@ def refuse_links_on_the_way(given):
 
 def transfer_source(source, home):
     """(path as given, resolved folder): a path to a skill folder, else a skill name searched for locally."""
-    import confined
-    if source != Path(source).name:
-        confined.check_path(source, "--source")
     given = Path(source).expanduser()
     if not (given / "SKILL.md").is_file():
         if source != Path(source).name:
             sys.exit(f"No skill found at {given} (expected a folder containing SKILL.md).")
         given = find_by_name(source, home)
-    confined.check_path(given, "--source")
     if not in_local_skill_folder(given, home):
         refuse_links_on_the_way(given)
     src = given.resolve()

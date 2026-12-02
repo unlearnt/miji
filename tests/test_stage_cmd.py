@@ -1,16 +1,13 @@
 """`organizer.py stage`: the first copy of a skill for an improvement (or a pending skill's adoption) is the script's
 job. It copies the skill from LIVE into the unit's staging folder, all at once, with no link and no cache; it does
-nothing when the same copy is already there, refuses when a different one is (never overwriting work), and goes
-through the confined checks."""
+nothing when the same copy is already there, refuses when a different one is (never overwriting work)."""
 import json
 import os
-import stat
 import sys
 
-from support import REPO, SCRIPTS, Sandbox, skill_md, write
+from support import SCRIPTS, Sandbox, skill_md, write
 
 sys.path.insert(0, str(SCRIPTS))
-import confined  # noqa: E402
 
 
 class Stage(Sandbox):
@@ -115,7 +112,8 @@ class Stage(Sandbox):
         self.assertIn("name: fa-notes", (self.home / "staging" / "adopt-notes" / "fa-notes" / "SKILL.md").read_text())
         p = self.stage("--id", "adopt-notes", "--skill", "notes", "--as", "fa-notes")
         self.assertEqual(p.returncode, 0, p.stderr)  # the same copy again
-        self.assertEqual(sorted(x.name for x in (self.home / "staging" / "adopt-notes").iterdir()), ["fa-notes"])
+        self.assertEqual(sorted(x.name for x in (self.home / "staging" / "adopt-notes").iterdir()),
+                         ["callers", "fa-notes"])  # callers/: what the copy was made from (caller_edits)
         import verify_kept
         self.assertEqual(json.loads(verify_kept.staged_from_file(self.home, "adopt-notes").read_text()),
                          {"fa-notes": "notes"})  # matched by a later unit about either name
@@ -159,19 +157,6 @@ class Stage(Sandbox):
                 self.assertIn(words, p.stderr)
         self.assertFalse((self.home / "staging" / "u").exists() and any((self.home / "staging" / "u").iterdir()))
 
-    def test_resolve_link_in_a_confined_run_refuses_a_folder_of_the_project_outside_the_runs_roots(self):
-        # Only the confinement check refuses this: the folder is inside the project, plain, and no skill of miji's.
-        self.install_miji(self.live)
-        self.linked(self.project / "vendor" / "notes")
-        launcher = write(self.root / "browser", "#!/bin/sh\n")
-        launcher.chmod(launcher.stat().st_mode | stat.S_IXUSR)
-        confined.write(self.live, [self.live.parent], [REPO], launcher, scratch=self.root)
-        mine = self.live / "miji" / "scripts" / "organizer.py"
-        p = self.run_script(mine, "stage", "--home", self.home, "--live", self.live, "--id", "adopt-notes",
-                            "--skill", "notes", "--as", "fa-notes", "--resolve-link")
-        self.assertNotEqual(p.returncode, 0)
-        self.assertIn("outside the folders this confined run may touch", p.stderr)
-
     def test_resolve_link_to_the_project_or_a_folder_holding_the_link_is_refused(self):
         write(self.project / "SKILL.md", skill_md("notes"))
         for target in (self.project, self.project / ".claude"):
@@ -196,20 +181,6 @@ class Stage(Sandbox):
         self.assertIn("not a plain file", p.stderr)
         self.assertFalse((self.home / "staging" / "adopt-notes" / "fa-notes").exists())
 
-    def test_in_a_confined_run_a_home_outside_is_refused(self):
-        self.install_miji(self.live)
-        write(self.live / "fa-notes" / "SKILL.md", skill_md("fa-notes"))
-        launcher = write(self.root / "browser", "#!/bin/sh\n")
-        launcher.chmod(launcher.stat().st_mode | stat.S_IXUSR)
-        confined.write(self.live, [self.project], [REPO], launcher)
-        mine = self.live / "miji" / "scripts" / "organizer.py"
-        p = self.run_script(mine, "stage", "--home", self.home, "--live", self.live, "--id", "u", "--skill", "fa-notes")
-        self.assertEqual(p.returncode, 0, p.stderr)
-        p = self.run_script(mine, "stage", "--home", self.root / "elsewhere" / ".claude" / "miji",
-                            "--live", self.root / "elsewhere" / ".claude" / "skills", "--id", "u", "--skill", "fa-notes")
-        self.assertNotEqual(p.returncode, 0)
-        self.assertIn("confined", p.stderr)
-        self.assertFalse(os.path.exists(self.root / "elsewhere"))
 
 
 if __name__ == "__main__":

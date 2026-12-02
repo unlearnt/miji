@@ -281,10 +281,6 @@ def write_index(home):
     return index, states
 
 def cmd_reviews(a):
-    import confined
-    if a.no_open:
-        confined.refuse("--no-open (a page built without being shown to the person's browser)")
-    confined.check_browser()
     home = Path(a.home).expanduser()
     index, states = write_index(home)
     if not a.wait:

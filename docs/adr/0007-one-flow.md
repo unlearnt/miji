@@ -24,3 +24,5 @@ Some skill sets are put back by their own tool: a command-line tool that regener
 miji acts only when it runs. Between the outside tool putting skills back and the next run, those skills are live; the first thing the next run reports is that they came back and what was done.
 
 Leaving a regenerated set pending on purpose remains available, for a project that does want to keep that tool's flow. It is the fallback, not the default.
+
+A copy that comes back matching a version that a unit's own edit replaced (in practice a caller rewrite, see 0001) counts as unchanged: it is the tool's text, and miji's edit to it is not a change its author made.

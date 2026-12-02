@@ -6,7 +6,7 @@ Read this on the first run, before placing a skill, when the person states a goa
 
 A manual has one flow: the stages the project's work goes through, in order, with the skill that does each. It lives in `MIJIDIR/flow.json`, which is committed like the history. A skill that is not a stage of its own (a utility used from several stages) is placed on `support`.
 
-- **First run.** Propose the stages from what the project's skills do: a short id, a name, and one line on what happens there, in order. They are the first report's one question: a few lines of what was found, the stages as a short list, and "do these fit?". Propose units only after the person confirms; the stages are their choice. Add each with the question you asked and their answer, as they said it (a plain "yes" is an answer):
+- **First run.** Propose the stages from what the project's skills do: a short id, a name, and one line on what happens there, in order. They are the first report's one question: a few lines of what was found, the stages as a short list, and "do these fit?". Show the groups (`../SKILL.md`, What a run does) only after the person confirms; the stages are their choice. Add each with the question you asked and their answer, as they said it (a plain "yes" is an answer):
 
   ```bash
   PY TOOL flow stage add --home MIJIDIR --live LIVE --id plan --name "Plan" --does "Agree what to build" --question "Do these stages fit?" --approved-in-chat "<their answer>"
@@ -24,14 +24,14 @@ That is a duplicate to resolve, not a pair to keep apart:
 
 1. Name which flow is the base, the one the manual already follows unless the person says otherwise, and say why in one sentence.
 2. Ask the person to confirm.
-3. Fold in what only the newcomer does: a merge into the base skill, with the full path.
+3. Once the overlap evidence (`../SKILL.md`, Overlap check) shows what only the newcomer does, fold it in: a merge into the base skill, with the full path.
 4. Archive the rest.
 
 Keeping two is possible only as the person's explicit choice. Record their reason in their words: `PY TOOL flow keep-two --home MIJIDIR --live LIVE --stage <id> --reason "<their words>" [--skill <one about to be placed there>]`, which covers exactly the skills on that stage (and those named); or, for the unit that adds the second skill, `"keeps_two": {"<stage id>": "<their words>"}` in its UNIT.json, shown on its page (never on a yes in chat). A third skill, or a new pair after one of the two has gone, needs the person's reason again.
 
 ## The whole-manual check
 
-When the person states a goal for the whole manual ("one flow", "no duplicates"), check the manual against itself without being asked again: run `flow show`, take each duplicate stage in turn (above), each gap (ask whether a skill should cover it or the stage should go), and each unplaced skill. Propose the units in the order of the stages, not by how few references a skill has.
+When the person states a goal for the whole manual ("one flow", "no duplicates"), check the manual against itself without being asked again: run `flow show`, take each duplicate stage in turn (above), each gap (ask whether a skill should cover it or the stage should go), and each unplaced skill. Gather the evidence for each, then propose the units, in the order of the stages, not by how few references a skill has.
 
 ## Skills that come back
 

@@ -46,6 +46,18 @@ def removals(home):
             found[name] = {**first, **last}
     return found
 
+def known_digests(home, name, r):
+    """The version last taken out, and each earlier version of it that a unit's edit replaced while it was pending
+    (a caller rewritten by a rename): a tool that puts back its own text has put back the same skill, unchanged."""
+    known = {r["digest"]}
+    pairs = [(x.get("touched_before", {}).get(name), x.get("touched_after", {}).get(name))
+             for _, x in h.complete_entries(home)]
+    grown = True
+    while grown:
+        new = {b for b, a in pairs if a in known and b and b not in known}
+        known, grown = known | new, bool(new)
+    return known
+
 def inbox_digest(entry, copy):
     folder = entry / copy
     return o.skill_digest(folder) if copy.startswith("before/inbox/") and (folder / "SKILL.md").is_file() else None
@@ -71,7 +83,7 @@ def annotate(home, live):
         r = None if s["own"] or s["in_manual"] else found.get(s["folder"])
         if r:
             s["returned"] = {"entry": r["entry"], "decision": described(r, manual),
-                             "unchanged": s["hash"] == r["digest"]}
+                             "unchanged": s["hash"] in known_digests(home, s["folder"], r)}
             count += 1
     return count
 
@@ -84,7 +96,7 @@ def returned_skills(home, plan):
         r = found.get(d.name)
         if not r:
             sys.exit(f"{d.name} did not come back: no complete unit took it out. Archive it through its own page.")
-        if o.skill_digest(d) != r["digest"]:
+        if o.skill_digest(d) not in known_digests(home, d.name, r):
             sys.exit(f"{d.name} came back changed since {r['removed_in']} ({described(r, manual)}). A changed "
                      "skill is an update: transform it, show what its author changed (`organizer.py original-diff "
                      f"--returned {d.name}`), {where_to_fold(r, manual)} archive the copy on its page.")

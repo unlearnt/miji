@@ -119,6 +119,7 @@ class Edits(Flow):
         stage = self.stage("adopt-foo", "fa-foo", body="Do the thing.\n", remove=["foo"])
         (stage / "edits").mkdir()
         (stage / "edits" / "AGENTS.md").symlink_to(self.root)
+        self.tool("callers", "--home", self.home, "--live", self.live, "--id", "adopt-foo")  # records what the edits were made against
         p = self.apply("adopt-foo", "--approved-in-chat", "yes", "--edits-approved-in-chat", "yes")
         self.assertNotEqual(p.returncode, 0)
         self.assertIn("symbolic link", p.stderr)
@@ -147,6 +148,7 @@ class Edits(Flow):
         write(self.project / "AGENTS.md", "foo\n")
         self.stage("adopt-foo", "fa-foo", body="Do the thing.\n", remove=["foo"], edits={"AGENTS.md": "fa-foo\n"})
 
+        self.tool("callers", "--home", self.home, "--live", self.live, "--id", "adopt-foo")  # records what the edits were made against
         p = self.apply("adopt-foo", "--approved-in-chat", "yes", "--edits-approved-in-chat", "yes, update AGENTS.md")
 
         self.assertEqual(p.returncode, 0, p.stderr)

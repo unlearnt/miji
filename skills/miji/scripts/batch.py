@@ -95,11 +95,26 @@ def page_items(home, batch):
     overlap = folder / ap.OVERLAP_FILE
     if not overlap.is_file():
         sys.exit(f"Write {overlap} first: {OVERLAP_FORM}, each the two (or three) closest skills outside the family.")
+    import caller_edits as ce
+    for mid in read_batch(home, batch)[1]:
+        ce.refresh_copy(fm.staging(home) / mid)
+    staged_now = plans_of(home, live_dir, project, batch)
+    for plan, _, _ in staged_now:
+        ce.check_renames(plan, mapping_of(staged_now))
+        ce.refresh(plan)  # rename edits made again on what is live, before the page shows them
     members, added = check_staged(home, live_dir, project, batch)
+    import callers
+    plans = [plan for plan, _, _ in members]
+    callers.check(home, live_dir, project, plans, batch)
+    shown_callers, calls = callers.write_page(home, live_dir, project, plans, folder)
     (folder / ADDED_FILE).write_text(added_text(added), encoding="utf-8")
     staged = [(src, plan["new"], {e["path"]: e["staged"] for e in plan["edits"]}) for plan, src, _ in members]
-    fm.write_left_pages(folder, fm.left_now(home, live_dir, project, h.manual(home), staged, mapping_of(members)))
-    items = [("doc", "Batch", str(folder / fm.BATCH_FILE)), ("doc", "Overlap evidence", str(overlap)),
+    manual = h.manual(home)
+    searched = fm.searched_skills(home, live_dir, manual, [s.name for _, s, w in members if w == "remove"])
+    fm.write_left_pages(folder, fm.left_now(home, live_dir, project, searched, staged, mapping_of(members)),
+                        fm.not_changed(calls))
+    items = [*([("doc", "Callers", str(shown_callers))] if shown_callers else []),
+             ("doc", "Batch", str(folder / fm.BATCH_FILE)), ("doc", "Overlap evidence", str(overlap)),
              ("doc", "Rewrites added by the agent", str(folder / ADDED_FILE)),
              *(("doc", label, str(folder / name)) for label, name in (("Mentions left as they are", fm.LEFT_FILE),
                                                                       ("Left for a follow-up", fm.FOLLOWUP_FILE))
@@ -116,11 +131,19 @@ def page_items(home, batch):
             label = f"{src.name} → {new.name}: {rel}"
             items.append(("diff", label, str(before[rel]), str(after[rel])) if rel in before and rel in after else
                          ("removed", label, str(before[rel])) if rel in before else ("added", label, str(after[rel])))
-        for e in plan["edits"]:
-            label = f"{e['path']} (edit, with {new.name})"
-            items.append(("diff", label, str(e["target"]), str(e["staged"])) if e["target"].is_file() else
-                         ("added", label, str(e["staged"])))
-    return items
+        items += [edit_item(e, new.name) for e in plan["edits"] if not fm.pending_skill(Path(e["path"]).parts,
+                                                                                       live_dir, manual)]
+    callers_of = [edit_item(e, plan["new"].name, PENDING_GROUP) for plan, _, _ in members for e in plan["edits"]
+                  if fm.pending_skill(Path(e["path"]).parts, live_dir, manual)]
+    import ignored
+    return (items + callers_of, *ignored.notice(home, plans, project))
+
+PENDING_GROUP = "Skills not in this batch that call a member"  # they stay pending; only these lines change
+
+def edit_item(e, new, group=None):
+    label = f"{group}: {e['path']} (edit, with {new})" if group else f"{e['path']} (edit, with {new})"
+    return ("diff", label, str(e["target"]), str(e["staged"])) if e["target"].is_file() else \
+        ("added", label, str(e["staged"]))
 
 # ---------- the checks ----------
 
@@ -176,8 +199,9 @@ def check_overlap(home, folder, members, live_dir, applied_names=()):
             for plan, _, _ in members}
 
 def must_show(folder, members):
+    import callers
     shown = [folder / fm.BATCH_FILE, folder / ap.OVERLAP_FILE, folder / ADDED_FILE,
-             *(folder / n for n in (fm.LEFT_FILE, fm.FOLLOWUP_FILE) if (folder / n).is_file())]
+             *(folder / n for n in (fm.LEFT_FILE, fm.FOLLOWUP_FILE, callers.PAGE_FILE) if (folder / n).is_file())]
     for plan, src, where in members:
         origin = o.origin_path(src.parent, src.name)
         shown += [plan["unit"], *o.files_of(src), *o.files_of(plan["new"]),
@@ -247,6 +271,8 @@ def checked(a, home, live_dir, project):
     """Everything about the batch checked, before any member is applied: (members to apply, their flow
     stages, the overlap evidence, the approval, the members applied already)."""
     folder, ids = read_batch(home, a.batch)
+    import caller_edits as ce
+    remade = {mid: ce.refresh_copy(fm.staging(home) / mid) for mid in ids if (fm.staging(home) / mid).is_dir()}
     rid = o.review_id(f"{a.batch}-diff")
     extras = (a.approved_in_chat, getattr(a, "standing", False), a.edits_approved_in_chat,
               getattr(a, "risk", None), getattr(a, "risk_acknowledged", None))
@@ -260,19 +286,27 @@ def checked(a, home, live_dir, project):
     again = retries(home, live_dir, a.batch, rid, record.get("nonce"), done)
     members = plans_of(home, live_dir, project, a.batch, only={m for m in ids if m not in done})
     before = applied_sources(done)
+    must = must_show(folder, members)
+    moving = {p for plan, _, _ in members for p in ce.may_change(plan, o.project_of(home), remade.get(plan["id"], set()))}
+    ap.check_shown(shown_part(record, must, o.project_of(home)) if done else record, n, must, rid,
+                   o.project_of(home), moving)
+    members = [(ce.settle(plan, mapping_of(members, before)), s, w) for plan, s, w in members]  # before the checks
     check_added(folder, check_renames_only(members, mapping_of(members, before), live_dir), resumed=bool(done))
     overlap = check_overlap(home, folder, members, live_dir,
                             {n for s, _, new in before for n in (s.name, new)})
-    must = must_show(folder, members)
-    ap.check_shown(shown_part(record, must, o.project_of(home)) if done else record, n, must, rid,
-                   o.project_of(home))
     stages, earlier, manual = [], [], h.manual(home)
     for plan, _, _ in members:
         stages.append(fl.check_unit(home, plan, manual, earlier))
         earlier.append((plan["new"].name, stages[-1], fl.sources_of(plan)))
+    import callers
+    called = callers.check(home, live_dir, project, [plan for plan, _, _ in members], a.batch)
     approval = {"kind": "batch", "batch": a.batch, "review": rid, "round": n, "nonce": record.get("nonce"),
-                "recorded_from": source, "spec": "none: a family only renamed, nothing written"}
-    return folder, ids, members, stages, overlap, approval, done, again
+                "recorded_from": source, "spec": "none: a family only renamed, nothing written",
+                **({"ignored_notice": record["ignored_notice"]} if record.get("ignored_notice") else {})}
+    import ignored
+    for plan, _, _ in members:  # every member before any is applied
+        ignored.check_copy(home, plan, project, approval)
+    return folder, ids, members, stages, overlap, approval, done, again, called
 
 def stopped(home, live_dir, approval, plan, why, live_now):
     batch, rid = approval["batch"], approval["review"]
@@ -285,7 +319,7 @@ def stopped(home, live_dir, approval, plan, why, live_now):
                    f"`apply --batch {batch} --review {rid}` again: the members applied already are skipped.")
 
 def apply_batch(a, home, live_dir, project):
-    folder, ids, members, stages, overlap, approval, done, again = checked(a, home, live_dir, project)
+    folder, ids, members, stages, overlap, approval, done, again, called = checked(a, home, live_dir, project)
     rid, review = approval["review"], o.review_dir(home, approval["review"])
     keep = [(review, f"reviews/{rid}"), (folder, "batch")]  # the approval, kept with every member's entry
     applied, live_now = [], [r["added"] for _, r in done.values()]
@@ -294,7 +328,8 @@ def apply_batch(a, home, live_dir, project):
             record = ap.commit(home, live_dir, {**plan, "keep_copies": keep},
                                {**approval, "overlap": overlap[plan["new"].name],
                                 **({"retry_of": again[plan["id"]]} if plan["id"] in again else {})},
-                               {"batch": a.batch, **({"flow_stage": stage} if stage else {})})
+                               {"batch": a.batch, **({"flow_stage": stage} if stage else {}),
+                                **({"callers": called} if called else {})})
         except (SystemExit, OSError) as e:
             sys.exit(stopped(home, live_dir, approval, plan, getattr(e, "code", None) or e, live_now))
         applied.append(record)

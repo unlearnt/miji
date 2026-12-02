@@ -7,5 +7,3 @@ experiments/run/
 # kept copies of finished trials (they hold other people's skills, so they are not committed)
 experiments/run-*/
 
-# raw scenario transcripts and results (scenarios/runs/ also ignores itself)
-scenarios/runs/

@@ -223,7 +223,7 @@ def place_clone(home, name, cloned, entry=None):
 
 def cmd_add(a):
     home = Path(a.home).expanduser()
-    given, kept, note = clone_address(a.url, home)  # the clone itself checks the address in a confined run
+    given, kept, note = clone_address(a.url, home)
     name = source_name(a.name or re.sub(r"\.git$", "", given.rstrip("/").rsplit("/", 1)[-1].rsplit(":", 1)[-1]).lower())
     refuse_taken_name(home, name)
     tmp = Path(tempfile.mkdtemp(prefix=".adding-", dir=sources_root(home)))
@@ -244,8 +244,6 @@ def cmd_restore(a):
     entry = recorded(home, a.name)
     if (sources_root(home) / a.name).exists():
         sys.exit(f"The clone of {a.name} is already there; pull it, or remove the source first.")
-    import confined
-    confined.check_address(recorded_address(entry, home))
     tmp = Path(tempfile.mkdtemp(prefix=".adding-", dir=sources_root(home)))
     try:
         note = g.clone(recorded_address(entry, home), tmp / "clone", entry["commit"])
@@ -383,9 +381,6 @@ def taken_paths(home, source):
 def cmd_pull(a):
     home = Path(a.home).expanduser()
     entry, clone = find_source(home, a.name)
-    import confined
-    if confined.active():  # the address on record, and the clone's own (checked again by every git call)
-        confined.check_address(recorded_address(entry, home))
     old = entry["commit"]
     g.pull(clone)
     new = g.head(clone)

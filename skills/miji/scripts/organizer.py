@@ -149,6 +149,38 @@ def plain_name(name, what):
         sys.exit(f"{what} '{name}' must be a plain folder name.")
     return name
 
+JUNK = {".DS_Store", "__pycache__"}  # never part of a skill: never copied anywhere, never checked
+KEPT_APART = {".git", "node_modules"}  # part of a skill folder, but never adopted: see not_adoptable
+
+def entry_files(folder):
+    """Every file of a skill folder but the junk: what a history entry copies, and what is checked before it does."""
+    for p in sorted(Path(folder).rglob("*")):
+        if p.is_file() and not (set(p.relative_to(folder).parts) & JUNK):
+            yield p
+
+def not_adoptable(folder, own_repository_ok=False):
+    """The paths inside a skill folder that miji never copies into the manual, so a unit taking the skill in as it is
+    would lose them: any node_modules, and any .git but (with `own_repository_ok`) the folder's own."""
+    folder = Path(folder)
+    found = []
+    for p in sorted(folder.rglob("*")):
+        rel = p.relative_to(folder)
+        if rel.name in KEPT_APART and not (set(rel.parts[:-1]) & KEPT_APART) and \
+                not (own_repository_ok and rel.as_posix() == ".git"):
+            found.append(f"{folder.name}/{rel.as_posix()}")
+    return found
+
+def refuse_not_adoptable(folder, own_repository_ok=False):
+    found = not_adoptable(folder, own_repository_ok)
+    own = (Path(folder) / ".git").exists() and not own_repository_ok
+    if own and found == [f"{Path(folder).name}/.git"]:
+        sys.exit(f"{Path(folder).name} is a repository of its own ({found[0]}): give the project its own copy with "
+                 "`stage --resolve-link` (the repository stays in the history entry), or keep the skill pending.")
+    if found:
+        sys.exit(f"{', '.join(found)}: a skill holding node_modules or a .git is not adopted, merged or transformed as "
+                 "it is, since miji never copies them into the manual and they would be lost. Remove it, or keep the "
+                 "skill pending.")
+
 def files_of(folder):
     for p in sorted(folder.rglob("*")):
         if p.is_file() and not (set(p.relative_to(folder).parts) & SKIP):
@@ -351,9 +383,14 @@ def current_cache(home):
 def save_cache(home, data):
     (local_dir(home) / MANIFEST).write_text(json.dumps(data, indent=1), encoding="utf-8")
 
-def refresh_cache(home, live_dir, seed_all=False):
-    """Bring the manifest in step after `apply`. With no manifest before, record every pending skill as seen."""
+def refresh_cache(home, live_dir, seed_all=False, edited=None):
+    """Bring the manifest in step after `apply`. With no manifest before, record every pending skill as seen.
+    `edited` is {skill: (digest before, digest after)} of the skills the unit's edits changed: a pending one seen
+    as it was before is now seen as the unit left it, so its edit never reads as a change by hand."""
     data, _ = current_cache(home)
+    for name, (before, after) in (edited or {}).items():
+        if name not in data["adopted"] and before is not None and data["seen"].get(name) == before:
+            data["seen"][name] = after
     if seed_all:
         data["seen"].update({k: s["hash"] for k, s in read_skills(live_dir, "live").items()
                              if k not in data["adopted"]})
@@ -545,6 +582,12 @@ def cmd_stamp(a):
 
 REVIEW_SUFFIXES = ("-spec", "-diff")  # a text-writing unit's two reviews are <unit id>-spec and <unit id>-diff
 
+def review_ids(unit):
+    """The review ids that are this unit's. A review id ending in -spec or -diff is always that review of the unit
+    before the suffix, so only a unit whose id ends in neither can have a review named by its id alone (an
+    archive's one review)."""
+    return [*([] if unit.endswith(REVIEW_SUFFIXES) else [unit]), *(unit + s for s in REVIEW_SUFFIXES)]
+
 def review_id(text, what="Review id"):
     """An id is used as given: one with characters outside letters, digits, `_`, `.` and `-` is refused, not
     rewritten, so two different ids can never share a review folder."""
@@ -553,12 +596,10 @@ def review_id(text, what="Review id"):
     return text
 
 def unit_id(text, what="--id"):
-    """A unit id: a plain name usable as a review id, not ending in -spec or -diff, so that its reviews can
-    never be another unit's."""
+    """A unit id: a plain name usable as a review id. One ending in -spec or -diff is allowed (adopt-to-spec); its
+    reviews are still its own (review_ids), and only an archive, whose one review is its id, may not end so."""
     plain_name(text, what)
     review_id(text, f"{what}")
-    if text.endswith(REVIEW_SUFFIXES):
-        sys.exit(f"{what} '{text}' ends in -spec or -diff, which name a unit's reviews. Choose another id.")
     return text
 
 def round_number(text):
@@ -625,6 +666,8 @@ def parser():
     add_transfer_parsers(sub)
     from stage_cmd import add_stage_parser
     add_stage_parser(sub)
+    from callers import add_callers_parser
+    add_callers_parser(sub)
     from abandon_cmd import add_abandon_parser
     add_abandon_parser(sub)
     st = sub.add_parser("stamp")
@@ -673,14 +716,29 @@ def parser():
     add_target_parser(sub)
     return ap
 
+PATH_ARGS = ("home", "live", "root", "with_", "scores", "changes", "file", "emit_jobs", "collect", "source", "skill",
+             "url", "folder")  # every argument that may name a path or an address
+
+def other_users_home(text):
+    """`~user` or `~user/...`: another user's home folder, which is never expanded."""
+    return isinstance(text, str) and text.startswith("~") and not (text == "~" or text.startswith("~/"))
+
+def refuse_other_homes(a):
+    """Every path or address argument: `~user` is refused with a message before anything expands it (expanding it
+    reads another user's folder, or fails with a traceback for an unknown user)."""
+    named = [(f"--{n.rstrip('_').replace('_', '-')}", v) for n in PATH_ARGS
+             for v in (lambda x: x if isinstance(x, list) else [x])(getattr(a, n, None))]
+    named += [("A file shown on a page,", p) for _, _, *paths in getattr(a, "items", None) or [] for p in paths]
+    for what, value in named:
+        if other_users_home(value):
+            sys.exit(f"{what} {value}: another user's home folder is never expanded; give the path from / or "
+                     "from your own home folder (~/...).")
+
 READ_ONLY_COMMANDS = {"history", "usage", "catalog-data", "original-diff", "observations", "origins"}  # these never set HOME up
 
 def main():
     a = parser().parse_args()
-    import confined
-    confined.refuse_other_homes(a)  # `~user` is never expanded, confined or not
-    confined.check_args(a)  # in a confined run, every path given must be inside it
-    confined.apply_settings(a)
+    refuse_other_homes(a)
     home, live = getattr(a, "home", None), getattr(a, "live", None)
     refuse_personal(*(p for p in (home, live) if p))
     refuse_linked(home, live)

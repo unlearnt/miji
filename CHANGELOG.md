@@ -4,12 +4,7 @@ miji's releases, newest first. A release is a git tag `vX.Y.Z` on this repositor
 
 ## The rule for each release's entry
 
-miji holds itself to the rule it applies to a project's skills (`docs/adr/0005`). Each release's entry gives, for every skill whose text changed:
-
-- **what changed**, in plain words;
-- **the problem that prompted it**: the observation or the failing scenario;
-- **the before-and-after results table** of that skill's scenarios, with the model that ran them;
-- **any regression accepted by name**, with the reason, so nobody upgrades into a loss they were not told about.
+Each release's entry gives, for every skill whose text changed, what changed in plain words and the problem that prompted it. Evidence for miji's own text comes from trials on real skill sets (`experiments/`); how miji tests its own skills is open (see `docs/adr/0005`).
 
 Each release's heading is `## X.Y.Z` followed by anything (a date, say); `## vX.Y.Z` and `## [X.Y.Z]` are read too. `updates check --miji` picks the entries out by these headings, so a release without one cannot be shown. A change to the scripts alone gives what changed and that the unit tests pass. `updates check --miji` prints these entries between the installed version and the newest release, so a person upgrades on evidence.
 

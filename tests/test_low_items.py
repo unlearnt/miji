@@ -34,7 +34,7 @@ class Alias(TargetFlow):
 
 
 class OtherUsersHomes(Sandbox):
-    """`~user` in a path or an address is refused with a message before anything expands it, confined or not; never
+    """`~user` in a path or an address is refused with a message before anything expands it; never
     a traceback (`~root/x` expanded and then could not be read; an unknown user could not be expanded at all)."""
 
     def test_every_path_or_address_argument_refuses_another_users_home(self):

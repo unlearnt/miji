@@ -4,18 +4,20 @@ What a skill adopted on a yes must have been checked for, and how a risky skill 
 
 ## Overlap verdicts
 
-The verdict follows from the evidence (three requests each skill answers, with the instruction it gives for each, quoted):
+The verdict follows from the evidence (three requests each skill answers, with the instruction it gives for each, quoted). A skill is judged by what it makes the agent do, including what the skills it calls make it do: the instructions of a skill it calls count as its own for the requests it passes on, so a skill that only passes requests to one other answers nothing that skill does not.
 
 | Evidence | Verdict | Usual unit |
 | --- | --- | --- |
 | No request is answered by both, and neither description matches the other's requests | `distinct` | Adopt |
 | No request is answered by both, but one's description also matches a request of the other's | `adjacent` | Adopt, and sharpen both descriptions (the neighbour's change is an edit in the same unit) |
 | Both answer some requests, each answers at least one the other does not | `partial` | Merge |
-| Each answers all of the other's requests | `duplicate` | Archive the pending copy |
+| Each answers all of the other's requests | `duplicate` | Keep the one that holds the instructions (the manual's, if one is) and archive the other; if both hold them, the person picks. A duplicate is settled before any other unit for the archived skill |
 | One answers all of the other's requests plus at least one more | `supersedes` | If the manual's skill answers more, archive the pending copy; if the pending one does, merge it into the manual skill (kind `merge`), keeping anything unique from the old one |
 | Both answer the same request with contradictory quoted instructions | `conflict` | The person decides which behaviour they want |
 
-When neither skill of a pair is in the manual yet, the same table applies: overlapping pending skills become one new skill through a merge of both, not two adoptions.
+When neither skill of a pair is in the manual yet, the same table applies: pending skills that are `partial` or `supersedes` become one new skill through a merge of both, not two adoptions.
+
+A merge must not change what a skill does for callers outside the unit. When it would (other skills call the one being merged and rely on what it does now), do not merge: adopt both and say why. If the two sit on one stage of the flow, the person's reason for keeping both is asked and recorded as `flow.md` says (`flow keep-two`), and that records the overlap; otherwise a note in the catalog does. When a unit renames or removes skills, tell the person which names they type change or go away, and what to type instead.
 
 ## Overlap evidence
 
@@ -33,7 +35,7 @@ Before the yes question, write `MIJIDIR/staging/<id>/OVERLAP.json`:
 
 ## Steps
 
-After the yes, stage it with `PY TOOL stage --home MIJIDIR --live LIVE --id adopt-<name> --skill <name> --as fa-<name>` (`--inbox` for an inbox item), which renames the folder and frontmatter `name`; rename the places it names itself, write `UNIT.json` there (`{"kind": "adoption", "remove": ["<live name>"]}`, or `{"kind": "adoption", "inbox": ["<inbox item>"]}`) and `OVERLAP.json`, the two (or three) skills closest to it by what they do, with the lines the question showed:
+Before the yes, stage it with `PY TOOL stage --home MIJIDIR --live LIVE --id adopt-<name> --skill <name> --as fa-<name>` (`--inbox` for an inbox item). It renames the skill and the places it names itself, and stages the rewrite of every certain call to it in other skills and instructions files. The question shows the lines the rename rewrites, in the skill and in others: the lines themselves when ten or fewer, otherwise how many and in which files, the rest on request (`rewritten`, `edits`, `pending_callers`), the likely ones it left (`likely_in_callers`), and what the person must change by hand (`not_changed`). Write `UNIT.json` there (`{"kind": "adoption", "remove": ["<live name>"]}`, or `{"kind": "adoption", "inbox": ["<inbox item>"]}`) and `OVERLAP.json`, the two (or three) skills closest to it by what they do, with the lines the question showed:
 
 ```json
 {"closest": [{"skill": "<name>", "verdict": "distinct", "evidence": "<one line: what each does that the other does not>"},
@@ -46,7 +48,7 @@ Then run:
 PY TOOL apply --home MIJIDIR --live LIVE --id adopt-<name> --approved-in-chat "<the person's words>"
 ```
 
-The tool decides what counts as only a rename; if it refuses, take the full path. The yes covers the skill, not other files: search the project for the old name (not MIJIDIR), and stage each exact edit under `MIJIDIR/staging/adopt-<name>/edits/` at its project path (`edits/AGENTS.md`), show it, and add the person's separate yes as `--edits-approved-in-chat "<their words>"`. An edit into a skill of the manual is never approved in chat; the tool refuses it, so put that unit on a page. Afterwards: run `stamp` if logging is on, add one line to the changelog index, update the catalog, and record the state (`scan --record`).
+The tool decides what counts as only a rename; if it refuses, take the full path. The yes covers the skill and the rewrites `stage` made. Any other edit (one you add for a likely line, or to another file) goes under `MIJIDIR/staging/adopt-<name>/edits/` at its project path; run `PY TOOL callers --home MIJIDIR --live LIVE --id adopt-<name>`, which records it and prints its lines, show them, and add the person's separate yes as `--edits-approved-in-chat "<their words>"`, or, into a skill of the manual, put the unit on a page. Afterwards: run `stamp` if logging is on, add one line to the changelog index, update the catalog, and record the state (`scan --record`).
 
 ## Risk screen
 

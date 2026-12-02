@@ -211,8 +211,6 @@ def read_directly(a, prompt, ids):
     for tries in range(1, READ_TRIES + 1):
         out, _, why, _ = s.call(s.fill(argv, s.grader_values(prompt, a.grader_model)), folder, a.timeout)
         read = s.read_transcript(out, a.grader_output)
-        import runner
-        runner.log_session(Path(a.home).expanduser(), "rubric", a.grader_model, read["usage"])
         reply = None if why or read["error"] else s.parse_grade(read["result"], ids)
         if reply is not None:
             return reply, tries, "direct"
@@ -467,9 +465,6 @@ def print_out(out):
     print()
 
 def check_numbers(a):
-    if a.allow_shell:
-        import confined
-        confined.refuse("--allow-shell")
     if (a.runs is not None and a.runs < 1) or a.workers < 1 or a.timeout < 1:
         sys.exit("--runs, --workers and --timeout must be 1 or more.")
 

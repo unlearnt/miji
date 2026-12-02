@@ -85,6 +85,11 @@ def annotate(home, live_dir, live, inbox):
     import family
     import observations
     family.names_in_pending(home, live_dir, [*live.values(), *inbox.values()])
+    import ignored as ig
+    ignored = ig.ignored_paths(live_dir.parent.parent)
+    for s in live.values():
+        if not s["own"] and not s["in_manual"]:
+            s["git_ignored"] = ig.git_ignored_skill(Path(s["path"]), ignored)
     return {"flow": flow_counts, "returned": returned.annotate(home, live),
             "observations_open": observations.annotate(home, [*live.values(), *inbox.values()])}
 

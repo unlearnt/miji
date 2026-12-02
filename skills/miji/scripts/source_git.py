@@ -21,7 +21,6 @@ PROGRAM_KEYS = re.compile(r"^(core\.(sshcommand|gitproxy|fsmonitor|hookspath|pag
                           r"|mergetool\..*|merge\..*\.driver|filter\..*|gpg\..*program|protocol\..*|url\..*"
                           r"|remote\..*\.(uploadpack|receivepack|vcs|proxy|pushurl)|uploadpack\..*|include\..*"
                           r"|includeif\..*|alias\..*|http\..*proxy.*|http\.proxy|core\.worktree)$", re.I)
-NETWORK = ("clone", "fetch", "pull", "ls-remote")
 UPLOAD_PACK = "--upload-pack=git-upload-pack"  # never a command from the clone's configuration
 GIT_ENV = {"GIT_TERMINAL_PROMPT": "0", "GIT_LFS_SKIP_SMUDGE": "1", "GIT_ASKPASS": "echo", "SSH_ASKPASS": "echo"}
 GIT_TIMEOUT_SECONDS = 600
@@ -61,26 +60,12 @@ def refuse_programs(clone):
         raise GitFailed(f"The clone at {clone} names programs in its configuration ({', '.join(bad)}); miji runs no "
                         "program a source chooses. Remove the source and add it again.")
 
-def check_confined(args, cwd):
-    """In a confined run, every address git would contact must be a local folder inside the run."""
-    import confined
-    if not confined.active() or not args or args[0] not in NETWORK:
-        return
-    if "--" in args:
-        confined.check_address(args[args.index("--") + 1])
-    if cwd is not None:
-        for key, value in local_config(cwd):
-            if key.lower().startswith("remote.") and key.lower().endswith(".url"):
-                confined.check_address(value)
-
 def run(args, cwd=None, timeout=GIT_TIMEOUT_SECONDS, binary=False):
     """git's output (as bytes, unstripped, with `binary`), or GitFailed with its message."""
-    import confined
     if cwd is not None:
         refuse_programs(cwd)
-    check_confined(args, cwd)
     try:
-        p = subprocess.run([*GIT_SAFE, *confined.git_settings(), *args], cwd=cwd, capture_output=True, text=not binary, timeout=timeout,
+        p = subprocess.run([*GIT_SAFE, *args], cwd=cwd, capture_output=True, text=not binary, timeout=timeout,
                            env={**os.environ, **GIT_ENV}, stdin=subprocess.DEVNULL,
                            **({} if binary else {"errors": "replace"}))
     except (OSError, subprocess.TimeoutExpired) as e:

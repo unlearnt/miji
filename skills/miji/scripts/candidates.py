@@ -78,14 +78,14 @@ def markdown(target, rubric, rows):
 def cmd_candidates_table(a):
     home = Path(a.home).expanduser()
     o.unit_id(a.id)
+    if a.id.endswith(o.REVIEW_SUFFIXES):  # its page's id is the folder's, like an archive's
+        sys.exit(f"--id {a.id} ends in -spec or -diff, which names another unit's review. Choose another id.")
     folder = home / "staging" / a.id
     if (folder / "UNIT.json").exists():
         sys.exit(f"{folder} is a unit's staging folder; write the candidates into a folder of their own, such as "
                  "staging/cultivate-<date>.")
     rubric = rubrics.load(home, "selection")
     ids = [k["id"] for k in rubric["criteria"]]
-    import confined
-    confined.check_path(a.scores, "--scores")
     data = read_scores(a.scores)
     names = [c.get("name") for c in data["candidates"] if isinstance(c, dict)]
     twice = sorted({n for n in names if isinstance(n, str) and names.count(n) > 1})

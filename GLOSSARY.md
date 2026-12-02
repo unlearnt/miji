@@ -72,12 +72,8 @@ _Avoid_: fix, refinement, tuning
 A request plus a short checklist of what a good result must show, saved with a skill. A skill's test cases grow from its baseline and from each observation that led to an improvement, and one is removed or loosened only with the person's approval.
 _Avoid_: eval, check, assertion
 
-**Scenario**:
-A test case that also scripts the person: their answers to the questions a skill asks and what they do on each review page. Skills that hold a conversation, miji's own included, are tested with scenarios.
-_Avoid_: end-to-end test, simulation, eval
-
 **Held-out case**:
-A test case the improvement loop never sees while it works, run once at the end to show whether a change was fitted to its tests. miji's own held-out scenarios are public files; they are held out only in that the loop is not shown them or their results.
+A test case the improvement loop never sees while it works, run once at the end to show whether a change was fitted to its tests.
 _Avoid_: validation set, hidden test
 
 **Baseline**:

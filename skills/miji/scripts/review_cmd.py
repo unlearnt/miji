@@ -140,6 +140,20 @@ def refuse_linked_paths(paths, home):
             if not inside:
                 break
 
+def unit_edits(plan, items):
+    """The page's items with every staged edit of the unit shown (`review` adds each one not given), and none of a
+    staged edit that is no longer there (a rename's rewrite moved with its caller)."""
+    if plan is None:
+        return items
+    edits = Path(os.path.abspath(plan["stage"] / "edits"))
+    gone = lambda p: Path(os.path.abspath(p)).is_relative_to(edits) and not Path(p).is_file()
+    kept = [i for i in items if not any(gone(p) for p in i[2:])]
+    given = {Path(os.path.abspath(p)) for i in kept for p in i[2:]}
+    more = [("diff", f"{e['path']} (edit)", str(e["target"]), str(e["staged"])) if e["target"].is_file() else
+            ("added", f"{e['path']} (edit)", str(e["staged"])) for e in plan["edits"]
+            if Path(os.path.abspath(e["staged"])) not in given]
+    return [*kept, *more]
+
 def cmd_review(a):
     home = Path(a.home).expanduser()
     summary = summary_lines(a.summary)
@@ -149,13 +163,15 @@ def cmd_review(a):
         import batch as bt
         if a.id != f"{a.batch}-diff":
             sys.exit(f"A batch's page is {a.batch}-diff; pass --id {a.batch}-diff.")
-        a.items = [*(a.items or []), *bt.page_items(home, a.batch)]
+        items, ignored, notice = bt.page_items(home, a.batch)
+        a.items = [*items[:1], *(a.items or []), *items[1:]] if items and items[0][1] == "Callers" else \
+            [*(a.items or []), *items]
+    else:
+        import callers
+        shown, ignored, notice, plan = callers.check_review(home, review_id(a.id))
+        a.items = [*([("doc", "Callers", str(shown))] if shown else []), *unit_edits(plan, a.items or [])]
+    summary = [*summary, *notice]
     shown_paths = [p for _, _, *paths in a.items or [] for p in paths] + ([a.changes] if a.changes else [])
-    import confined
-    confined.check_paths(shown_paths, "A file shown on a page,")
-    if a.no_open:
-        confined.refuse("--no-open (a page built without being shown to the person's browser)")
-    confined.check_browser()
     refuse_source_paths(home, shown_paths)
     refuse_linked_paths(shown_paths, home)
     docs, shown, diffs = build_docs(a.items or [], project_of(home))
@@ -174,7 +190,7 @@ def cmd_review(a):
     out.write_text(render(data), encoding="utf-8")
     record = {"id": rid, "round": a.round, "nonce": nonce, "files": shown, "diffs": diffs, "title": a.title,
               "built": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-              **({"batch": a.batch} if a.batch else {})}
+              **({"batch": a.batch} if a.batch else {}), **({"ignored_notice": ignored} if ignored else {})}
     out.with_suffix(".json").write_text(json.dumps(record, indent=1), encoding="utf-8")
     if not a.wait:
         print(out)

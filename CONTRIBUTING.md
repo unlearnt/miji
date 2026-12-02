@@ -13,6 +13,8 @@ skills/miji/scripts/            the tool the skills call (Python 3, standard lib
   scan.py review_cmd.py         the scan; building one review page
   apply.py                      puts an approved unit live; every gate is here or called from here
   renames.py                    what counts as "only renamed" (the name rule)
+  callers.py                    nothing left calling a name a unit takes away; every rename rewrites its callers
+  caller_edits.py ignored.py    a caller rewrite made again from the live file at apply; no git-ignored text into the history without a page that names it
   flow.py returned.py           the flow map; skills that come back, and standing answers
   family.py batch.py            skills that name each other, staged and applied together
   history.py                    the append-only history, restore, observe
@@ -26,13 +28,11 @@ skills/miji/scripts/            the tool the skills call (Python 3, standard lib
   targets.py target_links.py                  the tools the manual is served to; the links a linked target needs
   loop.py                                     the improvement loop's budget, brief, rounds and cases
   origins.py updates.py miji_version.py       where each skill came from; checking origins and miji itself for updates
-  confined.py                                 the refusals a scenario run switches on
   stage_cmd.py abandon_cmd.py                 the first copy of a skill into staging; removing a unit that was never applied
   rubrics.py candidates.py                    the two rubrics; outside candidates scored against one
 skills/miji/assets/             the review page templates, the base of both rubrics, tools.json (which tools exist)
-tests/                          unittest suite; tests/support.py builds a throwaway project
+tests/                          unittest suite; tests/support.py builds a throwaway project; tests/skilltext.py reads skill text for shell steps
 docs/adr/                       decisions: what, why, what was rejected
-scenarios/                      whole-run tests of miji's own skills (harness in lib/, projects/, <skill>/; runs/ is ignored)
 experiments/                    trials of miji by hand
 ```
 
@@ -55,9 +55,9 @@ experiments/                    trials of miji by hand
 
 ## Changing a skill's text
 
-A skill's text is what an agent will do in someone else's project, so a change to it needs evidence. Name the problem the change fixes, and add a test case for it (see `skills/miji/references/test-and-tune.md`). A maintainer runs the before-and-after before merging, because the runs cost tokens and cannot run in free automated checks. The results go in the changelog entry for the release. See `docs/adr/0005`.
+A skill's text is what an agent will do in someone else's project, so a change to it needs a reason that can be checked. Name the problem the change fixes and where it was seen; so far every real one has come from trying miji on real skill sets (`experiments/`), and the change is tried there again. State a principle, not a special case for the example that showed the problem. A step that needs a shell command other than miji's own belongs in a script; the suite fails if skill text instructs one.
 
-miji's own six skills have scenarios (`scenarios/README.md`): whole runs with a scripted person, confined to throwaway projects. `python3 scenarios/run.py check` is free and runs with the unit tests. A change to a miji skill's text names the problem and adds or updates a scenario; a maintainer runs that skill's scenarios before and after with the same models and puts the output of `run.py results` in the release's changelog entry. No scenario has been run in a real session yet: do the first checks at the top of that README before relying on one.
+How miji's own skills get before-and-after evidence the way a project's skills do is an open question. Scenarios with a scripted person were built for it and removed; see `docs/adr/0005`, "miji and its own skills".
 
 ## Review
 

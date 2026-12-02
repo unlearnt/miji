@@ -218,16 +218,7 @@ def prompt_of(ctx, state, grade):
     run = run_by_id(state, grade["run"])
     return s.grade_prompt(ctx["cases"][run["case"]], run, grade["items"], grade["fence"])
 
-SESSIONS_LOG = "sessions.jsonl"  # in local/runs/: every session started, with what it cost (a scenario counts them)
-
-def log_session(home, kind, model, usage):
-    entry = {"at": o.now_stamp(), "kind": kind, "model": model, **usage}
-    with open(local_dir(home, "runs") / SESSIONS_LOG, "a", encoding="utf-8") as f:
-        f.write(json.dumps(entry) + "\n")
-
-def count(state, kind, model, usage, home=None):
-    if home is not None:
-        log_session(home, kind, model, usage)
+def count(state, kind, model, usage):
     by = state["sessions"][kind]
     by[model] = by.get(model, 0) + 1
     for k, v in usage.items():
@@ -235,12 +226,12 @@ def count(state, kind, model, usage, home=None):
 
 def record_session(ctx, state, run, result, error, usage, denials=0):
     run.update(result=result, error=error, done=True, denials=denials)
-    count(state, "test", ctx["model"] or "tool default", usage, ctx["home"])
+    count(state, "test", ctx["model"] or "tool default", usage)
 
 def record_grade(ctx, state, grade, reply_text, usage):
     (ctx["run_dir"] / f"{grade['id']}.grade{grade['tries'] + 1}.txt").write_text(reply_text or "", encoding="utf-8")
     grade["tries"] += 1
-    count(state, "grader", ctx["grader_model"], usage, ctx["home"])
+    count(state, "grader", ctx["grader_model"], usage)
     grade["reply"] = s.parse_grade(reply_text, grade["items"])
     grade["ungraded"] = grade["reply"] is None and grade["tries"] >= GRADE_TRIES
 
@@ -610,9 +601,6 @@ def cmd_test(a):
         sys.exit("Name the unit with --id (or, with --check, a skill folder with --skill).")
     if a.id:
         o.unit_id(a.id)
-    if a.allow_shell:
-        import confined
-        confined.refuse("--allow-shell")
     a.set = a.set or "all"
     fn = next((f for name, f in MODES if getattr(a, name)), cmd_run)
     out = fn(a)

@@ -53,15 +53,14 @@ class Ids(Flow):
     def test_a_round_below_one_is_refused(self):
         self.review_fails("u-spec", "--round", "0")
 
-    def test_a_unit_id_ending_in_spec_or_diff_is_refused(self):
+    def test_a_unit_id_ending_in_spec_or_diff_is_its_own(self):
         self.add_skill("foo")
-        for unit in ("a-spec", "a-diff"):
+        self.add_skill("bar")
+        for unit, skill in (("a-spec", "foo"), ("a-diff", "bar")):
             with self.subTest(unit=unit):
-                self.stage(unit, "fa-foo", body="Do the thing.\n", remove=["foo"])
-                out = self.fails("apply", "--home", self.home, "--live", self.live, "--id", unit,
-                                 "--approved-in-chat", "yes")
-                self.assertIn("-spec", out)
-        self.assertTrue((self.live / "foo").is_dir())
+                self.stage(unit, f"fa-{skill}", body="Do the thing.\n", remove=[skill])
+                p = self.tool("apply", "--home", self.home, "--live", self.live, "--id", unit, "--approved-in-chat", "yes")
+                self.assertEqual(p.returncode, 0, p.stderr)
 
 
 class CompanionNames(Sandbox):

@@ -1,17 +1,12 @@
-"""The skill-text guard (scenarios/lib/skilltext.py): no code block of any kind and no inline code span gives a
-program a confined session cannot run, and miji's own command is never followed by a shell operator. Each form has a
-failing example, the shipped text passes, and `run.py check` calls the guard."""
-import json
-import subprocess
-import sys
+"""The skill-text guard (tests/skilltext.py): no code block of any kind and no inline code span tells the agent to
+run a program other than miji's own command (a step a script should own), and miji's own command is never followed
+by a shell operator. Each form has a failing example, and the shipped text passes."""
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
-import scenario_support  # noqa: F401  (puts the harness on the path)
 import skilltext
-from scenario_support import RUN_PY, ScenarioFlow, scenario
 from support import write
 
 FORMS = {
@@ -74,7 +69,7 @@ class Guard(unittest.TestCase):
             with self.subTest(label):
                 self.assertTrue(self.found(text), label)
 
-    def test_what_a_confined_session_may_run_passes(self):
+    def test_mijis_own_commands_pass(self):
         self.assertEqual(self.found(
             "Try `python3 --version`, then `py -3 --version`; `PY TOOL loop round … [--aims-at <ids>]`.\n"
             "```bash\nPY TOOL scan --home MIJIDIR --live LIVE \\\n  --record\n"
@@ -91,27 +86,14 @@ class Guard(unittest.TestCase):
             self.assertEqual(self.found(text), [])
 
     def test_every_exception_has_a_reason_and_is_still_needed(self):
-        import paths
         for (rel, text), why in skilltext.NOT_COMMANDS.items():
             self.assertTrue(why.strip(), rel)
-            self.assertIn(text.split(" \\")[0][:40], (paths.SKILL_TEXT / rel).read_text().replace("\\\n  ", " "),
+            self.assertIn(text.split(" \\")[0][:40], (skilltext.SKILL_TEXT / rel).read_text().replace("\\\n  ", " "),
                           (rel, text))
 
     def test_miji_command_names_are_the_organizers(self):
         self.assertIn("stage", skilltext.subcommands())
         self.assertIn("test", skilltext.subcommands())
-
-
-class CheckCallsIt(ScenarioFlow):
-    def test_check_reports_a_shell_step_in_skill_text(self):
-        bad = self.root / "skilltext"
-        write(bad / "x" / "SKILL.md", "Stage a copy (`cp -R a b`).\n")
-        self.add_scenario(scenario())
-        self.env["MIJI_SCENARIO_SKILL_TEXT"] = str(bad)
-        p = subprocess.run([sys.executable, str(RUN_PY), "check"], cwd=self.root, env=self.env, capture_output=True,
-                           text=True, timeout=120)
-        self.assertNotEqual(p.returncode, 0)
-        self.assertIn("cp -R a b", "\n".join(json.loads(p.stdout)["problems"]))
 
 
 if __name__ == "__main__":

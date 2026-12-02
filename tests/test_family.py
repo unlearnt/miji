@@ -103,8 +103,8 @@ class Stage(FamilyFlow):
         out = self.staged_family()
         dot = self.DOTDIR
 
-        agents = self.home / "staging" / "fam-fa-plan" / "edits" / "AGENTS.md"
-        ship = self.home / "staging" / "fam-fa-code-review" / "edits" / dot / "skills" / "fa-ship" / "SKILL.md"
+        agents = self.home / "staging" / "fam-fa-code" / "edits" / "AGENTS.md"  # every edit with the last member
+        ship = self.home / "staging" / "fam-fa-code" / "edits" / dot / "skills" / "fa-ship" / "SKILL.md"
         self.assertIn("AGENTS.md", {g["file"] for g in out["left_as_is"]})
         self.assertEqual(agents.read_text(), "Use the fa-plan skill and code-review.\nNothing else here.\n")
         self.assertIn("Ship once you run /fa-code-review and it passes.", ship.read_text())
@@ -117,7 +117,7 @@ class Stage(FamilyFlow):
         out = self.family("to-spec", "to-diff", batch="s")
         ids = [m["unit"] for m in out["members"]]
         self.assertEqual(len(ids), 2)
-        self.assertFalse(any(i.endswith(("-spec", "-diff")) for i in ids), ids)
+        self.assertEqual(ids, ["s-fa-to-spec", "s-fa-to-diff"])
         self.overlap("s", ["fa-to-spec", "fa-to-diff"])
         self.approve("s")
         p = self.apply_batch("s")
@@ -210,13 +210,13 @@ class Apply(FamilyFlow):
         p = self.apply_batch()
 
         self.assertNotEqual(p.returncode, 0)
-        self.assertIn("own unit", p.stderr)
+        self.assertTrue("own unit" in p.stderr or "Changed since review" in p.stderr, p.stderr)
         self.assertTrue((self.live / "plan").is_dir())
 
     def test_an_edit_changed_beyond_the_renames_is_refused(self):
         self.staged_family()
         self.approve()
-        agents = self.home / "staging" / "fam-fa-plan" / "edits" / "AGENTS.md"
+        agents = self.home / "staging" / "fam-fa-code" / "edits" / "AGENTS.md"
         agents.write_text(agents.read_text() + "A new rule.\n")
 
         p = self.apply_batch()

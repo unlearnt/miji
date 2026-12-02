@@ -7,7 +7,6 @@ import json, sys
 import organizer as o
 
 SUGGESTIONS_FILE = "SUGGESTIONS.md"
-REVIEW_SUFFIXES = ("", "-spec", "-diff")
 
 def suggestions_file(plan):
     """A transform writes down, for the person, anything it thinks should behave differently; never in the skill."""
@@ -70,7 +69,7 @@ def fetched_files(plan):
 def approved_round_showing(home, unit_id, files, project):
     """True when some approved round of this unit's reviews showed every one of `files` as it is now."""
     import apply as ap
-    for rid in (o.review_id(unit_id) + suffix for suffix in REVIEW_SUFFIXES):
+    for rid in o.review_ids(o.review_id(unit_id)):
         folder = o.review_dir(home, rid)
         for n, path in o.review_rounds(folder).items():
             fb = folder / f"r{n}.feedback.txt"

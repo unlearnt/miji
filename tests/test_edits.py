@@ -55,6 +55,7 @@ class EditGuard(Flow):
         stage = self.stage("adopt-foo", "fa-foo", body="Do the thing.\n", remove=["foo"])
         (self.root / "elsewhere").mkdir()
         (stage / "edits").symlink_to(self.root / "elsewhere")
+        self.tool("callers", "--home", self.home, "--live", self.live, "--id", "adopt-foo")  # records what the edits were made against
         p = self.apply("adopt-foo", "--approved-in-chat", "yes", "--edits-approved-in-chat", "yes")
         self.assertNotEqual(p.returncode, 0)
         self.assertIn("symbolic link", p.stderr)
@@ -91,6 +92,7 @@ class EditGuard(Flow):
     def test_a_new_executable_file(self):
         stage = self.stage("adopt-foo", "fa-foo", body="Do the thing.\n", remove=["foo"], edits={"new.sh": "x\n"})
         (stage / "edits" / "new.sh").chmod(0o755)
+        self.tool("callers", "--home", self.home, "--live", self.live, "--id", "adopt-foo")  # records what the edits were made against
         p = self.apply("adopt-foo", "--approved-in-chat", "yes", "--edits-approved-in-chat", "yes")
         self.assertNotEqual(p.returncode, 0)
         self.assertIn("executable", p.stderr)
@@ -108,6 +110,7 @@ class EditUnderPersonal(Flow):
     def test_refused(self):
         self.stage("adopt-foo", "fa-foo", body="Do the thing.\n", remove=["foo"],
                    edits={"user/.claude/CLAUDE.md": "x\n"})
+        self.tool("callers", "--home", self.home, "--live", self.live, "--id", "adopt-foo")  # records what the edits were made against
         p = self.apply("adopt-foo", "--approved-in-chat", "yes", "--edits-approved-in-chat", "yes")
         self.assertNotEqual(p.returncode, 0)
         self.assertIn("personal folder", p.stderr)
@@ -136,6 +139,7 @@ class EditAllowed(Flow):
                            edits={"run.sh": "echo hi\n"})
         (stage / "edits" / "run.sh").chmod(0o755)
 
+        self.tool("callers", "--home", self.home, "--live", self.live, "--id", "adopt-foo")  # records what the edits were made against
         p = self.apply("adopt-foo", "--approved-in-chat", "yes", "--edits-approved-in-chat", "yes")
 
         self.assertEqual(p.returncode, 0, p.stderr)
@@ -146,6 +150,7 @@ class EditAllowed(Flow):
         self.stage("adopt-foo", "fa-foo", body="Do the thing.\n", remove=["foo"],
                    edits={"SKILL.md": "---\nname: the-project\n---\n"})
 
+        self.tool("callers", "--home", self.home, "--live", self.live, "--id", "adopt-foo")  # records what the edits were made against
         p = self.apply("adopt-foo", "--approved-in-chat", "yes", "--edits-approved-in-chat", "yes")
 
         self.assertEqual(p.returncode, 0, p.stderr)
@@ -173,8 +178,19 @@ class EditShownOnThePage(Flow):
         return p.stderr
 
     def test_staged_edit_not_shown(self):
-        out = self.refused_without("--doc", "old", self.project / "AGENTS.md")
-        self.assertIn(str(self.staged_edit), out)
+        self.review("adopt-foo-diff", *self.base, "--doc", "old", self.project / "AGENTS.md")
+        self.assertTrue(any(k.endswith("edits/AGENTS.md") for k in self.record_files()))  # review adds it itself
+        record = self.home / "reviews" / "adopt-foo-diff" / "r1.json"
+        data = json.loads(record.read_text())
+        data["files"] = {k: v for k, v in data["files"].items() if not k.endswith("edits/AGENTS.md")}
+        record.write_text(json.dumps(data))
+        self.feedback("adopt-foo-diff")
+        p = self.apply("adopt-foo", "--review", "adopt-foo-diff")
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn(str(self.staged_edit), p.stderr)
+
+    def record_files(self):
+        return json.loads((self.home / "reviews" / "adopt-foo-diff" / "r1.json").read_text())["files"]
 
     def test_replaced_file_not_shown(self):
         out = self.refused_without("--doc", "new", self.staged_edit)

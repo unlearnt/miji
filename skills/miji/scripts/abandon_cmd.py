@@ -18,7 +18,7 @@ import organizer as o
 
 def unit_folders(home, unit):
     return [home / "staging" / unit, home / o.LOCAL / "loop" / unit,
-            *(home / "reviews" / f"{unit}{s}" for s in ("", *o.REVIEW_SUFFIXES)), home / o.LOCAL / "runs" / unit]
+            *(home / "reviews" / r for r in o.review_ids(unit)), home / o.LOCAL / "runs" / unit]
 
 def refuse_applied(home, unit):
     import history as h
