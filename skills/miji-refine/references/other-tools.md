@@ -1,6 +1,8 @@
 # Other tools and custom commands
 
-Read only when the test sessions are not started by Claude Code's default command: another tool, an `.agents` or `.opencode` layout, or a command of your own. The flags are `test`'s (`test-and-tune.md`, Running).
+Read only when the test sessions are not started by Claude Code's default command: another tool, an `.agents` or `.opencode` layout, or a command of your own. The flags are `test`'s (`test-cases.md`, Running).
+
+**Each tool's non-interactive command.** Claude Code: `claude -p`. OpenCode: `opencode run "<prompt>"`; its documentation shows no way to see which tool was called first.
 
 **Custom commands.** The default command is the only one miji vouches for. A custom template (`--session-command`, `--grader-command` or their environment variables) cannot be checked, since a wrapper or another tool's flags may do anything, so it is refused unless `--i-own-this-command` is passed after the person accepts that what it allows is theirs to answer for. The results record whether each command was the default or custom, with its hash, and `RESULTS.md` shows it. A template must contain `{request}` and may use `{model}`, `{allow}` and `{deny}`. A command that skips the tool's permission checks, resumes a conversation (`--continue`, `--resume`) or changes the system prompt is always refused.
 

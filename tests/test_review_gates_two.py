@@ -11,10 +11,7 @@ class Gates(Flow):
     def diff_review(self, unit, *extra):
         stage = self.home / "staging" / unit
         spec = json.loads((stage / "UNIT.json").read_text())
-        self.verify_if_ready(unit)
         items = [*self.unit_doc(unit), *extra]
-        if (stage / "VERIFY.md").is_file():
-            items += ["--doc", "Verify", stage / "VERIFY.md"]
         results = stage / "RESULTS.md"
         if results.is_file() and str(results) not in map(str, extra):
             items += ["--doc", "Results", results]

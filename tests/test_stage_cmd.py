@@ -114,9 +114,6 @@ class Stage(Sandbox):
         self.assertEqual(p.returncode, 0, p.stderr)  # the same copy again
         self.assertEqual(sorted(x.name for x in (self.home / "staging" / "adopt-notes").iterdir()),
                          ["callers", "fa-notes"])  # callers/: what the copy was made from (caller_edits)
-        import verify_kept
-        self.assertEqual(json.loads(verify_kept.staged_from_file(self.home, "adopt-notes").read_text()),
-                         {"fa-notes": "notes"})  # matched by a later unit about either name
 
     def test_an_inbox_item_is_staged_from_the_inbox(self):
         write(self.home / "inbox" / "fa-notes" / "SKILL.md", skill_md("fa-notes"))

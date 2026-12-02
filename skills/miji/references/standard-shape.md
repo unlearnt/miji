@@ -7,7 +7,7 @@ The layout every skill in the manual has, and that `miji-transform` rewrites an 
 - **`SKILL.md`** says what to do and when, kept short: the frontmatter (`name`, a `description` that says when to use it), then the steps and rules the agent follows.
 - **`references/`** holds detail loaded only when needed: long explanations, tables, formats, examples. `SKILL.md` says when to read each one.
 - **`scripts/`** holds the programs the skill runs, so they travel with it.
-- **`evals/`** holds its test cases (`test-and-tune.md`).
+- **`evals/`**, when the skill has one, is kept as it is.
 - **`assets/`** may hold templates or files the skill hands out, programs among them.
 - **`agents/`** may hold a tool's metadata for the skill (such as `agents/openai.yaml`).
 
@@ -30,6 +30,6 @@ With `--with`, it also lists paragraphs repeated word for word across the skills
 
 - Whether `SKILL.md` says plainly what to do and when, and leaves out what belongs in a reference.
 - Whether the description claims the right requests and no neighbour's.
-- Whether a rewrite kept every instruction. The test cases, written from the original before the rewrite, are the check on that; the person sees their results beside the diff.
+- Whether a rewrite kept every instruction. The person checks that on the diff page, the original beside the rewrite.
 
 A skill that meets the layout and reads well passes through unchanged.

@@ -3,28 +3,26 @@
 Imported by organizer.py, which provides the `apply` command; run it as `organizer.py apply`.
 The unit is MIJIDIR/staging/<id>/ (MIJIDIR is the folder given as --home):
 UNIT.json (its kind, what it removes and uses up), the staged skill if any,
-edits/ (new versions of other project files, at their project-relative paths), and the spec and test notes.
-Everything is checked before anything changes. Then the whole before and after goes into a new history entry
+edits/ (new versions of other project files, at their project-relative paths), and the spec. Everything is checked
+before anything changes; nothing waits on test results (ADR 0008), which the entry keeps when the page showed them. Then the whole before and after goes into a new history entry
 and is checked there before anything live is removed, and the entry says how far apply got.
 """
 import json, os, re, shutil, sys
 from datetime import datetime
 from pathlib import Path
 
-import cases
 import flow as fl
 import history as h
 import observations as obs
 import pages as pg
 import results as res
-import verify as vf
-import verify_gate as vg
+import shown_results as sr
 import organizer as o
 from renames import EXEC_BITS, not_a_rename
 
 UNIT_FILE = "UNIT.json"
-UNIT_KEYS = ("kind", "remove", "inbox", "restore_of", "accepted_losses", "no_tests_reason", "contributes_no_job",
-             "transform", "keeps_two", "returned", "batch", "addresses", "accepted_callers")
+UNIT_KEYS = ("kind", "remove", "inbox", "restore_of", "transform", "keeps_two", "returned", "batch", "addresses",
+             "accepted_callers")
 KINDS = ("adoption", "merge", "improvement", "archive", "restore")
 ONE_PAGE_MAX_LINES = 60  # a skill drafted with the person may show spec and exact text on one page below this
 
@@ -61,7 +59,7 @@ def unit_spec(stage):
         twice = sorted({n for n in names if names.count(n) > 1})
         if twice:
             sys.exit(f'{path}: {", ".join(twice)} listed more than once under "{key}".')
-    check_test_keys(path, data)
+    check_callers_key(path, data)
     if not isinstance(data.get("transform", False), bool):
         sys.exit(f'{path}: "transform" is true or false.')
     if data["kind"] == "archive" and stage.name.endswith(o.REVIEW_SUFFIXES):
@@ -71,21 +69,15 @@ def unit_spec(stage):
         sys.exit(f'{path}: "returned": true marks an archive of live skills that came back, and nothing else.')
     return data
 
-def check_test_keys(path, data):
-    """accepted_losses: each blocking test result the person accepted, by case, with their reason;
-    no_tests_reason: why tests cannot run at all; contributes_no_job: a skill a merge absorbs that brings no job
-    of its own, with the reason. All in the person's words, and all on the diff review page."""
-    reason = lambda x: res.real_reason(x)
-    named = lambda key, x: (isinstance(x, dict) and set(x) == {key, "reason"} and isinstance(x[key], str)
-                            and reason(x["reason"]))
-    for key, field in (("accepted_losses", "case"), ("contributes_no_job", "skill"), ("accepted_callers", "name")):
-        items = data.get(key, [])
-        if not isinstance(items, list) or not all(named(field, x) for x in items):
-            sys.exit(f'{path}: "{key}" is a list of {{"{field}": ..., "reason": <the person\'s reason, in a '
-                     "sentence: three different words, or six letters in a script written without spaces>}.")
-    if data.get("no_tests_reason") is not None and not reason(data["no_tests_reason"]):
-        sys.exit(f"{path}: \"no_tests_reason\" is the person's reason, in a sentence (three different words, or "
-                 "six letters in a script written without spaces), why tests cannot run.")
+def check_callers_key(path, data):
+    """accepted_callers: each name whose callers the person accepts will stop working, with their reason, in their
+    words, on the unit's page."""
+    named = lambda x: (isinstance(x, dict) and set(x) == {"name", "reason"} and isinstance(x["name"], str)
+                       and res.real_reason(x["reason"]))
+    items = data.get("accepted_callers", [])
+    if not isinstance(items, list) or not all(named(x) for x in items):
+        sys.exit(f'{path}: "accepted_callers" is a list of {{"name": ..., "reason": <the person\'s reason, in a '
+                 "sentence: three different words, or six letters in a script written without spaces>}.")
 
 def skip_entries(folder):
     """Relative paths of entries named like .git or node_modules: review pages never show them."""
@@ -155,12 +147,11 @@ def inbox_item(home, name):
 
 def unit_plan(home, live_dir, project, unit_id):
     stage = stage_folder(home, unit_id)
+    sr.refuse_linked_evidence(stage)
     spec = unit_spec(stage)
     removes = spec.get("remove", [])
     plan = {"id": unit_id, "stage": stage, "unit": stage / UNIT_FILE, "kind": spec["kind"],
-            "restore_of": spec.get("restore_of"), "accepted_losses": spec.get("accepted_losses", []),
-            "no_tests_reason": spec.get("no_tests_reason"), "contributes_no_job": spec.get("contributes_no_job", []),
-            "transform": spec.get("transform") is True, "keeps_two": spec.get("keeps_two"),
+            "restore_of": spec.get("restore_of"), "transform": spec.get("transform") is True, "keeps_two": spec.get("keeps_two"),
             "returned": spec.get("returned") is True, "batch": spec.get("batch"), "addresses": spec.get("addresses"),
             "accepted_callers": spec.get("accepted_callers", []), "live_dir": live_dir,
             "new": staged_skill(stage, live_dir, removes, spec["kind"]),
@@ -376,47 +367,56 @@ def review_approval(home, unit_id, review, plan):
                  "for an archive unit's one review).")
     n, record, source = check_approved(home, rid)
     renamed = pg.rename_only_page(plan)
-    transformed = plan["transform"] and plan["kind"] == "adoption" and not renamed
-    needs_tests = plan["kind"] in cases.NEEDS_TESTS or transformed
-    results_page = [plan["stage"] / cases.RESULTS_MD] if needs_tests and (plan["stage"] / cases.RESULTS_MD).is_file() else []
-    verified = vf.needs_verify(plan)
-    results_page += [f for f in (plan["stage"] / vf.VERIFY_MD, plan["stage"] / vf.LOOP_JSON) if verified and f.is_file()]
-    import callers
-    shown_callers = [plan["stage"] / callers.PAGE_FILE] if (plan["stage"] / callers.PAGE_FILE).is_file() else []
-    must = [plan["unit"], *results_page, *shown_callers, *(e["staged"] for e in plan["edits"]),
+    project = o.project_of(home)
+    must = [plan["unit"], *shown_callers(plan), *(e["staged"] for e in plan["edits"]),
             *(e["target"] for e in plan["edits"] if e["target"].is_file())]
     if renamed:  # the original as it arrived, where it came from, the overlap; the staged copy differs only by the rename
         overlap = overlap_evidence(home, plan)
         must += pg.rename_only_shows(plan)
-        pg.check_rename_diff(record, plan, rid, n, o.project_of(home))
+        pg.check_rename_diff(record, plan, rid, n, project)
     elif plan["new"]:
         must += [*o.files_of(plan["new"]), *(f for d in plan["removes"] if not d.is_symlink() for f in o.files_of(d))]
     if plan["transform"]:  # the page shows the originals beside the transformed skill, and the suggestions
         must += pg.transform_shows(plan)
     import caller_edits as ce
-    check_shown(record, n, must, rid, o.project_of(home),
-                ce.may_change(plan, o.project_of(home), plan.get("remade_copy", set())))
-    if plan["kind"] == "merge":
-        import reviews as rv
-        missing = rv.unaccounted(plan["stage"], {"remove": [d.name for d in plan["removes"]],
-                                                 "inbox": [p.name for p in plan["inbox"]]})
-        if missing:
-            sys.exit(f"SPEC.md does not account for {', '.join(missing)}. {rv.ACCOUNTING_FORM} Then build the spec "
-                     "review again.")
-    tests = res.check_results(plan, plan["live_dir"], h.manual(home)) if needs_tests else {}
+    evidence = sr.evidence_paths(plan, project)  # results are evidence, not approved text: never "changed since"
+    check_shown(record, n, must, rid, project, ce.may_change(plan, project, plan.get("remade_copy", set())) | evidence)
+    check_merge_accounting(plan)
+    # Results inform and never block: the entry keeps what the approved page showed of them.
+    shown = lambda p: record.get("files", {}).get(o.record_path(p, project))
+    tests = sr.approval(home, plan, plan["live_dir"], h.manual(home), shown, f"reviews/{rid}/r{n}-shown")
     if renamed:
         spec = {"spec": "none: a source skill only renamed, nothing written", "overlap": overlap}
-    elif transformed and tests.get("tests") == "run" and not plan["edits"]:
-        spec = {"spec": "transform: the standard shape is the spec"}  # one page: diff, suggestions, results
+    elif transform_one_page(plan):
+        spec = {"spec": "transform: the standard shape is the spec"}  # one page: the original beside the rewrite
     else:
         spec = spec_gate(home, plan, record)
-    if verified:  # last, once the spec and the results are known to be in order
-        tests = {**tests, **vg.check_verified(home, plan, plan["live_dir"], tests.get("blocking", []), h.manual(home))}
     # How long each page was open stays in the git-ignored local folder, never in the committed history.
     plan["page_seconds"] = {rid: page_seconds(record),
                             **({spec["spec_review"]: spec.pop("spec_seconds")} if "spec_review" in spec else {})}
     return {"kind": "review", "review": rid, "round": n, "nonce": record.get("nonce"), "recorded_from": source,
             **({"ignored_notice": record["ignored_notice"]} if record.get("ignored_notice") else {}), **spec, **tests}
+
+def shown_callers(plan):
+    import callers
+    page = plan["stage"] / callers.PAGE_FILE
+    return [page] if page.is_file() else []
+
+def check_merge_accounting(plan):
+    if plan["kind"] != "merge":
+        return
+    import reviews as rv
+    missing = rv.unaccounted(plan["stage"], {"remove": [d.name for d in plan["removes"]],
+                                             "inbox": [p.name for p in plan["inbox"]]})
+    if missing:
+        sys.exit(f"SPEC.md does not account for {', '.join(missing)}. {rv.ACCOUNTING_FORM} Then build the spec "
+                 "review again.")
+
+def transform_one_page(plan):
+    """A transform adoption that edits no other file is approved on one page, the rewrite beside its original: the
+    standard shape is the spec (ADR 0006). Anything more (edits, an update, a merge) takes its spec review."""
+    transformed = plan["transform"] and plan["kind"] == "adoption" and not pg.rename_only_page(plan)
+    return transformed and not plan["edits"]
 
 def page_seconds(record):
     """How long the page was open before it was answered, when it was served by the tool; else None."""
@@ -454,7 +454,7 @@ def spec_gate(home, plan, record):
         sys.exit(f"No spec review `{rid}` was built for this unit.{why} Show SPEC.md on its own review page and "
                  "have the person approve it before the diff review.")
     n, spec_record, _ = check_approved(home, rid)
-    check_shown(spec_record, n, [spec_file], rid, o.project_of(home))
+    check_shown(spec_record, n, [spec_file], rid, o.project_of(home), sr.evidence_paths(plan, o.project_of(home)))
     return {"spec_review": rid, "spec_round": n, "spec_seconds": page_seconds(spec_record)}
 
 is_local = pg.is_local
@@ -662,13 +662,25 @@ def commit(home, live_dir, plan, approval, extra=None):
     record = {**record, "state": "complete", "completed": h.precise_now(),
               "touched_after": skill_digests(touched, live_dir)}
     h.save_record(entry, record)
-    o.refresh_cache(home, live_dir, seed_all=not had_cache,
-                    edited={k: (record["touched_before"].get(k), v) for k, v in record["touched_after"].items()})
+    after_complete(home, live_dir, plan, record, had_cache)
+    return record
+
+def after_complete(home, live_dir, plan, record, had_cache):
+    """Bookkeeping once the entry is complete: the cache (rebuilt whenever it is stale anyway), the flow map and the
+    local page times. The unit is applied by now, so none of this may stop the command: a problem is a warning."""
+    try:
+        o.refresh_cache(home, live_dir, seed_all=not had_cache,
+                        edited={k: (record["touched_before"].get(k), v) for k, v in record["touched_after"].items()})
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, SystemExit) as e:
+        print(f"The unit is applied and its entry complete, but the local cache was not refreshed ({e}); the next "
+              "scan rebuilds it.", file=sys.stderr)
     fl.after_apply(home, plan, record.get("flow_stage"))
     if plan.get("page_seconds"):
-        with open(cases.local_dir(home) / "page-times.jsonl", "a", encoding="utf-8") as log:
-            log.write(json.dumps({"entry": entry.name, "seconds": plan["page_seconds"]}) + "\n")
-    return record
+        try:
+            with open(o.local_dir(home) / "page-times.jsonl", "a", encoding="utf-8") as log:
+                log.write(json.dumps({"entry": record["entry"], "seconds": plan["page_seconds"]}) + "\n")
+        except OSError as e:
+            print(f"The unit is applied; how long its pages were open was not noted ({e}).", file=sys.stderr)
 
 def cmd_apply(a):
     """Put one approved unit live (or, with --batch, every member of a family): check everything, record the

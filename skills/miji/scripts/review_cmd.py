@@ -154,22 +154,56 @@ def unit_edits(plan, items):
             if Path(os.path.abspath(e["staged"])) not in given]
     return [*kept, *more]
 
+def with_results(home, rid, plan, items):
+    """On a unit's diff page, the test results in its staging folder are shown when they were made for the unit as it
+    is now, and left out with one line when they were not; with none, nothing is said (ADR 0008)."""
+    if plan is None or not review_id(rid).endswith("-diff"):
+        return items, []
+    import history as h
+    import shown_results as sr
+    return sr.page_items(home, plan, plan["live_dir"], h.manual(home), items)
+
+def batch_items(home, a):
+    import batch as bt
+    if a.id != f"{a.batch}-diff":
+        sys.exit(f"A batch's page is {a.batch}-diff; pass --id {a.batch}-diff.")
+    items, ignored, notice = bt.page_items(home, a.batch)
+    given = a.items or []
+    return ([*items[:1], *given, *items[1:]] if items and items[0][1] == "Callers" else [*given, *items]), ignored, notice
+
+def unit_items(home, a):
+    """The page's items for one unit: CALLERS.md first, every staged edit, and the unit's current test results."""
+    import callers
+    shown, ignored, notice, plan = callers.check_review(home, review_id(a.id))
+    items = [*([("doc", "Callers", str(shown))] if shown else []), *unit_edits(plan, a.items or [])]
+    items, stale = with_results(home, a.id, plan, items)
+    import cases
+    old = cases.leftovers(plan["new"]) if plan and plan.get("new") else []
+    return items, ignored, [*notice, *stale, *old]
+
+def refuse_linked_results(home, a):
+    """A unit (or a batch's members) whose staging folder holds a link at a results name is refused."""
+    import shown_results as sr
+    rid = review_id(a.id)
+    units = [next((rid[:-len(s)] for s in ("-spec", "-diff") if rid.endswith(s)), rid)]
+    if a.batch:
+        import batch as bt
+        units += list(bt.read_batch(home, a.batch)[1])
+    for unit in units:
+        if (home / "staging" / unit).is_dir():
+            sr.refuse_linked_evidence(home / "staging" / unit)
+
 def cmd_review(a):
     home = Path(a.home).expanduser()
+    refuse_linked_results(home, a)
     summary = summary_lines(a.summary)
     import reviews as rv
     rv.check_merge_spec(home, a.id, a.items or [])
-    if a.batch:
-        import batch as bt
-        if a.id != f"{a.batch}-diff":
-            sys.exit(f"A batch's page is {a.batch}-diff; pass --id {a.batch}-diff.")
-        items, ignored, notice = bt.page_items(home, a.batch)
-        a.items = [*items[:1], *(a.items or []), *items[1:]] if items and items[0][1] == "Callers" else \
-            [*(a.items or []), *items]
-    else:
-        import callers
-        shown, ignored, notice, plan = callers.check_review(home, review_id(a.id))
-        a.items = [*([("doc", "Callers", str(shown))] if shown else []), *unit_edits(plan, a.items or [])]
+    a.items, ignored, notice = batch_items(home, a) if a.batch else unit_items(home, a)
+    import history as h
+    import shown_results as sr
+    a.items, stale = sr.current_given(home, a.items, h.manual(home))
+    notice = [*notice, *(s for s in stale if s not in notice)]
     summary = [*summary, *notice]
     shown_paths = [p for _, _, *paths in a.items or [] for p in paths] + ([a.changes] if a.changes else [])
     refuse_source_paths(home, shown_paths)
@@ -192,6 +226,8 @@ def cmd_review(a):
               "built": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
               **({"batch": a.batch} if a.batch else {}), **({"ignored_notice": ignored} if ignored else {})}
     out.with_suffix(".json").write_text(json.dumps(record, indent=1), encoding="utf-8")
+    import shown_results as sr
+    sr.keep_shown_copy(home, shown_paths, out.parent / f"r{a.round}-shown")
     if not a.wait:
         print(out)
         if not a.no_open:

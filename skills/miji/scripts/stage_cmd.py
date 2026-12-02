@@ -51,17 +51,6 @@ def copy_into(src, dest, name, mapping=None):
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
-def note_source(home, unit, name, source):
-    """What each staged skill was staged from, for the verifier's count across units (verify_kept.py)."""
-    import verify_kept
-    path = verify_kept.staged_from_file(home, unit)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        found = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
-    except ValueError:
-        found = {}
-    path.write_text(json.dumps({**(found if isinstance(found, dict) else {}), name: source}), encoding="utf-8")
-
 def same_as_copy(src, dest, name, mapping=None):
     """(whether the staged copy is exactly what staging `src` again would make, the lines the rename rewrote)."""
     probe = Path(tempfile.mkdtemp(prefix=".compare-", dir=dest.parent))
@@ -118,12 +107,12 @@ def cmd_stage(a):
     else:
         dest.parent.mkdir(parents=True, exist_ok=True)
         rewritten = copy_into(src, dest, a.as_name, mapping)
-        note_source(home, unit, name, skill)
         copied = True
         if mapping:
             import caller_edits as ce
             ce.record_copy(home / "staging" / unit, dest, src, mapping)
-    out = {"staged": str(dest), "copied": copied}
+    import cases
+    out = {"staged": str(dest), "copied": copied, **({"leftovers": found} if (found := cases.leftovers(dest)) else {})}
     if mapping:  # a rename: its callers are rewritten as edits of this unit, as a family's are
         out = {**out, **callers_of_rename(home, live, unit, mapping, [] if a.inbox else [skill], dest, rewritten)}
     print(json.dumps(out, indent=1, ensure_ascii=False))

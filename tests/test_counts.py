@@ -1,5 +1,5 @@
 """From the first real trial: counts come from the tool (A), detection looks only at the project (B), and
-miji's own six skills are its tools, not part of the person's manual (C)."""
+miji's own seven skills are its tools, not part of the person's manual (C)."""
 import shutil
 import unittest
 

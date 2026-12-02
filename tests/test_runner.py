@@ -13,7 +13,6 @@ class Table(RunnerFlow):
         self.unit()
         for cid in ("c1", "c2", "c3"):
             self.case(cid)
-        self.split([], ["c1", "c2", "c3"])
         self.configure(answers={"c1": GOOD, "c2": {"old": ["bad"], "new": ["good"]},
                                 "c3": {"old": ["good"], "new": ["bad"]}})
 
@@ -23,15 +22,15 @@ class Table(RunnerFlow):
         self.assertEqual((rows["c1"]["before"], rows["c1"]["after"], rows["c1"]["status"]), ("1/1", "1/1", "pass"))
         self.assertEqual((rows["c2"]["before"], rows["c2"]["after"], rows["c2"]["status"]), ("0/2", "1/1", "fixed"))
         self.assertEqual((rows["c3"]["before"], rows["c3"]["after"], rows["c3"]["status"]), ("1/1", "0/2", "regression"))
-        self.assertEqual(table["blocking"], [{"case": "c3", "status": "regression"}])
+        self.assertEqual(table["flagged"], [{"case": "c3", "status": "regression"}])
         self.assertEqual(table["cost"]["sessions"], {"test": {"tool default": 8}, "grader": {"haiku": 8}})
         self.assertEqual((table["cost"]["input_tokens"], table["cost"]["output_tokens"]), (8 * 10 + 8 * 3, 8 * 5 + 8 * 2))
         self.assertEqual(table["mode"], "direct")
-        self.assertEqual(table["before_passed"]["visible"], {"passed": 2, "of": 3})
+        self.assertEqual(table["before_passed"], {"passed": 2, "of": 3})
         stage = self.home / "staging" / "improve-foo"
         md = (stage / "RESULTS.md").read_text()
         self.assertIn("| c3 |", md)
-        self.assertTrue(md.splitlines()[2].startswith("The version before already passed 2 of 3 visible cases"))
+        self.assertTrue(md.splitlines()[2].startswith("The version before already passed 2 of 3 cases"))
 
     def test_coverage_lists_jobs_without_a_case(self):
         self.unit(jobs=("write", "review"))
@@ -64,9 +63,8 @@ class Table(RunnerFlow):
         ids = [f"c{i}" for i in range(1, 9)]
         for cid in ids:
             self.case(cid)
-        self.split(["c1", "c2"], ids[2:])
         self.configure(answers={c: GOOD for c in ids})
-        self.run_test("--workers", "1", "--set", "visible")
+        self.run_test("--workers", "1")
         order = [(c["case"], c["version"]) for c in self.calls("session")]
         self.assertNotEqual(order, sorted(order, key=lambda x: (int(x[0][1:]), x[1] == "new")))
 
@@ -80,7 +78,7 @@ class Errored(RunnerFlow):
         row = self.rows(table)["c1"]
         self.assertEqual(row["status"], "errored")
         self.assertIn(cause, json.dumps(row["errors"]))
-        self.assertIn({"case": "c1", "status": "errored"}, table["blocking"])
+        self.assertIn({"case": "c1", "status": "errored"}, table["flagged"])
         self.assertEqual(self.calls("grader"), [])
         return table
 
@@ -164,7 +162,7 @@ class Reruns(RunnerFlow):
         rows = self.rows(table)
         self.assertEqual((rows["c1"]["after"], rows["c1"]["status"], rows["c1"]["noisy"]), ("1/2", "unstable", True))
         self.assertEqual((rows["c2"]["before"], rows["c2"]["status"]), ("1/2", "unstable"))
-        self.assertEqual(table["blocking"], [])
+        self.assertEqual(table["flagged"], [])
         self.assertIn("--runs 3", (self.home / "staging" / "improve-foo" / "RESULTS.md").read_text())
 
     def test_two_failures_with_a_pass_are_a_failure(self):
@@ -181,103 +179,6 @@ class Reruns(RunnerFlow):
         # one worker: the stub counts its calls, and two runs at once would read the same count
         row = self.rows(self.run_test("--runs", "2", "--without-skill", "--workers", "1"))["c1"]
         self.assertEqual((row["before"], row["after"], row["without"]), ("2/2", "2/2", "1/2"))
-
-
-class Split(RunnerFlow):
-    def test_the_split_is_recorded_once_and_read_back(self):
-        self.unit()
-        for cid in ("c1", "c2", "c3", "c4", "c5"):
-            self.case(cid)
-        out = self.run_test("--split")
-        record = json.loads((self.staged / "evals" / "split.json").read_text())
-        self.assertEqual(sorted(record["held_out"]), sorted(out["held_out"]))
-        self.assertEqual(self.run_test("--check")["held_out"], sorted(out["held_out"]))
-        self.assertIn("once", self.fails_test("--split"))
-        self.case("c6")
-        self.assertTrue(set(out["held_out"]) <= set(self.run_test("--check")["held_out"]))
-
-    def test_the_split_depends_on_the_seed_holds_out_about_forty_percent_and_never_the_only_case(self):
-        ids = [f"c{i}" for i in range(10)]
-        splits = [cases.initial_split(ids, f"seed{i}") for i in range(60)]
-        self.assertGreater(len({frozenset(x) for x in splits}), 30)
-        share = sum(len(x) for x in splits) / (10 * len(splits))
-        self.assertTrue(0.3 < share < 0.5, share)
-        for i in range(100):
-            held = cases.initial_split(["a", "b", "c"], f"seed{i}")
-            self.assertTrue(1 <= len(held) <= 2, held)
-            self.assertEqual(cases.initial_split(["a"], f"seed{i}"), set())
-
-    def test_held_out_consultations_are_counted_with_the_unit(self):
-        self.unit()
-        for cid in ("c1", "c2", "c3"):
-            self.case(cid)
-        self.split(["c1"], ["c2", "c3"])
-        self.configure(answers={c: GOOD for c in ("c1", "c2", "c3")})
-        visible = self.run_test("--set", "visible")
-        self.assertEqual((visible["held_out_runs"], sorted(self.rows(visible))), (0, ["c2", "c3"]))
-        self.assertFalse(visible["complete"])
-        self.assertEqual(self.run_test("--set", "held-out")["held_out_runs"], 1)
-        self.assertEqual(self.run_test()["held_out_runs"], 2)
-        self.assertEqual((self.home / "staging" / "improve-foo" / "held_out_runs.json").read_text(), "2")
-
-
-class Fitted(RunnerFlow):
-    def fit(self, visible, held, answers):
-        self.unit()
-        for cid in [*visible, *held]:
-            self.case(cid)
-        self.split(held, visible)
-        self.configure(answers=answers)
-        return self.run_test()
-
-    def test_the_clear_case_blocks(self):
-        table = self.fit(["v1", "v2", "v3"], ["h1", "h2"],
-                         {"v1": {"old": ["bad"], "new": ["good"]}, "v2": GOOD, "v3": GOOD,
-                          "h1": {"old": ["bad"], "new": ["bad"]}, "h2": {"old": ["bad"], "new": ["bad"]}})
-        self.assertEqual(table["fitted_to_tests"], "blocking")
-        self.assertIn({"case": "fitted-to-tests", "status": "fitted-to-tests"}, table["blocking"])
-
-    def test_one_held_out_case_with_room_is_only_a_warning(self):
-        table = self.fit(["v1", "v2"], ["h1"], {"v1": {"old": ["bad"], "new": ["good"]}, "v2": GOOD,
-                                                "h1": {"old": ["bad"], "new": ["bad"]}})
-        self.assertEqual(table["fitted_to_tests"], "warning")
-        self.assertEqual(table["blocking"], [])
-
-    def test_a_held_out_rate_under_half_the_visible_one_warns(self):
-        bad_to_good, bad = {"old": ["bad"], "new": ["good"]}, {"old": ["bad"], "new": ["bad"]}
-        table = self.fit(["v1", "v2", "v3"], ["h1", "h2", "h3", "h4"],
-                         {"v1": bad_to_good, "v2": bad_to_good, "v3": bad_to_good, "h1": bad_to_good,
-                          "h2": bad, "h3": bad, "h4": bad})
-        self.assertEqual(table["fitted_to_tests"], "warning")
-
-    def test_noise_and_a_fixed_held_out_case_are_not_fitting(self):
-        table = self.fit(["v1", "v2"], ["h1", "h2"],
-                         {"v1": {"old": ["bad", "good"], "new": ["good"]}, "v2": GOOD,
-                          "h1": {"old": ["bad"], "new": ["good"]}, "h2": {"old": ["good"], "new": ["bad"]}})
-        self.assertIsNone(table["fitted_to_tests"])
-
-    def test_held_out_cases_with_no_room_are_not_fitting(self):
-        table = self.fit(["v1", "v2"], ["h1", "h2"], {"v1": {"old": ["bad"], "new": ["good"]}, "v2": GOOD,
-                                                      "h1": GOOD, "h2": GOOD})
-        self.assertIsNone(table["fitted_to_tests"])
-
-    def test_a_held_out_rate_of_half_the_visible_one_is_not_fitting(self):
-        table = self.fit(["v1", "v2"], ["h1", "h2"], {"v1": {"old": ["bad"], "new": ["good"]}, "v2": GOOD,
-                                                      "h1": {"old": ["bad"], "new": ["good"]},
-                                                      "h2": {"old": ["bad"], "new": ["bad"]}})
-        self.assertIsNone(table["fitted_to_tests"])
-
-    def test_a_visible_gain_by_noise_alone_is_not_fitting(self):
-        table = self.fit(["v1", "v2"], ["h1", "h2"], {"v1": {"old": ["bad", "good"], "new": ["good"]}, "v2": GOOD,
-                                                      "h1": {"old": ["bad"], "new": ["bad"]},
-                                                      "h2": {"old": ["bad"], "new": ["bad"]}})
-        self.assertIsNone(table["fitted_to_tests"])
-
-    def test_no_visible_gain_is_not_fitting(self):
-        table = self.fit(["v1", "v2"], ["h1", "h2"],
-                         {"v1": GOOD, "v2": GOOD, "h1": {"old": ["bad"], "new": ["bad"]},
-                          "h2": {"old": ["bad"], "new": ["bad"]}})
-        self.assertIsNone(table["fitted_to_tests"])
 
 
 class Guards(RunnerFlow):
@@ -309,7 +210,7 @@ class Guards(RunnerFlow):
                 table = self.run_test()
                 self.assertEqual((self.rows(table)["c1"]["status"], self.rows(table)["c1"]["after"]), ("ungraded", "0/1"))
                 self.assertEqual(len(self.calls("grader")), 4)
-                self.assertIn({"case": "c1", "status": "ungraded"}, table["blocking"])
+                self.assertIn({"case": "c1", "status": "ungraded"}, table["flagged"])
                 shutil.rmtree(self.home / "staging" / "improve-foo")
 
     def test_each_file_check_is_strict(self):

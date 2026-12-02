@@ -13,10 +13,10 @@ NONCE_BYTES = 8
 DEFAULT_WAIT_SECONDS = 1800
 SECONDS_PER_MINUTE = 60
 IDLE_SOCKET_SECONDS = 5
-ADOPTED_PREFIX = "fa-"  # 法, a method: every adopted skill; miji's own six keep miji and miji-<name>
+ADOPTED_PREFIX = "fa-"  # 法, a method: every adopted skill; miji's own seven keep miji and miji-<name>
 MAX_SKILL_NAME = 64
 SKILL_NAME = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
-OWN_SKILLS = {"miji", "miji-transfer", "miji-transform", "miji-cleanse", "miji-cultivate", "miji-forge"}
+OWN_SKILLS = {"miji", "miji-transfer", "miji-transform", "miji-cleanse", "miji-cultivate", "miji-forge", "miji-refine"}
 # What miji records about one person's use lives in MIJIDIR/local/, which ignores itself; never committed.
 LOCAL = "local"
 USAGE_LOG = "usage.jsonl"  # in local/
@@ -427,7 +427,7 @@ def skill_info(d, where, adopted):
             "link_kind": kind, "editable": kind is None,
             "disable_model_invocation": str(meta.get("disable-model-invocation", "")).lower() == "true",
             "logs_usage": has_log_line(text, {d.name, meta.get("name", "")}),
-            # miji's own six are its tools: never pending, never in the person's manual, never modified
+            # miji's own seven are its tools: never pending, never in the person's manual, never modified
             "own": where == "live" and d.name in OWN_SKILLS,
             "in_manual": where == "live" and d.name in adopted and d.name not in OWN_SKILLS,
             "hash": skill_digest(d)}  # blind to the logging line, so stamping is never a change
@@ -704,10 +704,6 @@ def parser():
     add_rubric_parser(sub)
     from candidates import add_candidates_parser
     add_candidates_parser(sub)
-    from verify import add_verify_parser
-    add_verify_parser(sub)
-    from loop import add_loop_parser
-    add_loop_parser(sub)
     from origins import add_origins_parser
     add_origins_parser(sub)
     from updates import add_updates_parser

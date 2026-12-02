@@ -48,8 +48,7 @@ class RunnerFlow(Flow):
         """fa-foo in the manual at VERSION: old, and a staged improvement to VERSION: new."""
         if not (self.live / "fa-foo").is_dir():
             self.adopt("foo", body="VERSION: old\n")
-        self.stage(unit, "fa-foo", body="VERSION: new\n", remove=["fa-foo"], kind="improvement",
-                   tests_reason=False)
+        self.stage(unit, "fa-foo", body="VERSION: new\n", remove=["fa-foo"], kind="improvement")
         self.staged = self.home / "staging" / unit / "fa-foo"
         write(self.staged / "evals" / "jobs.json", json.dumps(list(jobs)))
         return self.staged
@@ -58,9 +57,6 @@ class RunnerFlow(Flow):
         items = items or [{"id": "f1", "text": "It answers.", "kind": "fact"}]
         case = {"id": cid, "job": job, "request": f"case:{cid} please do it", "checklist": items, **extra}
         return write((folder or self.staged) / "evals" / f"{cid}.json", json.dumps(case))
-
-    def split(self, held, visible):
-        write(self.staged / "evals" / "split.json", json.dumps({"seed": "s", "held_out": held, "visible": visible}))
 
     OWNED = ("--i-own-this-command",)  # the stub commands are custom commands
 

@@ -30,6 +30,6 @@ Score each criterion from 0 to 5 by the rubric's last column, from the facts alo
 
 ## 4. Bring the chosen ones in
 
-Each chosen candidate comes in through `miji-transfer` ("From a git link": `source add`, then `source take`), which records its origin, then `miji-transform`. It does the same job as a skill in the manual, so it is folded in as a **merge** through the improvement loop (`improvement-loop.md`) and the verifier, never adopted beside it. The spec names the origin and says which ideas come from it. Tell the person that cost when they choose, not after.
+Each chosen candidate comes in through `miji-transfer` ("From a git link": `source add`, then `source take`), which records its origin, then `miji-transform`. It does the same job as a skill in the manual, so it is folded in as a **merge** through the miji skill's spec and diff reviews, never adopted beside it. The spec names the origin and says which ideas come from it.
 
 When done, remove its folder with `PY TOOL abandon --home MIJIDIR --live LIVE --id cultivate-<date> --approved-in-chat "<their words>"`, and give turned-down candidates one line in the changelog so the same search is not repeated.

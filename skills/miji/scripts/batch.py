@@ -287,7 +287,9 @@ def checked(a, home, live_dir, project):
     members = plans_of(home, live_dir, project, a.batch, only={m for m in ids if m not in done})
     before = applied_sources(done)
     must = must_show(folder, members)
-    moving = {p for plan, _, _ in members for p in ce.may_change(plan, o.project_of(home), remade.get(plan["id"], set()))}
+    import shown_results as sr
+    moving = {p for plan, _, _ in members for p in (*ce.may_change(plan, o.project_of(home), remade.get(plan["id"], set())),
+                                                     *sr.evidence_paths(plan, o.project_of(home)))}
     ap.check_shown(shown_part(record, must, o.project_of(home)) if done else record, n, must, rid,
                    o.project_of(home), moving)
     members = [(ce.settle(plan, mapping_of(members, before)), s, w) for plan, s, w in members]  # before the checks

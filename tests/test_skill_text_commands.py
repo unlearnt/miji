@@ -71,7 +71,7 @@ class Guard(unittest.TestCase):
 
     def test_mijis_own_commands_pass(self):
         self.assertEqual(self.found(
-            "Try `python3 --version`, then `py -3 --version`; `PY TOOL loop round … [--aims-at <ids>]`.\n"
+            "Try `python3 --version`, then `py -3 --version`; `PY TOOL test … [--runs <n>]`.\n"
             "```bash\nPY TOOL scan --home MIJIDIR --live LIVE \\\n  --record\n"
             "PY TOOL review --title \"a b c\" --answer <yes|no>   # a comment; or | here\n"
             "PY LIVE/miji/scripts/log_use.py x --note <a note>\n```\n"

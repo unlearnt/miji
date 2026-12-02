@@ -1,4 +1,4 @@
-"""Small guards: the verifier's whitespace-blind digest is blind only in Markdown; a second target through an aliased
+"""Small guards: a second target through an aliased
 folder is still the first target's folder; install.sh refuses a skills folder that is a link; a skills folder
 linked to a folder that is not a dot folder gets advice that works."""
 import os
@@ -9,19 +9,6 @@ from support import INSTALL, SCRIPTS, Sandbox, skill_md, write
 from test_targets import TargetFlow
 
 sys.path.insert(0, str(SCRIPTS))
-
-
-class Digest(Sandbox):
-    def test_only_markdown_is_read_by_its_words(self):
-        import verify_runs as vr
-        skill = self.live / "fa-x"
-        write(skill / "SKILL.md", skill_md("fa-x"))
-        write(skill / "scripts" / "run.py", "if x:\n    y()\n")
-        first = vr.staged_digest(skill)
-        write(skill / "SKILL.md", skill_md("fa-x") + "\n\n  \n")
-        self.assertEqual(vr.staged_digest(skill), first)
-        write(skill / "scripts" / "run.py", "if x:\n  y()\n")  # indentation is meaning in a script
-        self.assertNotEqual(vr.staged_digest(skill), first)
 
 
 class Alias(TargetFlow):

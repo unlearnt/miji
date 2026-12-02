@@ -23,8 +23,7 @@ NEWER = ("newer", "changed")
 NOT_FETCHED = "source moved, not fetched"
 NEXT = ("The update is an untouched original in the inbox, marked as an update of {skill}. Transform it "
         "(miji-transform), show the person what the author changed (the diff here), and fold it into {skill} as an "
-        "improvement through the verifier, and through the loop when there is something to fix (miji's "
-        "references/updates.md). Nothing was staged or applied.")
+        "improvement (miji's references/updates.md). Nothing was staged or applied.")
 PULLED = (" The pull moved the source: sources.json now records commit {commit}, a committed file; it is committed "
           "with the rest when the person agrees.")
 SAME = ("The new original is the same as the one {skill} was made from, so there is nothing to do; the inbox item was "

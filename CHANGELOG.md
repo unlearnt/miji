@@ -24,18 +24,19 @@ Not released. What miji does today:
 ### Bringing skills in
 
 - Copies a skill from a personal skills folder, or keeps a git repository as a source and takes skills out of it as untouched originals, without ever running anything in it.
-- Rewrites an arrived skill into the standard shape without changing what it does, and tests the rewrite against the original.
+- Rewrites an arrived skill into the standard shape without changing what it does, and shows the rewrite beside the original.
 - Drafts a new skill with the person.
 - Remembers where every skill came from (its origins) and, only when asked, checks each origin for something newer and brings one update into the inbox, showing what the author changed.
 
 ### Changing a skill safely
 
 - Keeps an append-only history of every unit with its complete before and after, and restores any recorded version as a new unit.
-- Runs a skill's test cases before and after a change, with held-out cases, and blocks a regression unless the person accepts it by name.
-- Improves a skill from its observations through a loop with a budget the person agrees, judged on visible cases and checked once by a verifier the loop never sees, against an acceptance rubric the team can extend.
+- Changes a skill with the person, at their request, from its observations, from an update to where it came from, or from a skill found outside, through the spec and the diff the person approves.
+- Testing a skill is a separate skill, `miji-refine` (精炼), that runs only when the person asks: it writes test cases with them, runs them before and after a waiting change, and shows the table. It measures and never changes a skill. Its results are shown beside a waiting change's diff; no change waits on them, and none is refused for lack of them.
+- One job each: `miji-forge` creates a new skill, `miji-cultivate` makes every change to an existing one (at the person's request, from its observations, from an update or from a skill found outside), and `miji-refine` measures. The automatic improvement loop is removed, with its verifier, held-out cases and acceptance rubric: a person who wants to tune a skill changes it through `miji-cultivate` and measures it with `miji-refine`.
 - Records observations and usage locally, only with the person's agreement, and never commits them.
 
 ### miji itself
 
 - Installs per project with `install.sh`, which records the installed version and the address it came from; `updates check --miji` says whether a newer release is out.
-- miji's own six skills are never changed inside a project.
+- miji's own seven skills are never changed inside a project.

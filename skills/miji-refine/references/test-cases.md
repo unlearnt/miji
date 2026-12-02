@@ -1,16 +1,16 @@
-# Test and tune
+# Test cases and the table
 
-How the rule in the hub's Testing section is carried out: test cases, the `test` command, what its table means, and checking a description. MIJIDIR, LIVE, PY and TOOL mean what they mean in `../SKILL.md`.
+Test cases, the `test` command, what its table means, and how the results reach the person. MIJIDIR, LIVE, PY and TOOL mean what they mean in `../SKILL.md`.
 
-## When tests are required
+## What to test
 
-- **Every unit that changes the text of a skill in the manual**: a merge, an improvement (an update from its origin included), and a restore that takes both reviews. `apply` refuses it unless `RESULTS.md` was on the approved diff page and the results were made for exactly this unit: the staged skill, the skills it replaces, every other live skill and the staged edits, with every case run (held-out ones included) and every blocking entry accepted by name.
-- **A skill with no test cases gets a baseline first**: three to eight cases, at least one for each job it claims, written in the staged copy's `evals/` before anything in its text changes, and shown to the person on the spec review page.
-- **A merge is tested against what it absorbs.** In `evals/jobs.json`, each job that came from a merged skill names it (`{"name": "...", "from": "<skill>"}`), and each skill the merge takes in needs at least one case for one of its jobs. A skill that brings no job of its own is named under `"contributes_no_job": [{"skill": ..., "reason": ...}]` in `UNIT.json`, with the person's reason.
-- **Each observation that leads to a fix adds a case** that would have caught it.
-- **For a new skill** tests are recommended and the person decides.
-- **Check first that tests can run**: `PY TOOL test --home MIJIDIR --live LIVE --can-run` starts nothing and says whether the direct route works here; the sub-agent route works whenever your tool can start sub-agents (say so with `--sub-agents <yes|no>`).
-- **If tests cannot run at all** (no usable command and no sub-agents), the person may accept that for this unit: write their reason, in a sentence, as `"no_tests_reason"` in `UNIT.json`, run `test --id ID --no-tests --sub-agents <yes|no>` (whether your tool can start other agents) to put it in `RESULTS.md`, and show that page. Case files may still be written and kept for a machine that can run them; `RESULTS.md` marks them not run on this machine, and the route is refused wherever a session can start (fix a broken case, never skip it).
+The unit is staged as usual (the miji skill, or a companion). Tests run on its staged copy: the version before is the project as it is, the version after is the project with the unit in place.
+
+- **A skill with no test cases** gets three to eight, at least one for each job it claims, written with the person in the staged copy's `evals/`, from what it should do, before you read any new text.
+- **A merge is tested against what it absorbs.** In `evals/jobs.json`, each job that came from a merged skill names it (`{"name": "...", "from": "<skill>"}`), and each skill the merge takes in should have a case for one of its jobs.
+- **A transform** is tested with cases written from the original, before any new text; the before version is the original. For an update, the before version is the skill in the manual as it is, never the new original.
+- **An observation** the person wants a case for becomes one that would have caught it (`"observation": "<id>"`, below).
+- **Check first that tests can run**: `PY TOOL test --home MIJIDIR --live LIVE --can-run` starts nothing and says whether the direct route works here; the sub-agent route works whenever your tool can start sub-agents (say so with `--sub-agents <yes|no>`). With neither, say so: cases may still be written and kept for a machine that can run them.
 
 ## Writing a case
 
@@ -35,8 +35,8 @@ How the rule in the hub's Testing section is carried out: test cases, the `test`
   - A `file` item is checked by the script: `exists`, `absent`, `contains` (with `value`), or `unchanged` from the fixture.
   Every case needs at least one fact or file item.
 - **Write the items before reading the new text**, from what the job needs, so they test the job and not the wording of the new version.
-- **Cases are append-only across a unit.** A case of the version before that is gone (`removed:<id>`) or different (`changed:<id>`) blocks the unit until the person accepts it by name. The case file also shows on the diff page as its own item.
-- `"observation": "<id>"` names the observation a case came from: such a case stays visible to the loop (one of two or more for the same observation is held out), and the verifier reports `not-fixed` for any such case that still fails after the change, whether or not the unit addresses that observation.
+- **Cases are append-only across a unit.** A case of the version before that is gone (`removed:<id>`) or different (`changed:<id>`) is flagged on the table for the person. The case file also shows on the diff page as its own item.
+- `"observation": "<id>"` names the observation a case came from, for the person reading the table.
 - `"needs_shell": true` only when the job cannot be done without running commands (see below).
 
 `PY TOOL test --home MIJIDIR --live LIVE --id ID --check` checks the cases and runs nothing; `--skill DIR` checks a skill folder instead of the unit's.
@@ -49,11 +49,8 @@ All commands are `PY TOOL test --home MIJIDIR --live LIVE --id ID` plus:
 | --- | --- |
 | `--can-run` | Says which routes can start test sessions here; starts nothing |
 | `--check` | Checks the cases; runs nothing |
-| `--split` | Holds about 40% of the cases out and records which in `evals/split.json`. Expected for three or more cases (`apply` refuses without it), made once, before any tuning; a case added later is placed by its hash alone, so nothing moves |
 | `--plan` | Prints how many test and grading sessions a run would start, by model; starts and writes nothing |
 | (none) | Runs every case on the old and the new version and prints the table |
-| `--set visible\|held-out\|all` | Which cases run (default `all`); `apply` needs a final run of `all`, which `verify` makes for a merge or an improvement. A unit in the improvement loop runs only `visible` |
-| `--show-held-out` | Prints held-out cases row by row, for the person's own inspection; otherwise they are printed only as counts |
 | `--without-skill` | Also runs each case with the skill absent, to find cases that pass anyway |
 | `--runs N` | Runs per case on each side, the same on both (default 1) |
 | `--model`, `--grader-model` | The test model (default `MIJI_TEST_MODEL`, else the tool's own default, the person's usual one) and the grader (default `haiku`, the cheapest) |
@@ -61,10 +58,9 @@ All commands are `PY TOOL test --home MIJIDIR --live LIVE --id ID` plus:
 | `--workers N`, `--timeout S` | Sessions at once (default 4) and seconds per session (default 900) |
 | `--session-command`, `--grader-command` | Command templates (or `MIJI_TEST_SESSION`, `MIJI_TEST_GRADER`), for a tool other than Claude Code |
 | `--emit-jobs DIR`, `--collect DIR` | The sub-agent route, below. DIR is `MIJIDIR/local/jobs/<name>` |
-| `--no-tests --sub-agents yes\|no` | Writes `RESULTS.md` from `no_tests_reason`, with what you stated about sub-agents |
 | `--keep-scratch`, `--clean` | Keep the scratch projects of runs that did not pass, to look into them; remove all scratch projects |
 
-Run `--plan` first, tell the person the number of sessions and the models, and ask before running. Run `--clean` when you are done looking into failures.
+Run `--plan` first, tell the person the number of sessions and the models, and run only after they agree to that number. Run `--clean` when you are done looking into failures.
 
 **What a test session can do.** Each run is a fresh session with no earlier context, started by the tool's non-interactive command. For Claude Code that is `claude -p` with the request as its argument; the docs show neither a prompt read from input alone nor `--`, so a request that starts with `-` is refused. The default command works only in the `.claude` layout; for another tool, give `--session-command` or use sub-agents.
 
@@ -76,7 +72,7 @@ A run whose tool calls inside the scratch project were denied is `errored` (the 
 
 **Another tool, or a command of your own.** The default command is Claude Code's and the only one miji vouches for; a custom `--session-command` or `--grader-command`, and the output contract a command must meet, are in `other-tools.md`. Read it before using one.
 
-**A session that did not run** (it could not start, ran out of time, exited with an error, or produced no result) is `errored`: never graded, never cached, and blocking, with the cause in the table.
+**A session that did not run** (it could not start, ran out of time, exited with an error, or produced no result) is `errored`: never graded, never cached, and flagged, with the cause in the table.
 
 **The grader** is a second fresh session on the grader model, with no tools. It sees only the request, the final reply, the written files and the items, each fenced by a random marker the session could not know. It is not told which version produced the result, and gradings run in shuffled order. A reply that is not one JSON entry per item is asked again once, then recorded as `ungraded`, never as a pass.
 
@@ -84,45 +80,34 @@ A run whose tool calls inside the scratch project were denied is `errored` (the 
 
 The table and `RESULTS.md` say the results came from sub-agents. This route is only as trustworthy as the agent running it, and measures less faithfully: a sub-agent sees the skills of your session, not those of the scratch project. Tell the person both.
 
-Raw transcripts, grader replies, scratch projects and the before cache stay in `MIJIDIR/local/` (its own `.gitignore` keeps it out of git) or the temporary folder. Never paste a transcript into the chat, staging or the history. Outside the improvement loop, if a visible case's result needs explaining, read that one transcript and summarise it; never a held-out case's, and never inside the loop, where the brief and the verifier's coarse verdict are all the loop needs.
+Raw transcripts, grader replies, scratch projects and the before cache stay in `MIJIDIR/local/` (its own `.gitignore` keeps it out of git) or the temporary folder. Never paste a transcript into the chat, staging or the history. If a case's result needs explaining, read that one transcript and summarise it.
 
-## Budget and models
+## Cost and models
 
-Each case costs, per side, one test session and one grading (two when it has judgment items), plus one more of each for every failure. The old version's results are kept and reused while everything they depend on is unchanged: the whole before project for that case, the case, the commands, the models, the runs and the route. The table records the sessions by model, the time taken, and tokens and cost where the tool reports them. Work with `--set visible`, then run `all` once at the end. With several units in flight, test each one after the previous one is applied: applying a unit changes the project the others' results and cached before-results were made for.
+Each case costs, per side, one test session and one grading (two when it has judgment items), plus one more of each for every failure. The old version's results are kept and reused while everything they depend on is unchanged: the whole before project for that case, the case, the commands, the models, the runs and the route. The table records the sessions by model, the time taken, and tokens and cost where the tool reports them. With several units in flight, test each one after the previous one is applied: applying a unit changes the project the others' results and cached before-results were made for.
 
 ## The rules the table applies
 
 - **Same runs on both sides**, reported as n/m (runs passed out of runs made).
-- **A failing case runs once more**, on either side, never on the without side. Failing twice (or more) is a failure: `regression` if it passed before, `still-failing` if not. Failing once in otherwise passing runs is `unstable`, which is reported and does not block.
+- **A failing case runs once more**, on either side, never on the without side. Failing twice (or more) is a failure: `regression` if it passed before, `still-failing` if not. Failing once in otherwise passing runs is `unstable`, which is reported and not flagged.
 - **Noisy cases**: a side whose runs disagreed is marked `noisy`. With one run per side, a case that passes about 70% of the time can look like a regression or a fix by chance; run noisy cases again with `--runs 3` before drawing a conclusion.
-- **Held-out cases** are printed only as counts by status; `RESULTS.md` (for the person's page) lists them, and `--show-held-out` prints them for the person's own inspection, never for the loop. The table counts how often the held-out set was run for this unit (`held_out_runs`, kept with the unit in staging). Each run tells you a little about them, so keep it to the end.
-- **Fitted to tests**: only cases whose runs agreed count. The rate is the cases fixed divided by the cases that failed before.
-  - If the held-out rate is under half the visible rate, the table warns `fitted_to_tests: warning`; judge it with the person.
-  - It blocks only in the clear case: two or more held-out cases failed before, none of them was fixed, and none became unstable (an unstable case is undecided). With fewer than two held-out cases that failed before, it can only warn.
 - **`does-not-test-the-skill`**: the case passed with the skill absent (`--without-skill`). Rewrite it.
 - **Coverage**: the jobs with a case and without one.
 
 ## What the table means
 
-`RESULTS.md` starts with how many visible and held-out cases the version before already passed, so a table where everything passes after cannot hide that it all passed before too.
+`RESULTS.md` starts with how many cases the version before already passed, so a table where everything passes after cannot hide that it all passed before too.
 
 Statuses: `pass`, `fixed` (failed before, passes now), `regression`, `still-failing`, `unstable`, `ungraded`, `errored`, `does-not-test-the-skill`. Judgment items are listed apart as votes before and after.
 
-`blocking` lists:
-- every regression, every ungraded or errored case, and a clear `fitted-to-tests`;
+`flagged` lists, for the person to judge:
+- every regression, and every ungraded or errored case;
 - every case removed or changed since the version before;
 - every skill of the manual that the unit edits through `edits/` without its own cases running (`edited:<skill>`);
-- `split-changed`: a case held out in the version before is no longer held out (the held-out set may grow across a unit, never shrink).
 
-`apply` also refuses results in which no case produced a graded result on the new version, however each was accepted. The held-out run count is carried in `RESULTS.json`, so removing its counter file does not reset it.
+## On the diff page
 
-The table goes to `staging/<id>/RESULTS.json` and `RESULTS.md`; show `RESULTS.md` on the diff page with `--doc`. `apply` rebuilds the table from the raw outcomes in `RESULTS.json` and refuses a `RESULTS.md` that does not match it.
-
-A blocking entry goes ahead only if the person accepts that specific loss by name. Add it to `UNIT.json` as `"accepted_losses": [{"case": "<the id shown under blocking>", "reason": "<their reason, in a sentence of at least three different words>"}]`, then rebuild the diff page so they see it. Otherwise fix the skill and run the tests again.
-
-## The verifier
-
-A merge or an improvement, and any unit the improvement loop worked on, is checked once more by `verify` when the change has settled; it makes the final full run, so do not run `--set all` yourself. `apply` refuses the unit without `VERIFY.md` on the diff page. When and how: `miji-cultivate`'s `references/improvement-loop.md`.
+The table goes to `staging/<id>/RESULTS.json` and `RESULTS.md`. When the miji skill builds the unit's diff page, `review` adds `RESULTS.md` by itself when they were made for the unit as staged now and `RESULTS.md` matches the table rebuilt from `RESULTS.json`; otherwise the page says in one line that the results are out of date and leaves them out. Nothing waits on them: a flagged entry or missing results never stop the person from approving. If the person wants to judge with results, run them again after the last change. If they show something to change, the change is `miji-cultivate`'s; measure again after it. The history entry records what the approved page showed.
 
 ## What the tests do not prove
 

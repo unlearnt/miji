@@ -2,7 +2,7 @@
 
 The scan reports facts: for each skill, every other folder holding a skill of the same name (`same_name_at`). Which copy actually loads is up to the tool, as below. Read this when the scan shows a same-name entry or `targets`, when telling the person how to call a skill, when the person uses another tool, or when choosing where to install. MIJIDIR, LIVE and PROJECT mean what they mean in `../SKILL.md`.
 
-Everything here is taken from each tool's own documentation. miji's scripts are tested; its skills have not yet been run end to end in either tool, and nothing about OpenCode has been tried with miji. Lines marked *(follows from the above)* are worked out from the documented rules, not documented themselves.
+Everything here is taken from each tool's own documentation. miji's skills have not yet been run end to end in either tool, and nothing about OpenCode has been tried with miji. Lines marked *(follows from the above)* are worked out from the documented rules, not documented themselves.
 
 ## Claude Code
 
@@ -10,7 +10,7 @@ Everything here is taken from each tool's own documentation. miji's scripts are 
 - **Same name in two places:** the personal skill wins (enterprise over personal over project), so the project copy is silently ignored. Plugin skills are namespaced as `plugin-name:skill-name` and do not clash.
 - **Calling a skill:** `/name`, so `/miji`.
 - **Project instructions:** `CLAUDE.md`.
-- **Other agents:** yes (subagents). **Non-interactive run:** `claude -p`, which `skill-creator`'s trigger test uses (see `skill-creator-trigger-test.md`).
+- **Other agents:** yes (subagents).
 - **For miji:** install with `--tool claude`. A personal `~/.claude/skills/<name>` hides the project's skill of that name. Entries in `.agents/skills` or `.opencode/skills` mean nothing to Claude Code.
 
 ## OpenCode
@@ -21,7 +21,7 @@ Everything here is taken from each tool's own documentation. miji's scripts are 
 - **Same ID in two places:** the source registered later supplies the skill. From lowest to highest: built-ins; `.claude/skills` (personal first, then project folders toward the working directory); `.agents/skills` (the same way); `~/.config/opencode/skills`; the project's `.opencode/skills`; entries in `opencode.json`.
 - **Calling a skill:** the person writes `@skill-id` in the prompt, so `@miji`; the model loads a skill with its `skill` tool. No `/name` is documented.
 - **Project instructions:** `AGENTS.md`; in a folder without one, `CLAUDE.md`. Personal: `~/.config/opencode/AGENTS.md`, else `~/.claude/CLAUDE.md`.
-- **Other agents:** yes, the `subagent` tool (built-ins `general` and `explore`). Custom commands live in `.opencode/commands/`. **Non-interactive run:** `opencode run "<prompt>"`; the documentation shows no way to see which tool was called first.
+- **Other agents:** yes, the `subagent` tool (built-ins `general` and `explore`). Custom commands live in `.opencode/commands/`.
 - `OPENCODE_DISABLE_CLAUDE_CODE=1` makes it skip `.claude` skills.
 
 What that means for a manual *(follows from the above)*:

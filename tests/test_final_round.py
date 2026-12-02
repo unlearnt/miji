@@ -191,7 +191,7 @@ class Stamping(RunnerFlow):
         self.ok("stamp", "--live", self.live)
         self.assertIn("<!-- miji:log -->", (self.live / "fa-bar" / "SKILL.md").read_text())
         self.assertEqual(self.run_test("--plan")["before_from_cache"], 1)  # the plan writes nothing
-        p = self.apply_reviewed(UNIT, tests_reason=False)
+        p = self.apply_reviewed(UNIT)
         self.assertEqual(p.returncode, 0, p.stderr)
 
 
@@ -212,32 +212,22 @@ class GraderBudget(RunnerFlow):
 
 
 class Merge(RunnerFlow):
-    def inbox_merge(self, split=None):
+    def inbox_merge(self):
         self.adopt("foo", body="VERSION: old\n")
         self.add_skill("fa-bar", root=self.home / "inbox")
-        if split:
-            for cid in ("b1", "b2", "b3"):
-                self.case(cid, folder=self.home / "inbox" / "fa-bar")
-            write(self.home / "inbox" / "fa-bar" / "evals" / "split.json", json.dumps(split))
-        self.stage("m", "fa-foo", body="VERSION: new\n", remove=["fa-foo"], inbox=["fa-bar"], kind="merge",
-                   tests_reason=False)
+        self.stage("m", "fa-foo", body="VERSION: new\n", remove=["fa-foo"], inbox=["fa-bar"], kind="merge")
         self.staged = self.home / "staging" / "m" / "fa-foo"
         write(self.staged / "evals" / "jobs.json", json.dumps(["write"]))
         self.case("c1")
         self.configure(answers={c: GOOD for c in ("c1", "b1", "b2", "b3")})
 
-    def test_an_inbox_source_without_a_case_blocks_the_merge(self):
+    def test_an_inbox_source_without_a_case_does_not_stop_the_merge(self):
         self.inbox_merge()
         self.run_test(unit="m")
-        self.assertIn("fa-bar", self.apply_reviewed("m", tests_reason=False).stderr)
+        p = self.apply_reviewed("m")
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertIn("Test results for", self.diff_page("m"))
 
-    def test_a_split_of_an_inbox_source_must_hold(self):
-        self.inbox_merge(split={"seed": "s", "held_out": ["b1"], "visible": ["b2", "b3"]})
-        import shutil
-        shutil.copytree(self.home / "inbox" / "fa-bar" / "evals", self.staged / "evals", dirs_exist_ok=True)
-        write(self.staged / "evals" / "jobs.json", json.dumps(["write"]))
-        write(self.staged / "evals" / "split.json", json.dumps({"seed": "s", "held_out": [], "visible": ["b1", "b2", "b3", "c1"]}))
-        self.assertIn({"case": "split-changed", "status": "split changed"}, self.run_test(unit="m")["blocking"])
 
 
 class MergeAccounting(Flow):

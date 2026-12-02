@@ -6,7 +6,7 @@
 #   opencode -> .opencode/skills. Claude Code reads neither of the last two.
 set -eu
 
-SKILLS="miji miji-transfer miji-transform miji-forge miji-cultivate miji-cleanse"
+SKILLS="miji miji-transfer miji-transform miji-forge miji-cultivate miji-cleanse miji-refine"
 
 die() { echo "install.sh: $1" >&2; exit 1; }
 

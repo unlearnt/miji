@@ -33,14 +33,15 @@ class Gates(TransformBase):
         self.feedback(f"{unit}-diff", round_no=round_no)
         return self.apply(unit, "--review", f"{unit}-diff")
 
-    def test_results_made_without_the_flag_are_refused_once_it_is_added(self):
+    def test_results_made_without_the_flag_are_left_out_once_it_is_added(self):
         self.staged(transform=False)
         self.configure(answers={"c1": {"old": ["good"], "new": ["bad"], "none": ["bad"]}})
         self.run_test(unit="transform-alpha")
         self.set_unit(transform=True)
-        err = self.page().stderr
-        self.assertIn("another state of this unit", err)
-        self.assertIn("transform", err)
+        p = self.page()
+        self.assertEqual(p.returncode, 0, p.stderr)
+        from shown_results import STALE
+        self.assertIn(STALE, self.diff_page("transform-alpha"))
 
     def test_before_side_of_a_plain_adoption_holds_no_inbox_item(self):
         self.staged(transform=False)
@@ -64,12 +65,11 @@ class Gates(TransformBase):
         (self.home / "staging" / "transform-alpha" / "SUGGESTIONS.md").unlink()
         self.assertIn("SUGGESTIONS.md", self.page(suggestions=False, round_no=2).stderr)
 
-    def test_a_transform_with_no_tests_still_needs_its_spec_review(self):
+    def test_a_transform_with_no_results_applies_on_its_one_page(self):
         self.staged()
         shutil.rmtree(self.staged_dir / "evals")
-        self.set_unit(no_tests_reason="The person said sessions cannot run on this machine today.")
-        self.record_no_tests("transform-alpha")
-        self.assertIn("spec review", self.page().stderr)
+        p = self.page()
+        self.assertEqual(p.returncode, 0, p.stderr)
 
     def test_a_transform_with_edits_needs_its_spec_review(self):
         write(self.project / "AGENTS.md", "Use alpha.\n")
@@ -90,7 +90,7 @@ class Update(TransformBase):
         write(self.home / "inbox" / "alpha" / "SKILL.md", skill_md("alpha", "VERSION: neworiginal\n"))
         write(self.home / "inbox" / "alpha.origin.json", json.dumps(ORIGIN))
         stage = self.stage("update-alpha", "fa-alpha", body="VERSION: new\n", remove=["fa-alpha"],
-                           inbox=["alpha"], kind="improvement", tests_reason=False)
+                           inbox=["alpha"], kind="improvement")
         spec = json.loads((stage / "UNIT.json").read_text())
         (stage / "UNIT.json").write_text(json.dumps({**spec, "transform": True}))
         write(stage / "SUGGESTIONS.md", "None.\n")
@@ -111,7 +111,7 @@ class Update(TransformBase):
         self.configure(answers={"c1": GOOD})
         self.run_test(unit="update-alpha")
         self.approve_spec("update-alpha")
-        items = [*self.unit_doc("update-alpha"), "--doc", "Results", self.stage_dir / "RESULTS.md"]
+        items = [*self.unit_doc("update-alpha")]
         items += [x for f in sorted((self.live / "fa-alpha").rglob("*")) if f.is_file()
                   for x in ("--removed", f"old {f.name}", f)]
         items += [x for f in sorted(self.staged_dir.rglob("*")) if f.is_file() for x in ("--added", f.name, f)]
@@ -120,6 +120,21 @@ class Update(TransformBase):
         err = self.apply("update-alpha", "--review", "update-alpha-diff").stderr
         self.assertIn("inbox/alpha/SKILL.md", err)
         self.assertIn("SUGGESTIONS.md", err)
+
+
+    def test_an_update_marked_transform_is_not_approved_on_one_page(self):
+        items = [*self.unit_doc("update-alpha"), "--doc", "Suggestions", self.stage_dir / "SUGGESTIONS.md"]
+        items += [x for f in sorted((self.home / "inbox" / "alpha").rglob("*")) if f.is_file()
+                  for x in ("--removed", f"original {f.name}", f)]
+        items += [x for f in sorted((self.live / "fa-alpha").rglob("*")) if f.is_file()
+                  for x in ("--removed", f"old {f.name}", f)]
+        items += [x for f in sorted(self.staged_dir.rglob("*")) if f.is_file() for x in ("--added", f.name, f)]
+        self.review("update-alpha-diff", *items)
+        self.feedback("update-alpha-diff")
+        p = self.apply("update-alpha", "--review", "update-alpha-diff")
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn("spec review", p.stderr)
+        self.assertIn("VERSION: old", (self.live / "fa-alpha" / "SKILL.md").read_text())
 
 
 class Shell(TransformBase):
@@ -264,16 +279,6 @@ class ForeignEvals(TransformBase):
         out = self.ok("test", "--home", self.home, "--live", self.live, "--id", "transform-alpha", "--check")
         self.assertEqual(out["foreign"], ["evals.json"])
         self.assertEqual(out["cases"], 1)
-
-    def test_a_foreign_evals_file_does_not_block_the_no_tests_route(self):
-        self.staged()
-        shutil.rmtree(self.staged_dir / "evals")
-        write(self.home / "inbox" / "alpha" / "evals" / "evals.json", json.dumps({"evals": []}))
-        stage = self.home / "staging" / "transform-alpha"
-        spec = json.loads((stage / "UNIT.json").read_text())
-        (stage / "UNIT.json").write_text(json.dumps({**spec, "no_tests_reason": "Sessions cannot run here today."}))
-        out = self.ok("test", "--home", self.home, "--live", self.live, "--id", "transform-alpha", "--no-tests", "--sub-agents", "no")
-        self.assertIn("RESULTS.md", out["results"])
 
 
 if __name__ == "__main__":

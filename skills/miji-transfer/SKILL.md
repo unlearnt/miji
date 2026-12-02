@@ -63,7 +63,7 @@ A repository is kept as a source in `MIJIDIR/local/sources/`, so a later update 
    PY TOOL source take --home MIJIDIR <name> --skill <path in source> [--as <name>]
    ```
 
-5. **Hand over to `miji-transform`**, which rewrites the original into the standard shape and tests it, then to miji.
+5. **Hand over to `miji-transform`**, which rewrites the original into the standard shape, then to miji.
 
 **Updates.** `PY TOOL source pull --home MIJIDIR <name>` updates the clone and lists the skills that changed, marking those taken before. Take a changed one again to bring the new original in as a pending update; `PY TOOL original-diff --home MIJIDIR --skill fa-<name>` shows exactly what its author changed. `source list` and `source remove <name>` manage the sources; removing one leaves what was taken. A teammate whose clone is missing runs `source restore <name>` to fetch it at the commit in `sources.json`.
 

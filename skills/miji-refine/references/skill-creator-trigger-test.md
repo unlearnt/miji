@@ -22,7 +22,7 @@ cd <scratch> && PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=<skill-creator folder> pyth
   --report none --results-dir MIJIDIR/staging/<id>/trigger --verbose
 ```
 
-The default budget measures once (`--max-iterations 1`); the larger one iterates with a part held out (`--max-iterations 5 --runs-per-query 3 --holdout 0.4`). Save the queries first as `MIJIDIR/staging/<id>/trigger-eval.json`, `[{"query": "...", "should_trigger": true}, ...]`. Give MIJIDIR and LIVE as absolute paths. Bytecode writing is off so Python leaves no cache inside `skill-creator`, which may live under `~/.claude`. Its scripts need Python 3.10 or newer.
+It measures once (`--max-iterations 1`): never let it iterate, since that rewrites the description, which is `miji-cultivate`'s to change with the person. Save the queries first as `MIJIDIR/staging/<id>/trigger-eval.json`, `[{"query": "...", "should_trigger": true}, ...]`. Give MIJIDIR and LIVE as absolute paths. Bytecode writing is off so Python leaves no cache inside `skill-creator`, which may live under `~/.claude`. Its scripts need Python 3.10 or newer.
 
 The command file goes into the scratch folder, nothing is written to PROJECT or LIVE, and the staged description competes with the project skills it will sit beside; personal skills load as they always do. The project's own settings (plugins it enables) are not copied, so skills from those are missing; say so if the project has any. Tell the person before it runs: where the scratch folder is, that each query is a separate `claude -p` session, and that Claude Code keeps each in its usual session history under `~/.claude` (miji writes nothing there). Delete the scratch folder afterwards.
 

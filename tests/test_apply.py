@@ -349,10 +349,7 @@ class Merge(Sandbox):
         self.add_skill("b")
         staged = self.stage("merge-b-into-a", "fa-a", remove=["fa-a", "b"]) / "fa-a" / "SKILL.md"
         self.approve_spec("merge-b-into-a")
-        self.verify("merge-b-into-a")
-        diff = ("--diff", "fa-a/SKILL.md", self.live / "fa-a" / "SKILL.md", staged,
-                "--doc", "Tests", staged.parent.parent / "RESULTS.md", *self.unit_doc("merge-b-into-a"),
-                "--doc", "Verify", staged.parent.parent / "VERIFY.md")
+        diff = ("--diff", "fa-a/SKILL.md", self.live / "fa-a" / "SKILL.md", staged, *self.unit_doc("merge-b-into-a"))
         removed = ("--removed", "b/SKILL.md", self.live / "b" / "SKILL.md")
         self.review("merge-b-into-a-diff", *diff)
         self.feedback("merge-b-into-a-diff")

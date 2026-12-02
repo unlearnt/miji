@@ -58,13 +58,6 @@ def template(flag_value, env_name, owned):
                  "allows is theirs to answer for.")
     return argv, ("custom" if raw else "default")
 
-def direct_possible():
-    """True when the session command (the setting, else the default) is found on this machine: then a case file
-    can run here, and the no-tests route may not skip it."""
-    raw = os.environ.get(SESSION_ENV)
-    argv = shlex.split(raw) if raw else list(DEFAULT_SESSION)
-    return bool(argv) and shutil.which(argv[0]) is not None
-
 def fill(argv, values):
     """The template with each {placeholder} filled. A list fills a token that is only that placeholder with one
     argument per entry; None leaves the token out, with the flag before it. A filled value may never look like an

@@ -1,11 +1,11 @@
-"""Two prefixes: miji's own six skills are `miji` and `miji-<name>`; every adopted skill is `fa-<name>` (法)."""
+"""Two prefixes: miji's own seven skills are `miji` and `miji-<name>`; every adopted skill is `fa-<name>` (法)."""
 import json
 import subprocess
 
 from support import Sandbox, in_layouts, skill_md, write
 from test_history import Flow
 
-OWN = ("miji", "miji-transfer", "miji-transform", "miji-forge", "miji-cultivate", "miji-cleanse")
+OWN = ("miji", "miji-transfer", "miji-transform", "miji-forge", "miji-cultivate", "miji-cleanse", "miji-refine")
 
 
 class PrefixFlow(Flow):

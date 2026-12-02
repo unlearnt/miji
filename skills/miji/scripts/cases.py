@@ -1,34 +1,28 @@
-"""miji test cases: reading and checking a skill's evals/, the held-out split, the local folder, and what changed
-in the cases since the version before. Python 3 stdlib only; used by runner.py, results.py and apply.py.
+"""miji test cases: reading and checking a skill's evals/, the local folder, and what changed in the cases since the
+version before. Python 3 stdlib only; used by runner.py and results.py.
 
 evals/jobs.json lists the jobs the skill claims: names, or {"name", "from"} where `from` is the skill a merged
 job came from. Each other evals/*.json is one case:
   {"id", "job", "request", "files": {path: text}, "needs_shell": bool,
    "checklist": [{"id", "text", "kind": "fact" | "judgment" | "file", and for a file item
                   "path", "check": "exists" | "absent" | "contains" | "unchanged", "value" (for contains)}]}
-evals/split.json records which cases are held out: {"seed", "held_out": [ids], "visible": [ids]}.
 """
-import hashlib, json, re, secrets, sys, tempfile
+import hashlib, json, re, sys, tempfile
 from pathlib import Path
 
 import organizer as o
 
-EVALS, JOBS_FILE, SPLIT_FILE = "evals", "jobs.json", "split.json"
+EVALS, JOBS_FILE = "evals", "jobs.json"
+OLD_SPLIT = "split.json"  # a held-out split an older miji wrote inside a skill; stage and review report it
 RESULTS_JSON, RESULTS_MD = "RESULTS.json", "RESULTS.md"
-HELD_OUT_RUNS = "held_out_runs.json"  # kept in the unit's staging folder, so it travels with the unit
 LOCAL = o.LOCAL
 local_dir = o.local_dir  # MIJIDIR/local/, which ignores itself
 CASE_KEYS = {"id", "job", "request", "files", "needs_shell", "checklist", "observation"}
-OBSERVATION_ID = re.compile(r"[0-9a-f]{4,64}")  # the short id `observations` lists
+OBSERVATION_ID = re.compile(r"[0-9a-f]{4,64}")  # the short id `observations` lists: the case's source, for people
 ITEM_KEYS = {"id", "text", "kind", "path", "check", "value"}
 ITEM_KINDS = ("fact", "judgment", "file")
 FILE_CHECKS = ("exists", "absent", "contains", "unchanged")
 ID = o.SKILL_NAME  # case and item ids: lowercase words joined by hyphens, like a skill name
-FITTED = "fitted-to-tests"
-RESERVED_IDS = {FITTED}  # blocking entries also use `removed:<id>`, `changed:<id>`, `edited:<skill>`, `split-changed`
-HELD_OUT_PERCENT = 40  # roughly 60/40 visible to held out
-MIN_CASES_FOR_HELD_OUT = 3
-NEEDS_TESTS = ("merge", "improvement", "restore")  # a restore only when it takes both reviews
 # What a supported tool (or a common other one) loads at session start as its configuration or instructions. A
 # case may not plant these as fixtures; a file item may still check them, since a check only reads after the run.
 STARTUP_FILES = {"claude.md", "claude.local.md", "agents.md", "gemini.md", ".cursorrules", ".mcp.json",
@@ -117,8 +111,8 @@ def case_problems(where, case, job_names):
     if not isinstance(case, dict) or set(case) - CASE_KEYS:
         return [f"{where}: a case is an object with only {', '.join(sorted(CASE_KEYS))}"]
     found, cid = [], case.get("id")
-    if not isinstance(cid, str) or not ID.fullmatch(cid) or cid in RESERVED_IDS:
-        found.append(f"{where}: case id {cid!r} must be lowercase words joined by hyphens, and not {FITTED}")
+    if not isinstance(cid, str) or not ID.fullmatch(cid):
+        found.append(f"{where}: case id {cid!r} must be lowercase words joined by hyphens")
     if case.get("job") not in job_names:
         found.append(f"{where}: job {case.get('job')!r} is not listed in {JOBS_FILE}")
     request = case.get("request")
@@ -178,11 +172,11 @@ def is_foreign(path):
     return not (isinstance(data, dict) and {"id", "checklist"} & set(data))
 
 def case_files(folder):
-    return [p for p in sorted(folder.glob("*.json")) if p.name not in (JOBS_FILE, SPLIT_FILE) and not is_foreign(p)]
+    return [p for p in sorted(folder.glob("*.json")) if p.name != JOBS_FILE and not is_foreign(p)]
 
 def foreign_files(folder):
     return [p.name for p in sorted(folder.glob("*.json"))
-            if p.name not in (JOBS_FILE, SPLIT_FILE) and is_foreign(p)] if folder.is_dir() else []
+            if p.name != JOBS_FILE and is_foreign(p)] if folder.is_dir() else []
 
 def load_cases(skill):
     """(cases sorted by id, each with its file's hash; the jobs; the problems) for a skill folder."""
@@ -229,7 +223,7 @@ def raw_cases(skill):
 
 def case_changes(new_skill, before_skills):
     """Cases of the skills before the unit that the staged skill no longer has, or has with other content.
-    Cases are append-only across a unit: each of these needs the person's acceptance by name."""
+    Cases are append-only across a unit: each of these is flagged for the person."""
     before = {}
     for skill in before_skills:
         before.update(raw_cases(skill))
@@ -238,69 +232,11 @@ def case_changes(new_skill, before_skills):
     return (sorted(i for i in before if i not in after),
             sorted(i for i in before if i in after and strip(after[i]) != strip(before[i])))
 
-# ---------- the held-out split ----------
-
-def score(seed, cid):
-    return int(hashlib.sha256(f"{seed}:{cid}".encode()).hexdigest()[:8], 16) % 100
-
-def initial_split(ids, seed, observations=None):
-    """The held-out ids when the split is made: about 40% by a hash of each id with the seed, at least one when
-    there are three or more cases, never all of them, and never the only case. A case that names the observation it
-    came from stays visible, so the loop sees what it was written for, unless that observation has two or more
-    cases: then exactly one of them is held out."""
-    observations = observations or {}
-    plain = [i for i in ids if i not in observations]
-    held = {i for i in plain if score(seed, i) < HELD_OUT_PERCENT}
-    for group in groups(ids, observations).values():
-        if len(group) >= 2:
-            held.add(min(group, key=lambda i: score(seed, i)))
-    if len(ids) >= MIN_CASES_FOR_HELD_OUT and not held and plain:
-        held = {min(plain, key=lambda i: score(seed, i))}
-    if held == set(ids):
-        held -= {max(ids, key=lambda i: score(seed, i))}
-    return held
-
-def groups(ids, observations):
-    found = {}
-    for i in ids:
-        if i in observations:
-            found.setdefault(observations[i], []).append(i)
-    return found
-
-def observations_of(cases):
-    """{case id: observation id} for the cases that name one."""
-    return {c["id"]: c["observation"] for c in cases if c.get("observation")}
-
-def read_split(skill):
-    """{seed, held_out, visible} from evals/split.json, or None when the cases were never split."""
-    path = skill / EVALS / SPLIT_FILE
-    if not path.is_file():
-        return None
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-        seed, held, visible = data["seed"], data["held_out"], data["visible"]
-    except (ValueError, KeyError, TypeError) as e:
-        sys.exit(f"{path} is not a split record ({e}). It holds the seed and the held-out and visible ids.")
-    if not (isinstance(seed, str) and seed and all(isinstance(x, list) and all(isinstance(i, str) for i in x)
-                                                   for x in (held, visible)) and not set(held) & set(visible)):
-        sys.exit(f"{path}: the seed is a string, and held_out and visible are separate lists of case ids.")
-    return {"seed": seed, "held_out": set(held), "visible": set(visible)}
-
-def held_out(ids, split, observations=None):
-    """The held-out ids: as recorded at the split, and for a case added since, by its hash alone, so adding a
-    case never moves another one. A case added since that names an observation is visible, unless its observation
-    now has two or more cases and none of them is held out: then the one with the lowest hash is."""
-    if not split:
-        return set()
-    observations = observations or {}
-    assigned = lambda i: i in split["held_out"] or i in split["visible"]
-    held = {i for i in ids if i in split["held_out"] or
-            (not assigned(i) and i not in observations and score(split["seed"], i) < HELD_OUT_PERCENT)}
-    for group in groups(ids, observations).values():
-        new = [i for i in group if not assigned(i)]
-        if len(group) >= 2 and new and not held & set(group):
-            held.add(min(new, key=lambda i: score(split["seed"], i)))
-    return held
+def leftovers(skill):
+    """What an older miji left inside a skill folder, as messages: a held-out split no command reads now."""
+    split = Path(skill) / EVALS / OLD_SPLIT
+    return [f"{Path(skill).name}/{EVALS}/{OLD_SPLIT} is a held-out split from an older miji that nothing reads now; "
+            "remove it from the staged copy before the page, or it goes live with the skill."] if split.is_file() else []
 
 def staged_skill_dir(a):
     if getattr(a, "skill", None):
@@ -328,7 +264,6 @@ def cmd_check(a):
     if problems:
         sys.exit(f"Test case problems in {skill / EVALS}:\n- " + "\n- ".join(problems))
     with_case, without_case = coverage(cases, jobs)
-    ids = [c["id"] for c in cases]
     sources = merge_sources(a)
     stray = [j["from"] for j in jobs if j["from"] and sources is not None and j["from"] not in sources]
     if stray:
@@ -336,23 +271,4 @@ def cmd_check(a):
                  f"({', '.join(sorted(sources))}).")
     return {"ok": True, "cases": len(cases), "jobs": [j["name"] for j in jobs],
             "coverage": {"with_case": with_case, "without_case": without_case},
-            "split": read_split(skill) is not None,
-            "held_out": sorted(held_out(ids, read_split(skill), observations_of(cases))),
             "foreign": foreign_files(skill / EVALS)}
-
-def cmd_split(a):
-    if getattr(a, "skill", None):
-        sys.exit("--split works on the unit's staged skill (--id); the split is part of the change.")
-    skill = staged_skill_dir(a)
-    path = skill / EVALS / SPLIT_FILE
-    if path.exists():
-        sys.exit(f"{path} exists: the split is made once, before any tuning, and is not drawn again.")
-    cases, _, problems = load_cases(skill)
-    if problems:
-        sys.exit("Fix the test cases first (see --check): " + "; ".join(problems))
-    seed, ids = secrets.token_hex(4), [c["id"] for c in cases]
-    held = initial_split(ids, seed, observations_of(cases))
-    visible = [i for i in ids if i not in held]
-    path.write_text(json.dumps({"seed": seed, "held_out": sorted(held), "visible": visible}, indent=1) + "\n",
-                    encoding="utf-8")
-    return {"seed": seed, "visible": visible, "held_out": sorted(held)}

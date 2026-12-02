@@ -16,8 +16,8 @@ ADDRESSABLE_KINDS = ("adoption", "merge", "improvement")  # the units that write
 def path_of(home):
     return Path(home) / o.LOCAL / OBSERVATIONS
 
-REMINDER = ("A note stays on this machine. A test case or spec written from one is about the skill's instruction "
-            "and never copies the note's words.")
+REMINDER = ("A note stays on this machine. A spec, or anything else written from one, is about the skill's "
+            "instruction and never copies the note's words.")
 REFUSED = ("an earlier version of the logger refused a note holding a backtick or $(; record it again as one "
            "plain line about the instruction")
 
@@ -114,7 +114,8 @@ def listing(home, skill=None, every=False):
         row = skills.setdefault(skill or k, {"open": 0, "addressed": 0, "observations": []})
         row.update(refused=row.get("refused", 0) + n, why_refused=REFUSED)
     addressed = sum(1 for e in found if e["addressed_by"])
-    return {"reminder": REMINDER, "skills": skills,
+    # The one command that shows a note's words: the reminder goes with them, and only when there are some.
+    return {**({"reminder": REMINDER} if skills else {}), "skills": skills,
             "counts": {"open": len(found) - addressed, "addressed": addressed, "refused": sum(refused.values())}}
 
 def cmd_observations(a):

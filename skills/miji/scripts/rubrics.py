@@ -1,9 +1,8 @@
-"""miji rubrics: the two editable rubrics, each named for the decision it serves (ADR 0005). Python 3 stdlib only;
-used by verify.py, candidates.py and organizer.py (`rubric show`).
+"""miji rubric: the selection rubric, for choosing which skills found outside to transfer (ADR 0005). Python 3 stdlib
+only; used by candidates.py and organizer.py (`rubric show`).
 
-Both are Markdown files in MIJIDIR, committed with the manual, created from the base in this skill's assets/ the
-first time they are needed. Each holds exactly one table; text around it is for people and is not read.
-  rubric-accepting-skill-changes.md   | id | kind | line |                      what a change must meet
+It is a Markdown file in MIJIDIR, committed with the manual, created from the base in this skill's assets/ the first
+time it is needed. It holds exactly one table; text around it is for people and is not read.
   rubric-selecting-outside-skills.md  | id | criterion | weight | how to score 0-5 |   how outside skills are compared
 The hash covers only what is read (the rows), so editing the prose around the table changes nothing.
 """
@@ -14,12 +13,9 @@ import organizer as o
 
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
 KINDS = {
-    "acceptance": {"file": "rubric-accepting-skill-changes.md", "columns": ["id", "kind", "line"]},
     "selection": {"file": "rubric-selecting-outside-skills.md",
                   "columns": ["id", "criterion", "weight", "how to score 0-5"]},
 }
-# What a failing line of the acceptance rubric reports, as a kind of failure the verifier names.
-LINE_KINDS = ("special-case", "too-specific", "dropped-behaviour", "grew-without-reason", "shape", "team-rule")
 MAX_WEIGHT = 10
 SEPARATOR = re.compile(r"\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?")
 
@@ -91,15 +87,11 @@ def row_problem(row, kind, seen):
     empty = [k for k, v in row.items() if not v]
     if empty:
         return f"{', '.join(empty)} is empty"
-    if kind == "acceptance" and row["kind"] not in LINE_KINDS:
-        return f"the kind {row['kind']!r} is not one of {', '.join(LINE_KINDS)}"
     if kind == "selection" and not (re.fullmatch(r"[0-9]{1,2}", row["weight"]) and int(row["weight"]) <= MAX_WEIGHT):
         return f"the weight {row['weight']!r} must be a whole number from 0 to {MAX_WEIGHT}"
     return None
 
 def typed(row, kind):
-    if kind == "acceptance":
-        return row
     return {"id": row["id"], "criterion": row["criterion"], "weight": int(row["weight"]),
             "how_to_score": row["how to score 0-5"]}
 
@@ -118,18 +110,18 @@ def ensure(home, kind):
     return path, True
 
 def load(home, kind):
-    """{kind, file, created, hash, lines|criteria} for one rubric, created from the base if missing."""
+    """{kind, file, created, hash, criteria} for the rubric, created from the base if missing."""
     path, created = ensure(home, kind)
     rows = parse(path, kind)
     return {"kind": kind, "file": str(path), "created": created, "hash": rubric_hash(rows),
-            ("lines" if kind == "acceptance" else "criteria"): rows}
+            "criteria": rows}
 
 def cmd_rubric_show(a):
     json.dump(load(Path(a.home).expanduser(), a.kind), sys.stdout, indent=1, ensure_ascii=False)
     print()
 
 def add_rubric_parser(sub):
-    p = sub.add_parser("rubric", help="the acceptance and selection rubrics")
+    p = sub.add_parser("rubric", help="the selection rubric, for skills found outside")
     inner = p.add_subparsers(dest="rubric_cmd", required=True)
     show = inner.add_parser("show", help="create the rubric from its base if missing, check it, print it as JSON")
     show.add_argument("--kind", required=True, choices=sorted(KINDS))

@@ -1,7 +1,6 @@
 """`organizer.py abandon --id <unit>`: a unit the person gave up is taken away by the script, not by a shell. It removes
-the unit's staging folder, the loop's work folder, its review folders (<id>, <id>-spec, <id>-diff) and its records of
-test and verifier runs (local/runs/<id>, which would otherwise make a new unit of the same id look cut), and nothing
-else: never the history, the catalog, the inbox or LIVE. It refuses an applied (or half-applied) unit, an id that is
+the unit's staging folder, its review folders (<id>, <id>-spec, <id>-diff) and the transcripts of its test runs
+(local/runs/<id>), and nothing else: never the history, the catalog, the inbox or LIVE. It refuses an applied (or half-applied) unit, an id that is
 not a plain unit name, and anything reached through a link, and says what it removed."""
 import json
 import sys
@@ -15,8 +14,7 @@ from test_history import Flow  # noqa: E402
 class Abandon(Flow):
     def make_unit(self, unit="improve-notes"):
         stage = write(self.home / "staging" / unit / "UNIT.json", json.dumps({"kind": "improvement", "remove": []}))
-        write(self.home / "local" / "loop" / unit / "work" / "fa-notes" / "SKILL.md", skill_md("fa-notes"))
-        write(self.home / "local" / "runs" / unit / "verify_chain.json", "{}")
+        write(self.home / "local" / "runs" / unit / "a1b2" / "c1.transcript.txt", "a transcript\n")
         for rid in (unit, f"{unit}-spec", f"{unit}-diff"):
             write(self.home / "reviews" / rid / "r1.json", "{}")
         return stage.parent
@@ -44,14 +42,13 @@ class Abandon(Flow):
         p = self.abandon()
         self.assertEqual(p.returncode, 0, p.stderr)
         out = json.loads(p.stdout)
-        self.assertEqual(len(out["removed"]), 6)
-        for gone in (stage, self.home / "local" / "loop" / "improve-notes", self.home / "local" / "runs" / "improve-notes",
-                     *(self.home / "reviews" / r for r in ("improve-notes", "improve-notes-spec", "improve-notes-diff"))):
+        self.assertEqual(len(out["removed"]), 5)
+        for gone in (stage, self.home / "local" / "runs" / "improve-notes", *(self.home / "reviews" / r for r in ("improve-notes", "improve-notes-spec", "improve-notes-diff"))):
             self.assertFalse(gone.exists(), gone)
         for path in kept:
             self.assertTrue(path.exists(), path)
 
-    def test_the_persons_words_are_needed_and_kept(self):
+    def test_the_persons_words_are_needed(self):
         self.make_unit()
         for words in (None, "  "):
             p = self.abandon(words=words)
@@ -59,20 +56,6 @@ class Abandon(Flow):
             self.assertIn("approved-in-chat", p.stderr)
         self.assertTrue((self.home / "staging" / "improve-notes").exists())
         self.assertEqual(self.abandon().returncode, 0)
-        kept = [json.loads(l) for l in (self.home / "local" / "verify_kept.jsonl").read_text().splitlines()]
-        self.assertEqual((kept[0]["unit"], kept[0]["approved_in_chat"]), ("improve-notes", self.WORDS))
-        self.assertEqual((self.home / "local" / "runs" / "verify_kept.jsonl").read_text(),
-                         (self.home / "local" / "verify_kept.jsonl").read_text())
-
-    def test_removing_one_copy_of_the_kept_record_is_noticed(self):
-        self.make_unit()
-        self.assertEqual(self.abandon().returncode, 0)
-        (self.home / "local" / "verify_kept.jsonl").unlink()
-        self.make_unit("improve-other")
-        p = self.abandon("improve-other")
-        self.assertNotEqual(p.returncode, 0)
-        self.assertIn("was cut", p.stderr)
-        self.assertTrue((self.home / "staging" / "improve-other").exists())
 
     def test_an_applied_unit_in_another_letter_case_is_refused(self):
         self.adopt("notes")
@@ -139,12 +122,22 @@ class Abandon(Flow):
 
     def test_a_mijidir_reached_through_a_link_is_refused(self):
         self.make_unit()
-        (self.home / "local" / "loop").rename(self.root / "elsewhere-loop")
-        (self.home / "local" / "loop").symlink_to(self.root / "elsewhere-loop")
+        (self.home / "reviews").rename(self.root / "elsewhere-reviews")
+        (self.home / "reviews").symlink_to(self.root / "elsewhere-reviews")
         p = self.abandon()
         self.assertNotEqual(p.returncode, 0)
         self.assertIn("link", p.stderr)
-        self.assertTrue((self.root / "elsewhere-loop" / "improve-notes").exists())
+        self.assertTrue((self.root / "elsewhere-reviews" / "improve-notes").exists())
+
+    def test_a_runs_folder_reached_through_a_link_is_refused(self):
+        self.make_unit()
+        (self.home / "local" / "runs").rename(self.root / "elsewhere-runs")
+        (self.home / "local" / "runs").symlink_to(self.root / "elsewhere-runs")
+        p = self.abandon()
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn("link", p.stderr)
+        self.assertTrue((self.root / "elsewhere-runs" / "improve-notes").exists())
+        self.assertTrue((self.home / "staging" / "improve-notes").exists())
 
     def test_a_mijidir_that_is_a_link_is_refused(self):
         self.make_unit()
@@ -158,8 +151,6 @@ class Abandon(Flow):
     def test_a_unit_abandoned_can_start_again_under_the_same_id(self):
         self.make_unit()
         self.assertEqual(self.abandon().returncode, 0)
-        import verify_runs as vr
-        self.assertIsNone(vr.chain_problem(self.home / "staging" / "improve-notes"))
         out = self.ok("reviews", "--home", self.home, "--no-open")
         index = (self.home / "reviews" / "index.html").read_text()
         self.assertNotIn("improve-notes", index)

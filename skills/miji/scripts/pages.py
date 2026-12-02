@@ -32,7 +32,7 @@ def is_fetched(item):
 def rename_only_page(plan):
     """True for a skill taken from a source and staged with nothing but the rename: an adoption of one inbox item
     with a non-local origin record, removing nothing live and editing no other file. Nothing was written, so it
-    needs no spec review, and nothing differs, so no tests; it still needs one page, because nobody has seen it."""
+    needs no spec review; it still needs one page, because nobody has seen it."""
     if plan["kind"] != "adoption" or not plan["new"] or plan["removes"] or plan["edits"] or len(plan["inbox"]) != 1:
         return False
     item = plan["inbox"][0]

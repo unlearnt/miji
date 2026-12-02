@@ -47,18 +47,18 @@ NOT_COMMANDS = {  # (file, text): why it is not a command the agent is told to r
         "the text a review page shows, quoted",
     ("miji/references/observations.md", "PY LIVE/miji/scripts/log_use.py <its name> --note - <<'NOTE'"):
         "the note's line goes on standard input; the here-document holds text, not a command",
-    ("miji/references/skill-creator-trigger-test.md", "cd <scratch> && PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=<skill-creator "
+    ("miji-refine/references/skill-creator-trigger-test.md", "cd <scratch> && PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=<skill-creator "
      "folder> python3 -m scripts.run_loop --eval-set MIJIDIR/staging/<id>/trigger-eval.json --skill-path "
      "MIJIDIR/staging/<id>/<fa-name> --model <the model running this session> --max-iterations 1 --runs-per-query 2 "
      "--holdout 0 --report none --results-dir MIJIDIR/staging/<id>/trigger --verbose"):
         "the optional skill-creator trigger test needs a shell the person allows; no miji command runs it",
-    ("miji/references/skill-creator-trigger-test.md", "mktemp -d"): "as above: optional, with a shell the person allows",
-    ("miji/references/skill-creator-trigger-test.md", 'claude -p "<query>"'): "describes what skill-creator runs",
-    ("miji/references/skill-creator-trigger-test.md", "claude -p"): "describes what skill-creator runs",
+    ("miji-refine/references/skill-creator-trigger-test.md", "mktemp -d"): "as above: optional, with a shell the person allows",
+    ("miji-refine/references/skill-creator-trigger-test.md", 'claude -p "<query>"'): "describes what skill-creator runs",
+    ("miji-refine/references/skill-creator-trigger-test.md", "claude -p"): "describes what skill-creator runs",
     ("miji/references/platforms.md", "git config core.symlinks true"): "for the person, on Windows",
-    ("miji/references/platforms.md", "claude -p"): "describes how Claude Code runs a test session",
     ("miji/references/family.md", "npm run code-review"): "an example of text the family scan reads",
-    ("miji/references/test-and-tune.md", "claude -p"): "describes the test runner's own command",
+    ("miji-refine/references/test-cases.md", "claude -p"): "describes the test runner's own command",
+    ("miji-refine/references/other-tools.md", "claude -p"): "names Claude Code's non-interactive command",
     ("miji-transfer/SKILL.md", "git pull"): "describes how a source is updated; `source pull` runs it",
     ("miji/references/family.md", "./.agents/skills/…"): "a path the family scan rewrites, named",
     ("miji/references/family.md", "code-review --ci"): "an example of text the family scan leaves as is",
@@ -163,6 +163,10 @@ def findings(text, rel=None):
     out += [(n, s, why) for n, s in inline_spans(lines, in_block)
             if looks_like_program(s) and (why := verdict(s, shorthand=True)) and not excepted(s)]
     return sorted(out)
+
+def read_folders(root=SKILL_TEXT):
+    """The skill folders whose text the guard reads: every folder under `root` holding a Markdown file."""
+    return sorted({p.relative_to(root).parts[0] for p in Path(root).rglob("*.md")})
 
 def problems(root=SKILL_TEXT):
     """[file:line: command: why] across the skill text."""

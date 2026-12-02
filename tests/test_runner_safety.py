@@ -28,13 +28,13 @@ class CasePaths(RunnerFlow):
                       "cannot be inside it", "forward slashes", "x/../y", "opencode.json"):
             self.assertIn(words, out)
 
-    def test_ids_are_skill_name_words_and_reserved_names_are_refused(self):
+    def test_ids_are_skill_name_words(self):
         self.unit()
-        for n, cid in enumerate(("fitted-to-tests", "..", "-rf", "Upper")):
+        for n, cid in enumerate(("..", "-rf", "Upper")):
             write(self.staged / "evals" / f"x{n}.json", json.dumps(
                 {"id": cid, "job": "write", "request": "case:x do", "checklist": [{"id": "f", "text": "t", "kind": "fact"}]}))
         out = self.fails_test("--check")
-        self.assertEqual(out.count("must be lowercase words"), 4)
+        self.assertEqual(out.count("must be lowercase words"), 3)
 
     def test_a_request_that_looks_like_an_option_is_refused(self):
         self.unit()
@@ -216,7 +216,6 @@ class Jobs(RunnerFlow):
         self.unit()
         for cid in ("c1", "c2", "c3"):
             self.case(cid)
-        self.split([], ["c1", "c2", "c3"])
         self.configure(answers={"c1": GOOD, "c2": {"old": ["bad"], "new": ["good"]},
                                 "c3": {"old": ["good"], "new": ["bad", "good"]}})
 
@@ -225,7 +224,7 @@ class Jobs(RunnerFlow):
         direct = self.run_test()
         shutil.rmtree(self.stub / "counts")
         out = self.by_jobs(self.home / "local" / "jobs" / "one")
-        for key in ("cases", "counts", "blocking", "coverage"):
+        for key in ("cases", "counts", "flagged", "coverage"):
             self.assertEqual(out[key], direct[key], key)
         self.assertEqual((out["mode"], out["before_from_cache"]), ("sub-agents", 0))
         self.assertIn("sub-agents", (self.home / "staging" / "improve-foo" / "RESULTS.md").read_text())

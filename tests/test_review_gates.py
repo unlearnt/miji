@@ -1,5 +1,5 @@
-"""Review of the text pass: apply requires the spec review (or SPEC.md on the one page), (the test results gate is
-in test_runner_gate.py), stamping never shows as a change for any skill, and messages say MIJIDIR."""
+"""Review of the text pass: apply requires the spec review (or SPEC.md on the one page), (test results are shown,
+never required: test_runner_gate.py), stamping never shows as a change for any skill, and messages say MIJIDIR."""
 import json
 import unittest
 
@@ -11,10 +11,7 @@ class SpecGate(Flow):
     def diff_review(self, unit, *extra):
         stage = self.home / "staging" / unit
         spec = json.loads((stage / "UNIT.json").read_text())
-        self.verify_if_ready(unit)
         items = [*self.unit_doc(unit), *extra]
-        if (stage / "VERIFY.md").is_file():
-            items += ["--doc", "Verify", stage / "VERIFY.md"]
         results = stage / "RESULTS.md"
         if results.is_file() and str(results) not in map(str, extra):
             items += ["--doc", "Results", results]

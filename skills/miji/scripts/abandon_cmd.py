@@ -3,11 +3,10 @@ only; imported by organizer.py, which provides the `abandon` command.
 
     abandon --home MIJIDIR --live LIVE --id <unit>
 
-Removes, when present, exactly: MIJIDIR/staging/<unit>, MIJIDIR/local/loop/<unit> (the loop's work folder),
-MIJIDIR/reviews/<unit>, <unit>-spec and <unit>-diff, and MIJIDIR/local/runs/<unit> (the records of its test and
-verifier runs, which would make a new unit of the same id look as if its records were cut). Never the history, the
-catalog, the inbox or LIVE. It needs the person's words (--approved-in-chat). Before anything goes, one line keeps
-the fact of the unit's verifier runs (verify_kept.py), so a later unit for the same skill shows them. Refused for a unit the history shows applied or half applied, or when an entry cannot be
+Removes, when present, exactly: MIJIDIR/staging/<unit>, MIJIDIR/reviews/<unit>, <unit>-spec and <unit>-diff, and
+MIJIDIR/local/runs/<unit> (the transcripts and grader replies of its test runs).
+Never the history, the catalog, the inbox or LIVE. It needs the person's words (--approved-in-chat). Refused for a
+unit the history shows applied or half applied, or when an entry cannot be
 read; for an id that is not a plain unit name; and when any folder on the way, or the folder itself, is a link. A
 link inside a removed folder is removed, never followed. Prints what it removed.
 """
@@ -17,8 +16,7 @@ from pathlib import Path
 import organizer as o
 
 def unit_folders(home, unit):
-    return [home / "staging" / unit, home / o.LOCAL / "loop" / unit,
-            *(home / "reviews" / r for r in o.review_ids(unit)), home / o.LOCAL / "runs" / unit]
+    return [home / "staging" / unit, *(home / "reviews" / r for r in o.review_ids(unit)), home / o.LOCAL / "runs" / unit]
 
 def refuse_applied(home, unit):
     import history as h
@@ -52,17 +50,15 @@ def cmd_abandon(a):
     folders = unit_folders(home, unit)
     for folder in folders:
         refuse_links(home, folder)
-    import verify_kept
-    kept = verify_kept.keep(home, unit, words)  # the fact of its verifier runs outlives its folders
     removed = []
     for folder in folders:
         if folder.is_dir():
             shutil.rmtree(folder)  # rmtree removes a link inside the folder and never follows it
             removed.append(o.record_path(folder, o.project_of(home)))
-    print(json.dumps({"unit": unit, "removed": removed, "kept": kept}))
+    print(json.dumps({"unit": unit, "removed": removed}))
 
 def add_abandon_parser(sub):
-    p = sub.add_parser("abandon", help="remove a unit the person gave up: its staging, work, review and run folders")
+    p = sub.add_parser("abandon", help="remove a unit the person gave up: its staging, review and test-run folders")
     p.add_argument("--home", required=True)
     p.add_argument("--live", required=True)
     p.add_argument("--id", required=True, help="the unit")

@@ -15,7 +15,7 @@ TOOL is `../miji/scripts/organizer.py` relative to this skill's folder; if it is
 
 ## The usage log
 
-Evidence comes from `MIJIDIR/local/usage.jsonl`: one line per skill use, with the time and the skill's name, kept on this machine and never committed. Each logged skill carries one marked line just after its frontmatter telling the agent to run miji's logger with the skill's name; the logger prints nothing. Every editable skill in the project is logged except miji's own six (never modified, never candidates) and linked skills. Never write the log by hand or read it into context; ask TOOL for a summary.
+Evidence comes from `MIJIDIR/local/usage.jsonl`: one line per skill use, with the time and the skill's name, kept on this machine and never committed. Each logged skill carries one marked line just after its frontmatter telling the agent to run miji's logger with the skill's name; the logger prints nothing. Every editable skill in the project is logged except miji's own seven (never modified, never candidates) and linked skills. Never write the log by hand or read it into context; ask TOOL for a summary.
 
 Logging is on when the scan shows `logs_usage: true` for skills. The miji skill asks the person about it once on each machine and turns it on with its `logging` command; this skill only reads the log. If logging is off, say so, and say how to turn it on: ask miji to turn on usage logging (it explains what that does and asks first). The line runs a POSIX shell command and `python3`; where either is missing, as on a plain Windows setup, nothing is logged.
 

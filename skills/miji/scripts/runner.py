@@ -2,7 +2,8 @@
 one small table, so the agent running miji never holds raw transcripts. Python 3 stdlib only.
 
 Imported by organizer.py, which provides the `test` command. The case files are read by cases.py, sessions and
-scratch projects are in sessions.py, and the table and the check apply makes are in results.py.
+scratch projects are in sessions.py, and the table is in results.py. It runs only when the person asked for it
+(miji-refine); nothing waits on its results.
 """
 import atexit, hashlib, json, os, random, secrets, shlex, shutil, signal, sys, time
 from concurrent.futures import ThreadPoolExecutor
@@ -10,10 +11,9 @@ from pathlib import Path
 
 import organizer as o
 import sessions as s
-from cases import (HELD_OUT_RUNS, RESULTS_JSON, RESULTS_MD, cmd_check, cmd_split, coverage, held_out, link_problems,
-                   load_cases, local_dir, local_path, observations_of, read_split, scratch_root)
-from results import (FORMAT, before_skills, build_table, bound_to, case_file_owners, extras_for, markdown, no_tests_markdown,
-                     real_reason)
+from cases import (RESULTS_JSON, RESULTS_MD, cmd_check, coverage, link_problems, load_cases, local_dir, local_path,
+                   scratch_root)
+from results import FORMAT, before_skills, build_table, bound_to, extras_for, markdown
 
 SIDES = ("before", "after")
 WITHOUT = "without"
@@ -23,8 +23,6 @@ DEFAULT_WORKERS = 4
 DEFAULT_TIMEOUT_SECONDS = 900
 GRADE_TRIES = 2  # a malformed reply is asked again once, then recorded as ungraded
 STATE_FILE = "state.json"
-VISIBLE_RUNS = "visible_runs.json"  # in the unit's staging folder, beside the held-out count
-HELD_OUT_SHOWN = "held_out_shown.json"  # how often --show-held-out printed held-out rows to the agent
 JOB_REPLY = "When you have written the result where `write_result_to` says, reply with the single word: done."
 JOBS_HOME = "jobs"  # job folders live in MIJIDIR/local/jobs/<name>/
 
@@ -42,10 +40,8 @@ def context(a):
     cases, jobs, problems = load_cases(plan["new"])
     if problems:
         sys.exit("The test cases have problems (see `test --check`): " + "; ".join(problems))
-    split = read_split(plan["new"])
     ctx = {"home": home, "live_dir": live_dir, "project": project.resolve(), "plan": plan, "unit": a.id,
            "dotdir": live_dir.parent.name, "cases": {c["id"]: c for c in cases}, "all_cases": cases, "jobs": jobs,
-           "held": held_out([c["id"] for c in cases], split, observations_of(cases)),
            "model": s.check_model(a.model or os.environ.get(MODEL_ENV)), "grader_model": s.check_model(a.grader_model),
            "runs": a.runs, "allow_shell": a.allow_shell, "workers": a.workers, "timeout": a.timeout,
            "keep_scratch": a.keep_scratch, "scratch": scratch_root(home), "manual": h.manual(home),
@@ -307,7 +303,7 @@ def side_summary(ctx, state, cid, side):
 
 def raw_case(ctx, state, cid):
     sides = {side: side_summary(ctx, state, cid, side) for side in state["sides"]}
-    raw = {"id": cid, "job": ctx["cases"][cid]["job"], "set": "held-out" if cid in ctx["held"] else "visible",
+    raw = {"id": cid, "job": ctx["cases"][cid]["job"],
            "before": sides["before"]["outcomes"], "after": sides["after"]["outcomes"],
            "without": sides[WITHOUT]["outcomes"] if WITHOUT in sides else None,
            "errors": {k: v["errors"] for k, v in sides.items() if v.get("errors")}}
@@ -318,69 +314,28 @@ def raw_case(ctx, state, cid):
                            for j, v in sides["after"]["judgment"].items()}
     return raw
 
-def verify_chain(stage):
-    """The running hash of the verifier's runs so far, kept here too, so a record of runs cut afterwards is noticed."""
-    import verify_runs
-    return verify_runs.chain(stage)
-
 def finish(ctx, state):
     save_cache(ctx, state)
     with_case, without_case = coverage(ctx["all_cases"], ctx["jobs"])
     data = {"format": FORMAT, "unit": ctx["unit"], "skill": ctx["plan"]["new"].name, "mode": state["mode"],
-            "set": state["set"], "complete": set(state["selected"]) == set(ctx["cases"]),
-            "raw_cases": [raw_case(ctx, state, cid) for cid in state["selected"]],
-            "all_cases": sorted(ctx["cases"]), "held_out": sorted(ctx["held"]),
+            "raw_cases": [raw_case(ctx, state, cid) for cid in state["selected"]], "all_cases": sorted(ctx["cases"]),
             "commands": {k: {"kind": ctx[f"{k}_kind"], "sha256": hashlib.sha256(json.dumps(ctx[k]).encode()).hexdigest()}
                          for k in ("session", "grader")},
             "coverage": {"with_case": with_case, "without_case": without_case},
             "models": {"test": ctx["model"] or "tool default", "grader": ctx["grader_model"]},
             "cost": {"sessions": state["sessions"], "wall_seconds": round(state["wall_seconds"], 1), **state["spent"]},
-            "held_out_runs": state["held_out_runs"], "visible_runs": count_run(ctx, state["set"] == "visible", "visible"),
-            "held_out_shown": count_run(ctx, False, "shown"),
-            "loop": (ctx["plan"]["stage"] / "LOOP.json").is_file(), "skipped_links": state["skipped_links"],
-            "left_out": state.get("left_out", []), "before_from_cache": len(state["cached"]),
-            "bound": bound_to(ctx["plan"], ctx["live_dir"]), "verify_runs": verify_chain(ctx["plan"]["stage"])}
+            "skipped_links": state["skipped_links"], "left_out": state.get("left_out", []),
+            "before_from_cache": len(state["cached"]), "bound": bound_to(ctx["plan"], ctx["live_dir"])}
     table = build_table(data, extras_for(ctx["plan"], ctx["live_dir"], ctx["manual"]))
     stage = ctx["plan"]["stage"]
     (stage / RESULTS_JSON).write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
     (stage / RESULTS_MD).write_text(markdown(table), encoding="utf-8")
-    write_run_record(ctx, state, data)
-    if data["loop"] and data["set"] == "visible":
-        import loop
-        loop.judged(ctx["plan"], o.file_sha(stage / RESULTS_JSON), table)
     return {**table, "results": str(stage / RESULTS_MD)}
-
-def failures(ctx, state, cid):
-    """Why the latest failing run of a case on the new version failed: each item that failed, with the reason."""
-    case = ctx["cases"][cid]
-    failed = [r for r in side_runs(state, cid, "after") if run_outcome(state, r, case) == "fail"]
-    if not failed:
-        return []
-    run, texts = failed[-1], {i["id"]: i["text"] for i in case["checklist"]}
-    first = next((g for g in grades_of(state, run) if g["pass_no"] == 1 and g["reply"]), None)
-    found = [(k, v["reason"]) for k, v in run["files"].items() if not v["pass"]]
-    found += [(k, v["reason"]) for k, v in (first["reply"] if first else {}).items()
-              if not v["pass"] and next(i for i in case["checklist"] if i["id"] == k)["kind"] == "fact"]
-    return [{"item": k, "text": texts[k], "reason": why} for k, why in found]
-
-def write_run_record(ctx, state, data):
-    """local/runs/<unit>/record-<results hash>.json: what these results were made from (so only results with a
-    record are reused), and why each visible case failed on the new version (for the optimizer's brief). Never
-    anything about a held-out case."""
-    sha = o.file_sha(ctx["plan"]["stage"] / RESULTS_JSON)
-    visible = [c for c in state["selected"] if c not in ctx["held"]]
-    record = {"results_sha256": sha, "bound": data["bound"], "model": data["models"]["test"],
-              "grader_model": ctx["grader_model"], "runs": state["runs_per_side"], "set": state["set"],
-              "visible_failures": {c: {"request": ctx["cases"][c]["request"], "failed": failures(ctx, state, c)}
-                                   for c in visible if failures(ctx, state, c)}}
-    (local_dir(ctx["home"], "runs", ctx["unit"]) / f"record-{sha[:16]}.json").write_text(
-        json.dumps(record, indent=1), encoding="utf-8")
 
 # ---------- a new run ----------
 
-def selected_ids(ctx, which):
-    ids = [c["id"] for c in ctx["all_cases"]]
-    return [i for i in ids if which == "all" or (i in ctx["held"]) == (which == "held-out")]
+def selected_ids(ctx):
+    return [c["id"] for c in ctx["all_cases"]]
 
 def refuse_unagreed_shell(ctx, selected, mode):
     if ctx["allow_shell"] or mode == "sub-agents":
@@ -388,59 +343,18 @@ def refuse_unagreed_shell(ctx, selected, mode):
         pages.refuse_unreviewed_shell(ctx["home"], ctx["plan"], sub_agents=mode == "sub-agents")
     need = [c for c in selected if ctx["cases"][c].get("needs_shell")]
     if need and not ctx["allow_shell"]:
-        named = [c for c in need if c not in ctx["held"]]
-        hidden = len(need) - len(named)
-        which = ", ".join(named + ([f"{hidden} held-out case(s)"] if hidden else []))
-        sys.exit(f"{which} need a shell. Ask the person whether test sessions may run shell commands (with a shell "
+        sys.exit(f"{', '.join(need)} need a shell. Ask the person whether test sessions may run shell commands (with a shell "
                  "a session can do anything the person can); only if they agree, pass --allow-shell.")
 
-def count_run(ctx, counted, which):
-    """How often this unit's held-out set was run (counted when a run starts: starting one is a consultation), or
-    its visible set alone (counted when a run finishes), or held-out rows were printed to the agent. Kept in the
-    unit's staging folder and carried in RESULTS.json, so removing the counter file does not reset it."""
-    stage = ctx["plan"]["stage"]
-    path, key = {"held-out": (stage / HELD_OUT_RUNS, "held_out_runs"), "visible": (stage / VISIBLE_RUNS, "visible_runs"),
-                 "shown": (stage / HELD_OUT_SHOWN, "held_out_shown")}[which]
-    counts = []
-    for f in (path, stage / RESULTS_JSON):
-        try:
-            data = json.loads(f.read_text(encoding="utf-8")) if f.is_file() else 0
-            counts.append(int(data.get(key, 0) if isinstance(data, dict) else data))
-        except (ValueError, TypeError):
-            continue
-    n = max(counts, default=0)
-    if counted:
-        n += 1
-        path.write_text(json.dumps(n), encoding="utf-8")
-    return n
-
-def results_say_loop(stage):
-    try:
-        return json.loads((stage / RESULTS_JSON).read_text(encoding="utf-8")).get("loop") is True
-    except (OSError, ValueError, AttributeError):
-        return False
-
 def new_state(ctx, a, mode):
-    selected = selected_ids(ctx, a.set)
-    if not selected:
-        sys.exit(f"No case is in the {a.set} set.")
+    selected = selected_ids(ctx)
     refuse_unagreed_shell(ctx, selected, mode)
-    in_loop = (ctx["plan"]["stage"] / "LOOP.json").is_file()
-    if in_loop:
-        import loop
-        loop.check_judge(ctx["plan"], a, ctx["model"])
-    elif results_say_loop(ctx["plan"]["stage"]) and not getattr(a, "from_verify", False):
-        sys.exit("The results say the improvement loop worked on this unit, and its record (LOOP.json) is gone. Put it "
-                 "back before running anything: the loop runs only `--set visible`, and the full run is `verify`'s.")
     sides = [*SIDES, *([WITHOUT] if a.without_skill else [])]
-    state = {"mode": mode, "set": a.set, "selected": selected, "sides": sides,
+    state = {"mode": mode, "selected": selected, "sides": sides,
              "runs_per_side": a.runs, "runs": [], "grades": [], "cached": load_cache(ctx, selected, mode),
              "sessions": {"test": {}, "grader": {}}, "spent": {}, "wall_seconds": 0.0,
-             "held_out_runs": count_run(ctx, bool(ctx["held"] & set(selected)), "held-out"),
              "skipped_links": [], "left_out": [], "params": params_of(a),
              "bound": bound_to(ctx["plan"], ctx["live_dir"])}
-    if in_loop and a.set == "visible" and not getattr(a, "from_verify", False):
-        loop.started(ctx["plan"])
     for cid in selected:
         for side in sides:
             if not (side == "before" and cid in state["cached"]):
@@ -449,7 +363,7 @@ def new_state(ctx, a, mode):
     return state
 
 PARAMS = ("model", "grader_model", "runs", "session_command", "grader_command", "allow_shell", "workers",
-          "timeout", "set", "without_skill", "keep_scratch", "i_own_this_command", "session_output", "grader_output")
+          "timeout", "without_skill", "keep_scratch", "i_own_this_command", "session_output", "grader_output")
 
 def params_of(a):
     return {k: getattr(a, k) for k in PARAMS}
@@ -457,14 +371,14 @@ def params_of(a):
 def command_found(argv, what):
     if not shutil.which(argv[0]):
         sys.exit(f"`{argv[0]}` ({what}) was not found, so test sessions cannot start here. If this tool can start "
-                 "sub-agents, use --emit-jobs and --collect instead. With neither, tests cannot run here: a unit "
-                 "that needs them goes ahead only if the person accepts that by name (no_tests_reason).")
+                 "sub-agents, use --emit-jobs and --collect instead. With neither, tests cannot run here; nothing "
+                 "else waits on them.")
 
 # ---------- the modes ----------
 
 def cmd_plan(a):
     ctx = context(a)
-    selected = selected_ids(ctx, a.set)
+    selected = selected_ids(ctx)
     cached = load_cache(ctx, selected, "direct")
     sides = 2 + bool(a.without_skill)
     per_run = lambda cid: (any(i["kind"] in ("fact", "judgment") for i in ctx["cases"][cid]["checklist"]) +
@@ -570,25 +484,6 @@ def cmd_collect(a):
     (folder / STATE_FILE).unlink()
     return finish(ctx, state)
 
-def cmd_no_tests(a):
-    """Write RESULTS.md saying, in the person's words from UNIT.json, why tests were not run."""
-    import apply as ap
-    home, live_dir = Path(a.home).expanduser(), Path(a.live).expanduser().resolve()
-    plan = ap.unit_plan(home, live_dir, Path(os.path.abspath(Path(a.live).expanduser())).parent.parent, a.id)
-    if not real_reason(plan["no_tests_reason"]):
-        sys.exit("Write the person's reason, in their words, as \"no_tests_reason\" in UNIT.json first.")
-    if a.sub_agents is None:
-        sys.exit("State whether your tool can start other agents (sub-agents): add --sub-agents yes or --sub-agents no. "
-                 "With sub-agents the cases can run through --emit-jobs and --collect; the answer goes on the page.")
-    from results import NO_TESTS_FILE, cases_not_run
-    not_run = cases_not_run(plan, a.sub_agents) if plan["new"] else 0
-    if (plan["stage"] / RESULTS_JSON).exists():
-        sys.exit(f"{plan['stage'] / RESULTS_JSON} exists: tests were run, so remove \"no_tests_reason\".")
-    (plan["stage"] / NO_TESTS_FILE).write_text(json.dumps({"sub_agents": a.sub_agents}), encoding="utf-8")
-    out = plan["stage"] / RESULTS_MD
-    out.write_text(no_tests_markdown(plan["id"], plan["no_tests_reason"], not_run, a.sub_agents), encoding="utf-8")
-    return {"results": str(out)}
-
 def cmd_clean(a):
     root = scratch_root(Path(a.home).expanduser())
     shutil.rmtree(root, ignore_errors=True)
@@ -601,14 +496,8 @@ def cmd_test(a):
         sys.exit("Name the unit with --id (or, with --check, a skill folder with --skill).")
     if a.id:
         o.unit_id(a.id)
-    a.set = a.set or "all"
     fn = next((f for name, f in MODES if getattr(a, name)), cmd_run)
-    out = fn(a)
-    shown = a.show_held_out and public(out) is not out
-    if shown:  # for the person's own inspection; counted, and VERIFY.md says how often
-        import apply as ap
-        count_run({"plan": {"stage": ap.stage_folder(Path(a.home).expanduser(), a.id)}}, True, "shown")
-    json.dump(out if a.show_held_out else public(out), sys.stdout)
+    json.dump(fn(a), sys.stdout)
     print()
 
 def cmd_can_run(a):
@@ -628,30 +517,11 @@ def cmd_can_run(a):
             "grader_found": grader, "layout_ok": layout, "temp_outside_home": outside,
             "sub_agents": "The script cannot see whether this tool starts sub-agents: state it with --sub-agents yes|no. "
                           "If it does, the sub-agent route (--emit-jobs, --collect) works without a command.",
-            "neither": "With neither, test sessions cannot run here: write no case that cannot run, or keep cases "
-                       "marked as not run on this machine (the no-tests route), and accept not-verified by name."}
+            "neither": "With neither, test sessions cannot run here. Cases may still be written and kept for a "
+                       "machine that can run them; no change waits on them."}
 
-def public(out):
-    """A table as the agent running miji may see it: held-out cases only as counts, by status. RESULTS.md, for the
-    person's page, keeps every row; --show-held-out prints them, for the person's own inspection."""
-    rows = out.get("cases") if isinstance(out, dict) else None
-    if not isinstance(rows, list):
-        return out
-    held = {r["id"] for r in rows if r.get("set") == "held-out"}
-    if not held:
-        return out
-    statuses = {}
-    for r in rows:
-        if r["id"] in held:
-            statuses[r["status"]] = statuses.get(r["status"], 0) + 1
-    blocking = [b for b in out["blocking"] if b["case"] not in held]
-    hidden = len(out["blocking"]) - len(blocking)
-    return {**out, "cases": [r for r in rows if r["id"] not in held], "noisy": [c for c in out["noisy"] if c not in held],
-            "held_out": {"cases": len(held), "statuses": statuses},
-            "blocking": blocking + ([{"case": "held-out", "status": f"{hidden} held-out case(s)"}] if hidden else [])}
-
-MODES = (("can_run", cmd_can_run), ("check", cmd_check), ("split", cmd_split), ("plan", cmd_plan), ("clean", cmd_clean),
-         ("no_tests", cmd_no_tests), ("emit_jobs", cmd_emit), ("collect", cmd_collect))
+MODES = (("can_run", cmd_can_run), ("check", cmd_check), ("plan", cmd_plan), ("clean", cmd_clean),
+         ("emit_jobs", cmd_emit), ("collect", cmd_collect))
 
 def add_test_parser(sub):
     p = sub.add_parser("test", help="run a staged skill's test cases before and after the unit")
@@ -662,17 +532,10 @@ def add_test_parser(sub):
     mode = p.add_mutually_exclusive_group()
     mode.add_argument("--can-run", action="store_true", help="say which routes can run test sessions here; start nothing")
     mode.add_argument("--check", action="store_true", help="validate the cases; run nothing")
-    mode.add_argument("--split", action="store_true", help="hold some cases out, once, before any tuning")
     mode.add_argument("--plan", action="store_true", help="say how many sessions a run would start; write nothing")
     mode.add_argument("--clean", action="store_true", help="remove the scratch projects")
-    mode.add_argument("--no-tests", action="store_true", help="write RESULTS.md from UNIT.json's no_tests_reason")
     mode.add_argument("--emit-jobs", metavar="DIR", help="write job files for sub-agents instead of starting sessions")
     mode.add_argument("--collect", metavar="DIR", help="read the sub-agents' results and continue")
-    p.add_argument("--set", choices=("visible", "held-out", "all"),
-                   help="which cases run (default all; a unit in the improvement loop runs --set visible, and verify "
-                        "makes the full run)")
-    p.add_argument("--show-held-out", action="store_true",
-                   help="print held-out cases row by row: for the person's own inspection, never for the loop")
     p.add_argument("--without-skill", action="store_true", help="also run each case with the skill absent")
     p.add_argument("--runs", type=int, default=1, help="runs per case on each side (the same on both)")
     p.add_argument("--model", help=f"model for test sessions (default: ${MODEL_ENV}, else the tool's own default)")
@@ -687,7 +550,7 @@ def add_test_parser(sub):
     p.add_argument("--grader-output", choices=("json", "text"), default="json")
     p.add_argument("--allow-shell", action="store_true", help="only after the person agreed")
     p.add_argument("--sub-agents", choices=("yes", "no"),
-                   help="with --can-run or --no-tests: whether your tool can start other agents, as you state it")
+                   help="with --can-run: whether your tool can start other agents, as you state it")
     p.add_argument("--keep-scratch", action="store_true", help="keep the scratch projects of runs that did not pass")
     p.add_argument("--workers", type=int, default=DEFAULT_WORKERS)
     p.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT_SECONDS, help="seconds per session")

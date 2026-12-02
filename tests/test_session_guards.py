@@ -115,7 +115,7 @@ class BeforeSide(TransformBase):
         write(self.home / "inbox" / "alpha" / "SKILL.md", skill_md("alpha", "VERSION: neworiginal\n"))
         write(self.home / "inbox" / "alpha.origin.json", json.dumps(ORIGIN))
         stage = self.stage("update-alpha", "fa-alpha", body="VERSION: new\n", remove=["fa-alpha"],
-                           inbox=["alpha"], kind="improvement", tests_reason=False)
+                           inbox=["alpha"], kind="improvement")
         spec = {**json.loads((stage / "UNIT.json").read_text()), "transform": True}
         (stage / "UNIT.json").write_text(json.dumps(spec))
         write(stage / "SUGGESTIONS.md", "None.\n")
@@ -128,8 +128,10 @@ class BeforeSide(TransformBase):
         write(stage / "SPEC.md", "# Spec\n" + "".join(
             f"\n## Absorbed: {n}\n\n| Job or rule | Status |\n| --- | --- |\n| its job | kept |\n"
             for n in ("fa-alpha", "alpha")))
-        err = self.apply_reviewed("update-alpha", tests_reason=False).stderr
-        self.assertIn("another state of this unit (before changed since)", err)
+        p = self.apply_reviewed("update-alpha")
+        self.assertEqual(p.returncode, 0, p.stderr)
+        from shown_results import STALE
+        self.assertIn(STALE, self.diff_page("update-alpha"))
 
 
 if __name__ == "__main__":

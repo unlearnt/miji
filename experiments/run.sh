@@ -45,5 +45,5 @@ for group in "$RUN/sources/mattpocock-skills/skills"/*; do copy_skills "$group";
 git -C "$RUN/project" init -q
 git -C "$RUN/project" add -A
 git -C "$RUN/project" -c user.name=trial -c user.email=trial@example.invalid -c commit.gpgsign=false commit -q -m "chore: starting point for the miji trial"
-echo "Ready: $RUN/project ($COPIED skills copied, plus miji's own six)"
+echo "Ready: $RUN/project ($COPIED skills copied, plus miji's own seven)"
 echo "Open that folder in your agent tool and call the miji skill."

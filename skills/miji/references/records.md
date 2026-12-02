@@ -17,7 +17,7 @@ history/20261127T142530Z-merge-b-into-a-3f9a1c2e/
   before/files/     the old version of every other file it edited, at its project path (absent if new)
   after/skills/     the skill it put live
   after/files/      the new version of every other file it edited
-  unit/             what was staged besides the skill: SPEC.md, UNIT.json, OVERLAP.json, RESULTS.json, RESULTS.md, changes.json (the edits are kept once, in before/files and after/files)
+  unit/             what was staged besides the skill: SPEC.md, UNIT.json, OVERLAP.json, changes.json and anything else beside them (the edits are kept once, in before/files and after/files)
   reviews/<id>-spec/ the unit's review folders (r<N>.html, r<N>.json, r<N>.feedback.txt per round):
   reviews/<id>-diff/ the spec review and the one it was applied on
   batch/            in each entry of a family adopted together: a copy of its BATCH.json and OVERLAP.json; the
@@ -85,14 +85,14 @@ Skills in the project's other skills folders (`elsewhere_in_project`), listed by
 ## Requires
 <each outside program in catalog-data's top-level `requires` (detected, check each)>: needed by <its `skills`>; installed here: <its `installed`, yes / no>
 ## miji's own tools
-`miji`, `miji-transfer`, `miji-transform`, `miji-forge`, `miji-cultivate`, `miji-cleanse`: the skills that keep this catalog. Not part of your manual.
+`miji`, `miji-transfer`, `miji-transform`, `miji-forge`, `miji-cultivate`, `miji-cleanse`, `miji-refine`: the skills that keep this catalog. Not part of your manual.
 ```
 
 Choose groups from what the skills actually do, and keep them stable between runs so the doc does not reshuffle every time. Update only the entries that changed.
 
 ## Changelog
 
-The changelog is the readable summary of the history: one file per entry, `MIJIDIR/changelog/<entry name>.md`, the same name `apply` printed for the entry, so the two always match and two branches do not collide. The diff is derivable from the entry (its `before/` and `after/`), so save no `.diff` beside it; show the person a diff when they ask, on a review page (`review --diff` for each file of the two sides). Records keep paths relative to the project (`~/...` for the home folder), never a person's absolute paths. The spec and test notes are in the entry's `unit/`; link to them rather than copying them.
+The changelog is the readable summary of the history: one file per entry, `MIJIDIR/changelog/<entry name>.md`, the same name `apply` printed for the entry, so the two always match and two branches do not collide. The diff is derivable from the entry (its `before/` and `after/`), so save no `.diff` beside it; show the person a diff when they ask, on a review page (`review --diff` for each file of the two sides). Records keep paths relative to the project (`~/...` for the home folder), never a person's absolute paths. The spec is in the entry's `unit/`; link to it rather than copying it.
 
 ```markdown
 # <entry name> · <type>: <one-line summary>
@@ -102,8 +102,6 @@ Skills: <names affected, old and new>
 ## Why (decisions the person made)
 ## Review
 Spec approved in round N, diff approved in round N. (Or: simple adoption, approved in chat; archive, list approved in round N; restore of a version an approved unit left, approved in chat; observed, no approval.) Record: history/<entry name>/ENTRY.json.
-## Testing
-The results table from RESULTS.md (cases, before, after, status), the models named in it, and any loss the person accepted, with their reason; the description before and after with its scores. If tests could not run, the person's no_tests_reason. For other units: not tested, the person's choice.
 ## Restoring
 The earlier version is in history/<entry name>/before/. To get it back, stage a restore unit from this entry (see below).
 ```

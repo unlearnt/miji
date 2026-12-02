@@ -24,7 +24,7 @@ An observation is one short note that a skill did badly in real use: the person 
 
 The logging line each stamped skill carries says when: if the person corrects the result, or an instruction proves wrong, missing or unclear, the agent runs the same command again ending `--note - <<'NOTE'`, then the note on the next line, then `NOTE` on a line of its own. The quoted here-document hands the note over on standard input, so the shell changes nothing in it, apostrophes included. The note is one line about the instruction: no code, names or the person's words. The logger keeps the first non-empty line, at most 200 characters (a longer note is cut and marked), and takes out backticks (a name in backticks is kept as the plain name). A note waits two seconds at most for its line, then gives up silently. A stored note goes to `MIJIDIR/local/observations.jsonl` with the time, the skill's name and a short id. That folder ignores itself in git, so observations are never committed and never sent anywhere: each person's stay on their machine.
 
-miji's own six skills carry no line; when one does badly, record it by hand (on a machine whose person said yes):
+miji's own seven skills carry no line; when one does badly, record it by hand (on a machine whose person said yes):
 
 ```bash
 PY LIVE/miji/scripts/log_use.py <its name> --note - <<'NOTE'
@@ -45,7 +45,7 @@ When the person asks about one skill, list its notes:
 PY TOOL observations --home MIJIDIR --skill <name>
 ```
 
-It prints each open observation (`id`, `date`, `note`) with counts, under the skill's current name even when the notes were recorded under one it had before; `--all` adds the ones already addressed and the history entry that addressed each, and `refused` counts notes the logger would not store. Read the notes to the person in your own words if they ask; never paste them into a spec, a test case, the catalog, the changelog or any staged file, because staging moves into the history, which is committed.
+It prints each open observation (`id`, `date`, `note`) with counts, under the skill's current name even when the notes were recorded under one it had before; `--all` adds the ones already addressed and the history entry that addressed each, and `refused` counts notes the logger would not store. Read the notes to the person in your own words if they ask; never paste them into a spec, the catalog, the changelog or any staged file, because staging moves into the history, which is committed.
 
 ## Addressing them in an improvement
 
@@ -59,8 +59,4 @@ An improvement driven by observations names their ids in its `UNIT.json`:
 
 Improving a pending skill adopts it in the same unit: kind `adoption`, the pending skill under `remove` or `inbox`, the changed `fa-<name>` staged, on the full path.
 
-## Each addressed observation becomes a test case
-
-For each observation the improvement addresses, write one test case in the staged skill's `evals/` before changing its text (the case format is in `miji-cultivate`'s `references/improvement-loop.md`), naming it with `"observation": "<id>"`, which keeps it visible to the loop and lets the verifier check it is fixed: a request that reaches the instruction that went wrong, and a checklist a good result must meet there. Write it from what the instruction got wrong, in general terms, not from the note's words or the person's work. The test runner runs it before and after like any case, so the set grows from the skill's real failures.
-
-When the person asks to improve a skill from its observations, `miji-cultivate` does it: the loop (optimizer, judge, verifier) works on a staged copy within a budget the person agrees, and the unit comes back for the diff review.
+When the person asks to improve a skill from its observations, `miji-cultivate` does it: the change is drafted with them in staging and comes back for the spec and diff reviews.

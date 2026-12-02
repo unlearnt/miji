@@ -1,5 +1,5 @@
-"""Third review of the test runner: output contracts, the no-tests route, signals, the held-out set across a
-unit, custom commands, what produced the results, permission denials, and the lows and mutants it listed."""
+"""Third review of the test runner: output contracts, signals, custom commands,
+what produced the results, permission denials, and the lows and mutants it listed."""
 import json
 import os
 import re
@@ -14,7 +14,8 @@ from runner_support import GOOD, GRADER_STUB, SESSION_STUB, UNIT, RunnerFlow
 import cases  # noqa: E402
 import results  # noqa: E402
 from support import TOOL, write
-from test_runner_gate import REASON, GateFlow
+from shown_results import STALE
+from test_runner_gate import GateFlow
 
 BAD_TO_GOOD = {"old": ["bad"], "new": ["good"]}
 
@@ -67,38 +68,6 @@ class Denials(RunnerFlow):
         self.assertEqual((rows["c2"]["status"], rows["c2"]["denials"]), ("pass", {"before": 1, "after": 1}))
 
 
-class NoTests(GateFlow):
-    def no_tests(self):
-        self.set_unit(no_tests_reason="No tool here can start a session; the person accepted that.")
-
-    def test_a_broken_case_file_beside_good_ones_blocks_the_no_tests_route(self):
-        write(self.staged / "evals" / "broken.json", "{not json")
-        self.no_tests()
-        self.assertIn("case file", self.fails_test("--no-tests", "--sub-agents", "no"))
-        self.refused("case file")
-
-    def test_cases_of_the_version_before_block_the_no_tests_route(self):
-        self.case("c9", folder=self.live / "fa-foo")
-        write(self.live / "fa-foo" / "evals" / "jobs.json", json.dumps(["write"]))
-        self.ok("observe", "--home", self.home, "--live", self.live, "--skill", "fa-foo")
-        import shutil
-        shutil.rmtree(self.staged / "evals")
-        self.no_tests()
-        self.assertIn("case file", self.fails_test("--no-tests", "--sub-agents", "no"))
-
-    def test_the_no_tests_page_must_say_the_reason(self):
-        import shutil
-        shutil.rmtree(self.staged / "evals")
-        self.no_tests()
-        self.run_test("--no-tests", "--sub-agents", "no")
-        write(self.home / "staging" / UNIT / "RESULTS.md", "# Fine\n")
-        self.refused("no-tests")
-
-    def test_no_tests_refuses_runnable_cases_and_a_weak_reason(self):
-        self.set_unit(no_tests_reason="No tool here can start a session; the person accepted that.")
-        self.assertIn("case file", self.fails_test("--no-tests", "--sub-agents", "no"))
-
-
 class Reasons(RunnerFlow):
     def test_a_reason_needs_three_distinct_words_and_some_length(self):
         for text, ok in (("a a aaaaaaaaaaaaa", False), ("ab cd ef", False), ("aaaaaaaaaaaaaaaaaaaa", False),
@@ -134,32 +103,6 @@ class Signals(RunnerFlow):
                         for _ in range(50):
                             os.kill(call["pid"], 0)
                             time.sleep(0.1)
-
-
-class HeldOutAcrossTheUnit(RunnerFlow):
-    def test_a_case_held_out_before_must_stay_held_out(self):
-        self.adopt("foo", body="VERSION: old\n")
-        for cid in ("c1", "c2", "c3"):
-            self.case(cid, folder=self.live / "fa-foo")
-        write(self.live / "fa-foo" / "evals" / "jobs.json", json.dumps(["write"]))
-        write(self.live / "fa-foo" / "evals" / "split.json",
-              json.dumps({"seed": "s", "held_out": ["c1"], "visible": ["c2", "c3"]}))
-        self.ok("observe", "--home", self.home, "--live", self.live, "--skill", "fa-foo")
-        self.unit()
-        import shutil
-        shutil.rmtree(self.staged / "evals")
-        shutil.copytree(self.live / "fa-foo" / "evals", self.staged / "evals")
-        self.split([], ["c1", "c2", "c3"])
-        self.configure(answers={c: GOOD for c in ("c1", "c2", "c3")})
-        self.assertIn({"case": "split-changed", "status": "split changed"}, self.run_test()["blocking"])
-
-    def test_a_case_added_later_can_be_held_out_and_a_split_may_not_overlap(self):
-        later = next(f"c{i}" for i in range(10, 200) if cases.score("s", f"c{i}") < cases.HELD_OUT_PERCENT)
-        self.assertEqual(cases.held_out(["c1", later], {"seed": "s", "held_out": set(), "visible": {"c1"}}), {later})
-        self.unit()
-        self.case("c1")
-        self.split(["c1"], ["c1"])
-        self.assertIn("separate", self.fails_test("--check"))
 
 
 class Commands(RunnerFlow):
@@ -215,7 +158,7 @@ class GraderPrompt(RunnerFlow):
         self.unit()
         self.case("c1", items=items)
         self.configure(answers={"c1": GOOD}, writes={"c1": {"new": writes, "old": writes}}, links=links or {})
-        self.run_test("--set", "all")
+        self.run_test()
         return [c["prompt"] for c in self.calls("grader")]
 
     def test_names_are_escaped_and_reply_and_files_fenced(self):
@@ -292,15 +235,14 @@ class Table(RunnerFlow):
         self.unit()
         self.case("c1")
         self.configure(answers={"c1": BAD_TO_GOOD})
-        self.assertEqual(self.run_test()["before_passed"]["visible"], {"passed": 0, "of": 1})
+        self.assertEqual(self.run_test()["before_passed"], {"passed": 0, "of": 1})
 
     def test_odd_raw_outcomes_block(self):
-        data = {"raw_cases": [{"id": "c1", "job": "w", "set": "visible", "before": ["pass"], "after": []},
-                              {"id": "c2", "job": "w", "set": "visible", "before": ["pass"], "after": ["maybe"]}],
-                "unit": "u", "skill": "s", "mode": "direct", "set": "all", "complete": True, "coverage": {},
-                "models": {}, "cost": {}, "held_out_runs": 0}
-        blocking = results.build_table(data, {"removed": [], "changed": [], "edited": [], "split_changed": False})["blocking"]
-        self.assertEqual(sorted(b["case"] for b in blocking), ["c1", "c2"])
+        data = {"raw_cases": [{"id": "c1", "job": "w", "before": ["pass"], "after": []},
+                              {"id": "c2", "job": "w", "before": ["pass"], "after": ["maybe"]}],
+                "unit": "u", "skill": "s", "mode": "direct", "coverage": {}, "models": {}, "cost": {}}
+        flagged = results.build_table(data, {"removed": [], "changed": [], "edited": []})["flagged"]
+        self.assertEqual(sorted(b["case"] for b in flagged), ["c1", "c2"])
 
     def test_keep_scratch_does_not_keep_passing_runs_without_the_skill(self):
         self.unit()
@@ -309,57 +251,43 @@ class Table(RunnerFlow):
         self.run_test("--keep-scratch", "--without-skill")
         self.assertEqual(len(self.leftover_projects()), 2)
 
-    def test_held_out_cases_going_from_fail_to_unstable_are_undecided(self):
-        self.unit()
-        for cid in ("v1", "v2", "h1", "h2"):
-            self.case(cid)
-        self.split(["h1", "h2"], ["v1", "v2"])
-        self.configure(answers={"v1": BAD_TO_GOOD, "v2": GOOD, "h1": {"old": ["bad"], "new": ["bad", "good"]},
-                                "h2": {"old": ["bad"], "new": ["bad", "good"]}})
-        self.assertNotEqual(self.run_test()["fitted_to_tests"], "blocking")
 
 
-class Gate(GateFlow):
+class Page(GateFlow):
+    """What the diff page leaves out: results that cannot be read as this miji wrote them, or made for other
+    cases. The unit still goes live."""
+
     def rewrite(self, change):
         stage = self.home / "staging" / UNIT
         data = json.loads((stage / "RESULTS.json").read_text())
         change(data)
         (stage / "RESULTS.json").write_text(json.dumps(data))
 
-    def test_malformed_parts_of_a_results_file_are_refused_cleanly(self):
-        self.run_test()
-        for change in (lambda d: d["raw_cases"][0].update(errors="x"), lambda d: d["raw_cases"][0].update(judgment="x"),
-                       lambda d: d.update(cost={}), lambda d: d.update(models={}), lambda d: d.update(coverage={}),
-                       lambda d: d.update(format=2)):
-            self.run_test()
-            self.rewrite(change)
-            self.refused("run the tests again")
+    def page_after(self, n):
+        self.review(f"{UNIT}-diff", *self.unit_doc(UNIT), round_no=n)
+        return self.diff_page(UNIT, n)
 
-    def test_a_different_held_out_set_is_refused(self):
-        self.run_test()
-        self.rewrite(lambda d: d.update(held_out=[]))
-        stage = self.home / "staging" / UNIT
-        data = json.loads((stage / "RESULTS.json").read_text())
-        extras = {"removed": [], "changed": [], "edited": [], "split_changed": False}
-        (stage / "RESULTS.md").write_text(results.markdown(results.build_table(data, extras)))
-        self.refused("held-out")
+    def test_malformed_parts_of_a_results_file_are_left_out_cleanly(self):
+        changes = (lambda d: d["raw_cases"][0].update(errors="x"), lambda d: d["raw_cases"][0].update(judgment="x"),
+                   lambda d: d.update(cost={}), lambda d: d.update(models={}), lambda d: d.update(coverage={}),
+                   lambda d: d.update(format=1))
+        for n, change in enumerate(changes, 1):
+            with self.subTest(n=n):
+                self.run_test()
+                self.rewrite(change)
+                self.assertIn(STALE, self.page_after(n))
 
-    def test_case_problems_are_named_by_the_gate(self):
+    def test_a_broken_case_file_leaves_the_results_out(self):
         self.run_test()
         write(self.staged / "evals" / "broken.json", "{not json")
-        self.refused("problems")
+        self.left_out()
 
-    def test_all_cases_errored_and_accepted_is_still_refused(self):
+    def test_all_cases_errored_are_shown_and_flagged(self):
         self.configure(answers={c: GOOD for c in ("c1", "c2", "c3")}, exit={"c1": 1, "c2": 1, "c3": 1})
         self.run_test()
-        self.set_unit(accepted_losses=[{"case": c, "reason": REASON} for c in ("c1", "c2", "c3")])
-        self.refused("No case produced a graded result")
+        approval, _ = self.shown()
+        self.assertEqual(sorted(b["case"] for b in approval["flagged"]), ["c1", "c2", "c3"])
 
-    def test_held_out_runs_are_carried_in_the_results(self):
-        self.run_test()
-        self.run_test()
-        (self.home / "staging" / UNIT / "held_out_runs.json").unlink()
-        self.assertEqual(self.run_test()["held_out_runs"], 3)
 
 
 class Merge(RunnerFlow):
@@ -373,7 +301,7 @@ class Merge(RunnerFlow):
             self.add_skill("bar")
         source = "fa-bar" if inbox else "bar"
         self.stage("merge-foo-bar", "fa-foo", body="VERSION: new\n", remove=["fa-foo"] + ([] if inbox else ["bar"]),
-                   inbox=["fa-bar"] if inbox else [], kind="merge", tests_reason=False)
+                   inbox=["fa-bar"] if inbox else [], kind="merge")
         self.staged = self.home / "staging" / "merge-foo-bar" / "fa-foo"
         write(self.staged / "evals" / "jobs.json", json.dumps(jobs or ["write", {"name": "bar things", "from": source}]))
         self.case("c1")
@@ -384,24 +312,20 @@ class Merge(RunnerFlow):
         self.merge(jobs=["write", {"name": "bar things", "from": "elsewhere"}])
         self.assertIn("elsewhere", self.fails_test("--check", unit="merge-foo-bar"))
 
-    def test_contributes_no_job_needs_a_real_source_and_counts(self):
-        source = self.merge()
+    def test_contributes_no_job_is_no_longer_a_unit_key(self):
+        self.merge()
         path = self.home / "staging" / "merge-foo-bar" / "UNIT.json"
         unit = json.loads(path.read_text())
-        path.write_text(json.dumps({**unit, "contributes_no_job": [{"skill": "nobody", "reason": REASON}]}))
-        self.run_test(unit="merge-foo-bar")
-        self.assertIn("nobody", self.apply_reviewed("merge-foo-bar", tests_reason=False).stderr)
-        path.write_text(json.dumps({**unit, "contributes_no_job": [{"skill": source, "reason": REASON}]}))
-        self.run_test(unit="merge-foo-bar")
-        p = self.apply_reviewed("merge-foo-bar", tests_reason=False)
-        self.assertEqual(p.returncode, 0, p.stderr)
+        path.write_text(json.dumps({**unit, "contributes_no_job": [{"skill": "bar", "reason": "It has no job of its own."}]}))
+        self.assertIn("may only hold", self.apply_reviewed("merge-foo-bar").stderr)
 
-    def test_inbox_sources_count_and_their_dropped_cases_block(self):
+    def test_inbox_sources_count_and_their_dropped_cases_are_flagged(self):
         self.merge(inbox=True)
         table = self.run_test(unit="merge-foo-bar")
-        self.assertIn({"case": "removed:b1", "status": "case removed"}, table["blocking"])
-        p = self.apply_reviewed("merge-foo-bar", tests_reason=False)
-        self.assertIn("fa-bar", p.stderr)
+        self.assertIn({"case": "removed:b1", "status": "case removed"}, table["flagged"])
+        p = self.apply_reviewed("merge-foo-bar")
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertIn("removed:b1 (case removed)", self.diff_page("merge-foo-bar"))
 
 
 if __name__ == "__main__":

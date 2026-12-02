@@ -22,15 +22,12 @@ The requests each skill answers and the instruction each gives (see the overlap 
 The old one(s) shown for comparison.
 ## References to update
 Every place in the project that names a renamed or removed skill (the instructions files, other skills, commands, docs; not MIJIDIR), and the change to each. Say who else calls the skill by its old name.
-## How it will be tested
 ## Risks
 ## Absorbed: <skill>          (a merge: one section for each skill it removes)
 | Job or rule | Status |
 | --- | --- |
 | <each job, and each rule or guardrail> | kept (where) / dropped (why) / contradicts: "<the person's answer>" |
 ```
-
-For a unit the improvement loop works on, the spec has two parts: `## For the optimizer` (what is wrong and what "fixed" means, stated about the instruction and the visible cases only; `loop brief` hands the optimizer exactly this part) and `## For the person` (the sections above). Never put a held-out case, an observation's words or the verifier's findings in the optimizer's part.
 
 A merge's spec accounts for everything it absorbs. For each skill in UNIT.json's `remove` and `inbox`, an `## Absorbed: <skill>` section holds a table of every job and every rule or guardrail in that skill, each marked kept (and where), dropped (and why), or contradicts (with the person's answer, quoted). `review` refuses to build the spec page while a section or its table is missing. Whether the table is complete is yours to answer for: read each absorbed skill in full yourself, never a sub-agent's summary of it. Each contradiction is its own question to the person; a choice that changes behaviour is never recorded as delegated, and "unless you say otherwise" is not an answer.
 
@@ -41,20 +38,19 @@ Build the result in `MIJIDIR/staging/<id>/<fa-name>/` and write `MIJIDIR/staging
 There are two review ids per unit: `<id>-spec` for the intent and `<id>-diff` for the exact text. An archive unit has one review, `<id>`. Three adoptions have one page, `<id>-diff`, and no spec review; none of them may edit another file, and a merge or an improvement never has one page. `apply` checks each, and otherwise asks for the spec review.
 
 - **A skill drafted with the person** (origin `forged`), adopted alone from the inbox, removing nothing, and consisting of `SKILL.md` alone under 60 lines: the spec and the exact text go on the page, with the spec as a `--doc`; say so when you show it.
-- **A transform** (`"transform": true` in UNIT.json): the test cases are written from the original, before any new text, into `MIJIDIR/staging/<id>/fa-<name>/evals/`; with three or more, run `test --split` first; then `test` runs them on the original (before) and the transformed skill (after). The page shows every file of the original, the transformed skill, `SUGGESTIONS.md` and `RESULTS.md`. Tests that could not run take the spec review too.
-- **A skill taken from a source and only renamed** (the staged copy differs from the inbox original by the rename alone): the page shows every file of the original, its origin record (address, commit, the first line of the license file), UNIT.json, OVERLAP.json (written as for a simple adoption in the hub, every verdict `distinct`) and the staged SKILL.md as a diff against the original's (`--diff "SKILL.md as staged" <original SKILL.md> <staged SKILL.md>`). Only the inbox folder's name counts as the skill's old name, not the name its frontmatter gives. Nothing was written, so there is no spec review; nothing differs, so there are no tests. A local skill only renamed needs no page: a yes in chat.
+- **A skill taken from a source and only renamed** (the staged copy differs from the inbox original by the rename alone): the page shows every file of the original, its origin record (address, commit, the first line of the license file), UNIT.json, OVERLAP.json (written as for a simple adoption in the hub, every verdict `distinct`) and the staged SKILL.md as a diff against the original's (`--diff "SKILL.md as staged" <original SKILL.md> <staged SKILL.md>`). Only the inbox folder's name counts as the skill's old name, not the name its frontmatter gives. Nothing was written, so there is no spec review. A local skill only renamed needs no page: a yes in chat.
+- **A transform** (`"transform": true` in UNIT.json): the standard shape is the spec, so the one page shows the transformed skill as a diff against its original (every file of both), and `SUGGESTIONS.md`. A transform that also edits another file, an update, or one that feeds a merge is more than a transform and takes both reviews.
 
 ```bash
 PY TOOL review --home MIJIDIR --id <id>-diff --round 1 --wait \
   --title "Transform: <name>" \
-  --summary "What changes: <name> rewritten into the standard shape" "What is removed: nothing" "Look at: the suggestions and the results" \
+  --summary "What changes: <name> rewritten into the standard shape" "What is removed: nothing" "Look at: the original beside the rewrite, and the suggestions" \
   --doc "Unit" MIJIDIR/staging/<id>/UNIT.json --doc "Suggestions" MIJIDIR/staging/<id>/SUGGESTIONS.md \
-  --doc "Results" MIJIDIR/staging/<id>/RESULTS.md \
   --removed "Original SKILL.md" MIJIDIR/inbox/<name>/SKILL.md \
   --added "SKILL.md" MIJIDIR/staging/<id>/fa-<name>/SKILL.md   # and every other file of both
 ```
 
-For a source skill only renamed, show `--doc "Origin" MIJIDIR/inbox/<name>.origin.json`, UNIT.json and each file of the original. An update (`"kind": "improvement"`, the old `fa-<name>` under `remove`, the new original under `inbox`, `"transform": true`) takes both reviews; its diff page shows the new original's files and `SUGGESTIONS.md` as well, and its tests run the skill in the manual as it is (before) against the transformed update (after), never against the new original.
+For a source skill only renamed, show `--doc "Origin" MIJIDIR/inbox/<name>.origin.json`, UNIT.json and each file of the original. An update (`"kind": "improvement"`, the old `fa-<name>` under `remove`, the new original under `inbox`, `"transform": true`) takes both reviews; its diff page shows the new original's files and `SUGGESTIONS.md` as well.
 
 ```bash
 PY TOOL review --home MIJIDIR --id <id>-spec --round 1 --wait \
@@ -110,13 +106,12 @@ GENERAL: keep it shorter
 
 ## The diff review
 
-This page shows everything the unit will write or remove, after testing:
+This page shows everything the unit will write or remove:
 
 - `--diff LABEL OLD NEW` for each file that exists on both sides (live now against staged); for a merge, against the surviving skill; for an adoption from the inbox, against the inbox copy;
 - `--added LABEL NEW` for each new file, `--removed LABEL OLD` for each file going away, including every file of a skill merged away;
 - each staged edit with `--diff` against the project file it replaces;
-- `--doc "Test results" .../RESULTS.md` when the unit was tested (a merge, an improvement or a reviewed restore always is, and `apply` refuses it without that page), and `--doc "Unit" .../UNIT.json`, which carries any `accepted_losses` or `no_tests_reason` (see `test-and-tune.md`). A test case removed or changed shows as its own item, like any other file.
-- for a merge or an improvement, `--doc "Verifier" .../VERIFY.md`, and for a unit the loop worked on also `--doc "Loop" .../LOOP.json`; `apply` refuses the unit without them. A failing kind the person accepts goes under `accepted_losses` as `{"case": "verify:<kind>", "reason": ...}`.
+- `--doc "Unit" .../UNIT.json`.
 
 ```bash
 PY TOOL review --home MIJIDIR --id <id>-diff --round 1 --wait --title "Exact changes: <fa-name>" \
@@ -127,7 +122,7 @@ PY TOOL review --home MIJIDIR --id <id>-diff --round 1 --wait --title "Exact cha
   --doc "Unit" MIJIDIR/staging/<id>/UNIT.json
 ```
 
-If a comment here, or testing, changes the spec, build a new round of `<id>-spec` and have it approved before the diff review: `apply` refuses a spec that changed after its page, naming that review. A change of intent always goes back to the spec review.
+If a comment here changes the spec, build a new round of `<id>-spec` and have it approved before the diff review: `apply` refuses a spec that changed after its page, naming that review. A change of intent always goes back to the spec review.
 
 ## Apply
 
@@ -137,7 +132,7 @@ PY TOOL apply --home MIJIDIR --live LIVE --id <id> --review <id>-diff
 
 An archive unit applies on `--review <id>`. A simple adoption or an exact restore uses `--approved-in-chat "<the person's words>"`, and, if it edits other files, `--edits-approved-in-chat "<their separate yes to those edits>"`. A yes in chat adopts a skill only under the name the rule gives (`fa-` and its whole name, or its own `fa-` name); another name is the person's explicit choice and takes the pages. An archive of skills that came back unchanged (`"returned": true`) applies on a yes or a standing answer (`flow.md`), and a family on its one page (`family.md`).
 
-The tool checks: that the approval is for this page and this unit and was given on its latest build; that a unit which writes text also has its spec review approved and unchanged, or is one of the one-page adoptions above; that nothing changed since it was shown; that everything written or removed was on the page; that a merge, an improvement, a transform or a reviewed restore has test results for exactly what is staged, every case run, every blocking entry accepted by name (or the person's `no_tests_reason`); that the kind fits what the unit does; that edits stay out of tool settings, version control, personal folders and miji's own skills; that a skill changed by hand is recorded (`observe`) before anything is laid on top; and that no skill in LIVE (pending ones and the staged skill included) or instructions file still calls a name the unit takes away, by the rule a family's rename uses (`family.md`); `review` checks that too, and shows `CALLERS.md` first on the page. Calls to a renamed or merged skill the script rewrites: `stage --as` and `family stage` as they stage, `PY TOOL callers --home MIJIDIR --live LIVE --id <id>` for a unit you staged (a merge). For a name nothing replaces (an archive), stage an edit calling the skill to use instead, or, if the person accepts on the page that a line stops working, put the name under `"accepted_callers"` in UNIT.json as `{"name": ..., "reason": <their words>}`. Lines no unit may change are listed on the page and in the entry. Those rename rewrites, and a renamed skill's staged copy you have not changed, are made again from the live files when a page is built or the unit applied, so units staged side by side keep each other's. An edit you changed by hand is refused once its file has changed: run `callers --id <id>` (or, for an edit only you wrote, write it again from the live file) and show it again. Text from a file git ignores goes into the history only on a page that names it (`review` adds that line). If it refuses, fix what its message names and run it again. Never do its steps by hand: that skips the checks and leaves no record.
+The tool checks: that the approval is for this page and this unit and was given on its latest build; that a unit which writes text also has its spec review approved and unchanged, or is one of the one-page adoptions above; that nothing changed since it was shown; that everything written or removed was on the page; that the kind fits what the unit does; that edits stay out of tool settings, version control, personal folders and miji's own skills; that a skill changed by hand is recorded (`observe`) before anything is laid on top; and that no skill in LIVE (pending ones and the staged skill included) or instructions file still calls a name the unit takes away, by the rule a family's rename uses (`family.md`); `review` checks that too, and shows `CALLERS.md` first on the page. Calls to a renamed or merged skill the script rewrites: `stage --as` and `family stage` as they stage, `PY TOOL callers --home MIJIDIR --live LIVE --id <id>` for a unit you staged (a merge). For a name nothing replaces (an archive), stage an edit calling the skill to use instead, or, if the person accepts on the page that a line stops working, put the name under `"accepted_callers"` in UNIT.json as `{"name": ..., "reason": <their words>}`. Lines no unit may change are listed on the page and in the entry. Those rename rewrites, and a renamed skill's staged copy you have not changed, are made again from the live files when a page is built or the unit applied, so units staged side by side keep each other's. An edit you changed by hand is refused once its file has changed: run `callers --id <id>` (or, for an edit only you wrote, write it again from the live file) and show it again. Text from a file git ignores goes into the history only on a page that names it (`review` adds that line). If it refuses, fix what its message names and run it again. Never do its steps by hand: that skips the checks and leaves no record.
 
 `apply` writes one history entry holding the complete before and after, prints its name, and only then changes anything. If it stops part way, its message names the entry; the entry stays as a record of the attempt and does not count, so the new skill shows as pending. Look at what is live, then either put the old versions back from the entry's `before/` with the person, or take the new skill through as a fresh unit. Do not edit the entry.
 
