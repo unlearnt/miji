@@ -13,7 +13,7 @@ sources/   repositories cloned and kept, so they can be updated with git pull
    |          source take copies one skill out, as it is
 inbox      untouched originals, inactive, waiting
    |          miji-transform (归一) rewrites each into the standard shape, in staging
-staging    the transformed skill, tested against its original
+staging    the transformed skill, shown against its original
    |          miji adopts, merges or improves it
 the manual
 ```
@@ -39,7 +39,7 @@ A skill that does not come from a source (copied into the skills folder by hand,
 
 The transform changes structure only: it moves detail into `references/`, programs into `scripts/`, removes repetition and shortens the text. It may not change what the skill tells the agent to do; anything it thinks should behave differently is written down as a suggestion for the person. A skill that already meets the standard passes through unchanged. If it was already on the person's machine it can still be adopted on a yes. A skill taken from a source is never adopted on a yes, even unchanged: it gets one page showing its full text, where it came from and its license, because nobody has seen it yet.
 
-A rewrite can drop an instruction by accident, so test cases are written from the original and run on both the original and the transformed version, and the person sees the results beside the diff on one review page. That page is the approval for a transform; there is no separate spec review, because the standard shape is the spec.
+A rewrite can drop an instruction by accident, so the person sees the transformed skill as a diff against its original on one review page. That page is the approval for a transform; there is no separate spec review, because the standard shape is the spec. This record first had test cases written from the original and run on both versions, with the results beside the diff; that requirement went with 0008. A person who wants that evidence asks `miji-refine` for it, and the results then appear on the same page. What keeps a transform honest is therefore the person reading that diff: the scripts cannot tell a change of structure from a change of behaviour, and a unit marked as a transform skips the spec review on the agent's word (see 0003).
 
 The untouched original of every version miji receives is kept in the history. When an update arrives miji can show exactly what the author changed between two originals, and the transform can be redone if the standard changes.
 

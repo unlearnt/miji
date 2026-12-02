@@ -18,7 +18,7 @@ To protect one flow miji has to know what the flow is. The catalog carries a sho
 Some skill sets are put back by their own tool: a command-line tool that regenerates its skills on every update will restore what miji folded in or archived. miji remembers what was decided and applies it again:
 
 - **A skill comes back unchanged.** miji recognises it from the history, says what was decided last time, and removes it again with no review pages, since nothing new is being decided.
-- **A skill comes back changed.** That is an update. It goes through the transform, miji shows what the author changed since the version last dealt with, anything worth having is folded into the skill it was merged into as an improvement with its review and tests, and then the copy is removed.
+- **A skill comes back changed.** That is an update. It goes through the transform, miji shows what the author changed since the version last dealt with, anything worth having is folded into the skill it was merged into as an improvement with its review, and then the copy is removed.
 - **A standing answer.** When a regenerated set is first folded in or archived, miji asks once whether unchanged copies that come back should be removed without asking. If so, that answer is recorded, and from then on miji removes them and says so afterwards. It never covers a changed version.
 
 miji acts only when it runs. Between the outside tool putting skills back and the next run, those skills are live; the first thing the next run reports is that they came back and what was done.

@@ -5,7 +5,7 @@ A set of agent skills that keeps one project's skills organized: each new skill 
 ## Language
 
 **Manual**:
-The set of skills in one project that were applied through miji. A project has one manual, shared by everyone who works in the repository. miji's own six skills are its tools, not part of the manual.
+The set of skills in one project that were applied through miji. A project has one manual, shared by everyone who works in the repository. miji's own seven skills are its tools, not part of the manual.
 _Avoid_: skills folder, library, collection
 
 **Skills folder**:
@@ -17,7 +17,7 @@ Copying a skill from outside the skills folder into the inbox, where it is pendi
 _Avoid_: import, install, bring in
 
 **Standard shape**:
-The layout every skill in the manual has: a short `SKILL.md` saying what to do and when, `references/` for detail loaded only when needed, `scripts/` for the programs it runs, `evals/` for its test cases, and, when needed, `assets/` for files it hands out.
+The layout every skill in the manual has: a short `SKILL.md` saying what to do and when, `references/` for detail loaded only when needed, `scripts/` for the programs it runs, `evals/` for its test cases when it has any, and, when needed, `assets/` for files it hands out.
 _Avoid_: format, template, structure
 
 **Transform**:
@@ -25,7 +25,7 @@ Rewriting a skill into the standard shape without changing what it tells the age
 _Avoid_: normalize, clean up, refactor, convert
 
 **Adopt**:
-A pending skill joining the manual, under the `fa-` prefix (法, a method), after the person's approval. miji's own six skills keep `miji` and `miji-<name>`.
+A pending skill joining the manual, under the `fa-` prefix (法, a method), after the person's approval. miji's own seven skills keep `miji` and `miji-<name>`.
 _Avoid_: apply, accept, add
 
 **Unit**:
@@ -65,44 +65,24 @@ A short note that a skill did badly in real use: the person corrected the result
 _Avoid_: feedback (that is the person's answer on a review page), issue, bug
 
 **Improvement**:
-A unit that changes one skill in the manual, driven by its observations or by an update from its origin.
-_Avoid_: fix, refinement, tuning
+A unit that changes one skill in the manual, whatever prompts it: the person's request, its observations, an update from its origin, or a better skill found outside. Made through `miji-cultivate`.
+_Avoid_: fix, tuning, refinement (to refine is to measure, see Refine)
+
+**Refine** (精炼):
+Measuring a skill in test sessions: writing test cases for it, running them, and comparing a waiting change before and after. Done by `miji-refine`, only when the person asks. It never changes a skill, and its results are evidence for the person, never a decision about whether a change goes live.
+_Avoid_: gate, validation, quality check, tuning
 
 **Test case**:
-A request plus a short checklist of what a good result must show, saved with a skill. A skill's test cases grow from its baseline and from each observation that led to an improvement, and one is removed or loosened only with the person's approval.
+A request plus a short checklist of what a good result must show, saved with a skill. Test cases are written and run only when the person asks, through `miji-refine`; a case that was removed or loosened is flagged in the results.
 _Avoid_: eval, check, assertion
 
-**Held-out case**:
-A test case the improvement loop never sees while it works, run once at the end to show whether a change was fitted to its tests.
-_Avoid_: validation set, hidden test
-
-**Baseline**:
-The test cases written before a skill's first change, capturing what it does at that moment.
-_Avoid_: snapshot, golden set
-
-**Judge**:
-The part of the improvement loop that runs the visible test cases and grades the results blind. Its findings go back to the optimizer.
-_Avoid_: eval, evaluator, grader (the grader is the session that marks one result)
-
-**Optimizer**:
-The part of the improvement loop that changes a skill in staging, round after round, within the budget the person agreed.
-_Avoid_: tuner, improver, agent
-
-**Verifier**:
-The check made once, after the loop has settled, with things the optimizer never saw: held-out cases, the acceptance rubric, and that nothing was lost. Its detail never goes back into the loop.
-_Avoid_: second judge, reviewer (the person is the reviewer)
-
 **Rubric**:
-An editable list of criteria that something is scored or read against. miji has two, each named for the decision it is used in, shipped with a base version and committed with the manual; always say which one is meant.
+An editable list of criteria that something is scored against. miji has one, the selection rubric, shipped with a base version and committed with the manual.
 _Avoid_: house rules, policy, lint, rating
 
 **Selection rubric**:
 The rubric for choosing which skills found outside the project to transfer. Its file is `rubric-selecting-outside-skills.md`.
 _Avoid_: candidate rubric, ranking rules, rating
-
-**Acceptance rubric**:
-The rubric a change to a skill in the manual must meet before it is accepted, which the verifier reads each changed skill against. A team adds its own lines to it. Its file is `rubric-accepting-skill-changes.md`.
-_Avoid_: manual rubric, house rules, standards, checklist (a checklist belongs to one test case)
 
 **Target**:
 A tool the manual is made available to. A target is native (the tool reads the skills folder), linked (the tool's own folder is a link to the skills folder), or rendered (files in the tool's own format, generated from the manual and never edited by hand).

@@ -28,7 +28,7 @@ The first real trial, on two public skill sets, showed two further costs, and ho
 
 The rule above stands; the prefix changed. At first every skill in the manual was renamed `miji-<name>`, the same prefix miji's own skills carry. The first real trial showed two problems with sharing it: in a folder listing nobody could tell miji's own tools from the skills the person had adopted, and a skill called `transfer`, `forge`, `cleanse`, `cultivate` or `transform` could not be adopted under its own name because miji's tool already had it.
 
-So there are two prefixes. miji's own six skills keep `miji` and `miji-<name>`. Every adopted skill is `fa-<name>`: 法, a method, as in 剑法 or 心法, which is what a manual holds. It is one fixed prefix for every project, short because it is typed constantly, and written in letters anyone can type; the Chinese name sits beside it in the documentation, as with the tools.
+So there are two prefixes. miji's own seven skills keep `miji` and `miji-<name>`. Every adopted skill is `fa-<name>`: 法, a method, as in 剑法 or 心法, which is what a manual holds. It is one fixed prefix for every project, short because it is typed constantly, and written in letters anyone can type; the Chinese name sits beside it in the documentation, as with the tools.
 
 Rejected: a prefix chosen per project (one more setting for every script to consult, a manual harder to recognise across projects, and a rename of everything if it ever changed); longer English words such as `form-`; and `mj-`, which said nothing about what the skills are.
 

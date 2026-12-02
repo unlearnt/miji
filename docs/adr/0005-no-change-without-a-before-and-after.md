@@ -1,6 +1,10 @@
 ---
-status: accepted, mostly implemented. Built: the test runner, the gate in `apply`, observations, both rubrics, the verifier (`organizer.py verify`) and the loop's record (`organizer.py loop`), with `miji-cultivate` written around them. Withdrawn: scenarios with a scripted person as the test of miji's own skills (see "miji and its own skills"). Not yet tried in a real session: the loop as a whole
+status: superseded by 0008. Nothing waits on tests, and the improvement loop, the verifier, held-out cases and the acceptance rubric were removed. Kept as history, and as the account of what still exists in `miji-refine`: test cases, the runner and the before-and-after table. Withdrawn: scenarios as the test of miji's own skills (see "miji and its own skills")
 ---
+
+> **Removed since (0008, amended):** the improvement loop, the optimizer and judge, the verifier, held-out cases and the acceptance rubric. The sections "Three roles" and "Guarding against tests that mislead" are history. What still exists is the test cases, the runner and the before-and-after table, in `miji-refine`.
+>
+> **Read this record with 0008.** It was written when tests decided whether a change could go live. Wherever it says a result "blocks", that a change "must" be tested or "cannot" be applied, or that the person "accepts by name", read: the result is flagged on the page for the person, and blocks nothing. The route for a change whose tests could not run, and the acceptance of a loss by name, no longer exist. The acceptance rubric no longer exists. A removed or loosened test case is flagged in the results, not approved by name.
 
 # No change to a skill in the manual without a before-and-after on its test cases
 
@@ -49,7 +53,7 @@ Rejected: the judge and optimizer alone (a rising score is then the only evidenc
 
 ## miji and its own skills
 
-Open. How miji's own six skills are improved with evidence is not decided.
+Open. How miji's own seven skills are improved with evidence is not decided.
 
 The first answer was scenarios: whole runs of a miji skill in a throwaway project, with the person scripted and the session confined, used as the test cases for improving miji's text through its own loop. A harness and 25 scenarios were built and reviewed, and then removed before any ran in a real session (they are in the repository's history at `02a9414`). Two reasons:
 
@@ -58,7 +62,7 @@ The first answer was scenarios: whole runs of a miji skill in a throwaway projec
 
 Until this is decided: a change to the scripts runs the unit tests and is reviewed; a change to a miji skill's text names the problem it fixes, which so far has always come from a trial on real skills (`experiments/`), and is tried again there. For this repository git is the history; miji's unit history is not used on itself. In a person's project miji's own skills stay protected, because the installer overwrites them on update; observations about them are recorded locally, and a person who wants miji improved opens a pull request in this repository.
 
-Kept from that work because it stands without it: a step in skill text that tells the agent to run a shell command other than miji's own is a step a script should own, and a free check reads every code block in the six skills for one. Also kept, in every project: miji refuses to run git on a fetched copy whose own settings name a program or pull in another settings file.
+Kept from that work because it stands without it: a step in skill text that tells the agent to run a shell command other than miji's own is a step a script should own, and a free check reads every code block in miji's skills for one. Also kept, in every project: miji refuses to run git on a fetched copy whose own settings name a program or pull in another settings file.
 
 ## Guarding against tests that mislead
 

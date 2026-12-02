@@ -7,11 +7,11 @@ This is for anyone changing miji, person or agent. Read it first, then `GLOSSARY
 ```
 skills/miji/SKILL.md            the hub: what an agent does on a run
 skills/miji/references/         detail the hub sends the agent to, one file per step
-skills/miji-*/SKILL.md          the five companions: transfer, transform, forge, cultivate, cleanse
+skills/miji-*/SKILL.md          the six companions: transfer, transform, forge, cultivate, cleanse, refine
 skills/miji/scripts/            the tool the skills call (Python 3, standard library only)
   organizer.py                  command line, stamp, shared helpers
   scan.py review_cmd.py         the scan; building one review page
-  apply.py                      puts an approved unit live; every gate is here or called from here
+  apply.py                      puts an approved unit live; every approval check is here or called from here
   renames.py                    what counts as "only renamed" (the name rule)
   callers.py                    nothing left calling a name a unit takes away; every rename rewrites its callers
   caller_edits.py ignored.py    a caller rewrite made again from the live file at apply; no git-ignored text into the history without a page that names it
@@ -19,18 +19,16 @@ skills/miji/scripts/            the tool the skills call (Python 3, standard lib
   family.py batch.py            skills that name each other, staged and applied together
   history.py                    the append-only history, restore, observe
   reviews.py                    review pages, the pending-decisions page, feedback
-  runner.py sessions.py results.py cases.py   test cases, test sessions, the results gate
+  runner.py sessions.py results.py cases.py   test cases, test sessions, the results table (miji-refine)
   sources.py transfer.py shape.py             sources, originals, the standard shape, requires
   catalog.py usage.py log_use.py              catalog facts, usage summary, the usage logger
   consent.py observations.py                  the answer about logging; observations and what addresses them
-  verify.py verify_gate.py verify_page.py     the verifier, the check apply makes on it, VERIFY.md
-  verify_runs.py verify_kept.py               every run of the verifier, kept where removing VERIFY.json or abandoning the unit cannot reset it
+  shown_results.py                            which results a diff page shows, and the copy kept of them
   targets.py target_links.py                  the tools the manual is served to; the links a linked target needs
-  loop.py                                     the improvement loop's budget, brief, rounds and cases
   origins.py updates.py miji_version.py       where each skill came from; checking origins and miji itself for updates
   stage_cmd.py abandon_cmd.py                 the first copy of a skill into staging; removing a unit that was never applied
-  rubrics.py candidates.py                    the two rubrics; outside candidates scored against one
-skills/miji/assets/             the review page templates, the base of both rubrics, tools.json (which tools exist)
+  rubrics.py candidates.py                    the selection rubric; outside candidates scored against it
+skills/miji/assets/             the review page templates, the base of the selection rubric, tools.json (which tools exist)
 tests/                          unittest suite; tests/support.py builds a throwaway project; tests/skilltext.py reads skill text for shell steps
 docs/adr/                       decisions: what, why, what was rejected
 experiments/                    trials of miji by hand
@@ -41,7 +39,7 @@ experiments/                    trials of miji by hand
 - **Python 3 standard library only.** No packages.
 - **Test first.** Write the failing test, see it fail, then write the code. Run the whole suite before you finish:
   ```bash
-  python3 tests/run.py            # every test file in parallel; about a minute
+  python3 tests/run.py            # every test file in parallel; a minute or two
   python3 tests/run.py runner     # only the files whose name contains "runner", while you work
   ```
   `python3 -m unittest discover -s tests` runs the same tests one after another, in about four minutes.
