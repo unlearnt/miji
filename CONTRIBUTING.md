@@ -15,6 +15,7 @@ skills/miji/scripts/            the tool the skills call (Python 3, standard lib
   renames.py                    what counts as "only renamed" (the name rule)
   callers.py                    nothing left calling a name a unit takes away; every rename rewrites its callers
   caller_edits.py ignored.py    a caller rewrite made again from the live file at apply; no git-ignored text into the history without a page that names it
+  added.py                      listing the rewrites the agent added by hand (ADDED.md)
   flow.py returned.py           the flow map; skills that come back, and standing answers
   family.py batch.py            skills that name each other, staged and applied together
   history.py                    the append-only history, restore, observe
