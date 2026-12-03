@@ -175,7 +175,10 @@ def unit_items(home, a):
     """The page's items for one unit: CALLERS.md first, every staged edit, and the unit's current test results."""
     import callers
     shown, ignored, notice, plan = callers.check_review(home, review_id(a.id))
-    items = [*([("doc", "Callers", str(shown))] if shown else []), *unit_edits(plan, a.items or [])]
+    import added as ad
+    agents = ad.write_for_unit(home, plan)
+    items = [*([("doc", "Callers", str(shown))] if shown else []),
+             *([("doc", ad.LABEL, str(agents))] if agents else []), *unit_edits(plan, a.items or [])]
     items, stale = with_results(home, a.id, plan, items)
     import cases
     old = cases.leftovers(plan["new"]) if plan and plan.get("new") else []

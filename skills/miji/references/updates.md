@@ -8,7 +8,7 @@ A normal run never looks for updates: it reads the project only. Asking a source
 
 ## Where each skill came from
 
-`PY TOOL origins --home MIJIDIR --live LIVE [--skill NAME]` lists each skill's origins, numbered, from the history: a source (its name, address, path in it, the commit taken, the license's first line), a local folder (its path and the digest of the copy taken), a draft written with the person, or a skill that was already in the project. A merged skill has one origin per skill that went into it; a skill merged away passes its origins on, and a restore brings back the origins of the version restored. The catalog's Origin line comes from the same data.
+`PY TOOL origins --home MIJIDIR --live LIVE [--skill NAME]` lists each skill's origins, numbered, from the history: a source (its name, address, path in it, the commit taken, the license's first line), a local folder (its path in the project, or for one outside it only the kind of place and the folder's name, and the digest of the copy taken), a draft written with the person, or a skill that was already in the project. A merged skill has one origin per skill that went into it; a skill merged away passes its origins on, and a restore brings back the origins of the version restored. The catalog's Origin line comes from the same data.
 
 ## Checking
 
@@ -19,7 +19,7 @@ A normal run never looks for updates: it reads the project only. Asking a source
 - `skills`, `newer` and `not_fetched`: each origin's state per skill, which origins have something newer, and which only might.
 - `statuses`: what each state means.
 
-Tell the person in plain words what each state means, not the label alone: `newer` (the author changed this skill), `source moved, not fetched` (the source has new commits, and whether this skill is among what changed is known only once they are fetched, which `take` does first), `gone from source` (the author removed or moved it: ask what to do), `changed` or `gone` (the local folder), `unreachable` (not known, which is not "no update"), `no digest recorded` (taken before miji recorded one). Then ask which to take. Draft and in-project origins have nothing to check.
+Tell the person in plain words what each state means, not the label alone: `newer` (the author changed this skill), `source moved, not fetched` (the source has new commits, and whether this skill is among what changed is known only once they are fetched, which `take` does first), `gone from source` (the author removed or moved it: ask what to do), `changed` or `gone` (the local folder), `not on this machine` (a folder outside the project, whose path only the machine it was transferred on keeps), `unreachable` (not known, which is not "no update"), `no digest recorded` (taken before miji recorded one). Then ask which to take. Draft and in-project origins have nothing to check.
 
 ## Taking one update
 

@@ -11,6 +11,7 @@ this approval are skipped.
 import json, os, shutil, sys
 from pathlib import Path
 
+import added as ad
 import apply as ap
 import family as fm
 import flow as fl
@@ -18,9 +19,11 @@ import history as h
 import organizer as o
 import renames as rn
 
-ADDED_FILE = "ADDED.md"  # the rewrites the agent added by hand, written when the page is built and shown on it
+ADDED_FILE = ad.FILE  # the rewrites the agent added by hand, written when the page is built and shown on it
 # (LEFT.md and FOLLOWUP.md are written again then too, so they show the batch as the agent left it)
-OVERLAP_FORM = '{"members": {"<new name>": {"closest": [...]}}}, one entry per member'
+OVERLAP_FORM = ('{"members": {"<new name>": {"closest": [...]}}}, one entry per member, and, if you compare members, '
+                '"pairs": [{"skills": [<member>, <member>], "verdict": ..., "evidence": <one line>, "reason": <why the '
+                'two are kept side by side, for a verdict other than distinct>}]')
 
 def read_batch(home, batch):
     folder = fm.staging(home) / o.unit_id(batch, "--batch")
@@ -72,16 +75,9 @@ def mapping_of(members, applied=()):
 def check_staged(home, live_dir, project, batch):
     """What `family stage` wrote (and the agent then changed) is what apply will accept: every member a plain
     adoption, only renamed. Returns (the members, the rewrites the agent added)."""
+    import caller_edits as ce
     members = plans_of(home, live_dir, project, batch)
-    return members, check_renames_only(members, mapping_of(members), live_dir)
-
-def added_text(added):
-    if not added:
-        return "# Rewrites added by the agent\n\nNone: every rewrite on this page was made by the rule.\n"
-    lines = [f"- `{f}` line {n}:\n  - before: `{b.strip()}`\n  - after (added by the agent): `{a.strip()}`"
-             for f, n, b, a in added]
-    return ("# Rewrites added by the agent\n\nThe rule left these mentions as they were; the agent replaced the "
-            "old name with the new one by hand. Check each one is a reference to the skill.\n\n" + "\n".join(lines) + "\n")
+    return members, check_renames_only(members, mapping_of(members), live_dir, ce.history_renames(home)[0])
 
 # ---------- the page ----------
 
@@ -95,19 +91,13 @@ def page_items(home, batch):
     overlap = folder / ap.OVERLAP_FILE
     if not overlap.is_file():
         sys.exit(f"Write {overlap} first: {OVERLAP_FORM}, each the two (or three) closest skills outside the family.")
-    import caller_edits as ce
-    for mid in read_batch(home, batch)[1]:
-        ce.refresh_copy(fm.staging(home) / mid)
-    staged_now = plans_of(home, live_dir, project, batch)
-    for plan, _, _ in staged_now:
-        ce.check_renames(plan, mapping_of(staged_now))
-        ce.refresh(plan)  # rename edits made again on what is live, before the page shows them
-    members, added = check_staged(home, live_dir, project, batch)
+    members, added = staged_now(home, live_dir, project, batch)
+    check_pairs(overlap, read_overlap(overlap), {plan["new"].name for plan, _, _ in members})
     import callers
     plans = [plan for plan, _, _ in members]
     callers.check(home, live_dir, project, plans, batch)
     shown_callers, calls = callers.write_page(home, live_dir, project, plans, folder)
-    (folder / ADDED_FILE).write_text(added_text(added), encoding="utf-8")
+    (folder / ADDED_FILE).write_text(ad.text(added, mapping_of(members)), encoding="utf-8")
     staged = [(src, plan["new"], {e["path"]: e["staged"] for e in plan["edits"]}) for plan, src, _ in members]
     manual = h.manual(home)
     searched = fm.searched_skills(home, live_dir, manual, [s.name for _, s, w in members if w == "remove"])
@@ -119,6 +109,25 @@ def page_items(home, batch):
              *(("doc", label, str(folder / name)) for label, name in (("Mentions left as they are", fm.LEFT_FILE),
                                                                       ("Left for a follow-up", fm.FOLLOWUP_FILE))
                if (folder / name).is_file())]
+    import ignored
+    return (items + member_items(members, live_dir, manual), *ignored.notice(home, plans, project))
+
+def staged_now(home, live_dir, project, batch):
+    """The members as the page will show them: each staged copy made again if only renames changed its source, each
+    rename edit made again on what is live, then everything checked as apply will. Returns (the members, the
+    rewrites the agent added)."""
+    import caller_edits as ce
+    for mid in read_batch(home, batch)[1]:
+        ce.refresh_copy(fm.staging(home) / mid)
+    found = plans_of(home, live_dir, project, batch)
+    for plan, _, _ in found:
+        ce.check_renames(plan, mapping_of(found))
+        ce.refresh(plan)  # rename edits made again on what is live, before the page shows them
+    return check_staged(home, live_dir, project, batch)
+
+def member_items(members, live_dir, manual):
+    """Each member's UNIT.json, origin record, files and edits; then the edits of pending skills outside the batch."""
+    items = []
     for plan, src, where in members:
         new = plan["new"]
         items.append(("doc", f"{plan['id']}: UNIT.json", str(plan["unit"])))
@@ -133,10 +142,8 @@ def page_items(home, batch):
                          ("removed", label, str(before[rel])) if rel in before else ("added", label, str(after[rel])))
         items += [edit_item(e, new.name) for e in plan["edits"] if not fm.pending_skill(Path(e["path"]).parts,
                                                                                        live_dir, manual)]
-    callers_of = [edit_item(e, plan["new"].name, PENDING_GROUP) for plan, _, _ in members for e in plan["edits"]
-                  if fm.pending_skill(Path(e["path"]).parts, live_dir, manual)]
-    import ignored
-    return (items + callers_of, *ignored.notice(home, plans, project))
+    return items + [edit_item(e, plan["new"].name, PENDING_GROUP) for plan, _, _ in members for e in plan["edits"]
+                    if fm.pending_skill(Path(e["path"]).parts, live_dir, manual)]
 
 PENDING_GROUP = "Skills not in this batch that call a member"  # they stay pending; only these lines change
 
@@ -147,13 +154,14 @@ def edit_item(e, new, group=None):
 
 # ---------- the checks ----------
 
-def check_renames_only(members, mapping, live_dir):
-    """Every member and edit differs from what it replaces only by the family's renames: those the rule makes
-    (some may be undone), and, in skill folders and instructions files, any whole-word old name the agent
-    replaced by its new name. Returns those added rewrites as (file, line, before, after)."""
+def check_renames_only(members, mapping, live_dir, history=None):
+    """Every member and edit differs from what it replaces only by the family's renames (`mapping`; in a member,
+    also the names the history renamed, `history`, forward only): those the rule makes (some may be undone), and, in
+    skill folders and instructions files, any whole-word old name the agent replaced by its new name. Returns those
+    added rewrites as (file, line, before, after)."""
     added, sub = [], rn.substitution(mapping)
     for plan, src, _ in members:
-        bad, more = rn.renamed_files(src, plan["new"], mapping, allow_added=True)
+        bad, more = rn.renamed_files(src, plan["new"], mapping, allow_added=True, history=history)
         if bad:
             sys.exit(f"{plan['id']}: {', '.join(bad)} differ from {src} by more than the renames of the family's "
                      "names. A family is adopted together only when nothing but names changes: a member with other "
@@ -172,31 +180,53 @@ def check_renames_only(members, mapping, live_dir):
             added += [(e["path"], n, b, a) for n, b, a in more]
     return added
 
-def check_added(folder, added, resumed):
-    """The rewrites the agent added are exactly those the approved page listed in ADDED.md (on a run that
-    resumes, those of the members still to apply are among them)."""
-    path = folder / ADDED_FILE
-    shown = path.read_text(encoding="utf-8") if path.is_file() else None
-    wanted = added_text(added)
-    entries = [x for x in wanted.split("\n- ")[1:]]
-    if shown is None or (shown != wanted if not resumed else not all(f"\n- {x}" in shown for x in entries)):
-        sys.exit(f"{path} does not list the rewrites the agent added as they are now staged. Build a new round of "
-                 "the page with `review --batch` so the person sees each one, and have them approve it.")
-
-def check_overlap(home, folder, members, live_dir, applied_names=()):
-    path = folder / ap.OVERLAP_FILE
+def read_overlap(path):
     try:
-        found = json.loads(path.read_text(encoding="utf-8"))["members"]
-        assert isinstance(found, dict)
+        found = json.loads(path.read_text(encoding="utf-8"))
+        assert isinstance(found, dict) and isinstance(found["members"], dict)
     except (OSError, ValueError, KeyError, TypeError, AssertionError) as e:
         sys.exit(f"{path} is not the family's overlap evidence ({e}). Write it as {OVERLAP_FORM}.")
+    return found
+
+def check_pairs(path, found, names):
+    """The pairs of members compared, each two different members with a verdict and one line of evidence, and a
+    reason in the person's words when they are kept side by side though they overlap. Returns them."""
+    import results as res
+    pairs = found.get("pairs", [])
+    keys = {"skills", "verdict", "evidence", "reason"}
+    good = lambda x: (isinstance(x, dict) and {"skills", "verdict", "evidence"} <= set(x) <= keys
+                      and isinstance(x["skills"], list) and len(set(x["skills"])) == len(x["skills"]) == 2
+                      and set(x["skills"]) <= names and x["verdict"] in ap.VERDICTS and isinstance(x["evidence"], str)
+                      and x["evidence"].strip() and "\n" not in x["evidence"].strip())
+    if not isinstance(pairs, list) or not all(good(x) for x in pairs):
+        sys.exit(f"{path}: each of \"pairs\" names two different members ({', '.join(sorted(names))}), with a verdict "
+                 f"and one line of evidence: {OVERLAP_FORM}.")
+    unexplained = [" and ".join(x["skills"]) for x in pairs
+                   if x["verdict"] != "distinct" and not res.real_reason(x.get("reason"))]
+    if unexplained:
+        sys.exit(f"{path}: {'; '.join(unexplained)} overlap and are kept side by side, so the pair needs the reason "
+                 "(\"reason\": why a merge would change what one does for callers outside the family), in a sentence.")
+    return pairs
+
+def check_overlap(home, folder, members, live_dir, applied_names=()):
+    """{"closest": {member: its closest skills outside the family, each distinct}, "pairs": the members compared}."""
+    path = folder / ap.OVERLAP_FILE
+    found = read_overlap(path)
     family = {n for plan, src, _ in members for n in (src.name, plan["new"].name)} | set(applied_names)
     others = ap.other_skills(home, live_dir, family)
-    missing = [plan["new"].name for plan, _, _ in members if not isinstance(found.get(plan["new"].name), dict)]
+    entries = found["members"]
+    missing = [plan["new"].name for plan, _, _ in members if not isinstance(entries.get(plan["new"].name), dict)]
     if missing:
         sys.exit(f"{path} has no entry for {', '.join(missing)}: {OVERLAP_FORM}.")
-    return {plan["new"].name: ap.check_closest(path, found[plan["new"].name].get("closest"), others)
-            for plan, _, _ in members}
+    names = {plan["new"].name for plan, _, _ in members} | {n for n in applied_names if n.startswith(o.ADOPTED_PREFIX)}
+    closest = {plan["new"].name: ap.check_closest(path, entries[plan["new"].name].get("closest"), others)
+               for plan, _, _ in members}
+    return {"closest": closest, "pairs": check_pairs(path, found, names)}
+
+def in_family(pairs, name):
+    """The pairs of members compared that name this member, for its entry."""
+    mine = [x for x in pairs if name in x["skills"]]
+    return {"overlap_in_family": mine} if mine else {}
 
 def must_show(folder, members):
     import callers
@@ -293,7 +323,9 @@ def checked(a, home, live_dir, project):
     ap.check_shown(shown_part(record, must, o.project_of(home)) if done else record, n, must, rid,
                    o.project_of(home), moving)
     members = [(ce.settle(plan, mapping_of(members, before)), s, w) for plan, s, w in members]  # before the checks
-    check_added(folder, check_renames_only(members, mapping_of(members, before), live_dir), resumed=bool(done))
+    mapping = mapping_of(members, before)
+    ad.check(folder / ADDED_FILE, check_renames_only(members, mapping, live_dir, ce.history_renames(home)[0]),
+             mapping, resumed=bool(done))
     overlap = check_overlap(home, folder, members, live_dir,
                             {n for s, _, new in before for n in (s.name, new)})
     stages, earlier, manual = [], [], h.manual(home)
@@ -328,7 +360,8 @@ def apply_batch(a, home, live_dir, project):
     for (plan, _, _), stage in zip(members, stages):
         try:
             record = ap.commit(home, live_dir, {**plan, "keep_copies": keep},
-                               {**approval, "overlap": overlap[plan["new"].name],
+                               {**approval, "overlap": overlap["closest"][plan["new"].name],
+                                **in_family(overlap["pairs"], plan["new"].name),
                                 **({"retry_of": again[plan["id"]]} if plan["id"] in again else {})},
                                {"batch": a.batch, **({"flow_stage": stage} if stage else {}),
                                 **({"callers": called} if called else {})})

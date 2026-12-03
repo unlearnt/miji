@@ -149,9 +149,48 @@ def origin_record(text, given, src, home):
     text = text or LOCAL_ORIGIN
     project = o.project_of(home)
     found, as_given = o.record_path(src, project), given_path(given, project)
-    return {"origin": text, "is_local": text == LOCAL_ORIGIN, "source": found,
-            **({"given": as_given} if as_given != found else {}),
+    if any(p.startswith(("~/", "/")) for p in (found, as_given)):  # outside the project: never a machine path
+        where = {"place": place_of(given), "folder_name": Path(os.path.abspath(given)).name,
+                 "local_key": keep_local_place(home, given, src)}
+    else:
+        where = {"source": found, **({"given": as_given} if as_given != found else {})}
+    return {"origin": text, "is_local": text == LOCAL_ORIGIN, **where,
             "transferred": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+
+# The origin record is committed, so a folder outside the project is named there only by the kind of place and its
+# folder name; the full path is kept on this machine alone, in MIJIDIR/local/, under a key the record holds.
+LOCAL_PLACES = "origins.json"
+PERSONAL_PLACE, OTHER_PLACE = "a personal skills folder", "a folder outside the project"
+
+def place_of(given):
+    parent = Path(os.path.abspath(given)).parent
+    return PERSONAL_PLACE if any(same_folder(parent, f) for f in personal_skill_dirs()) else OTHER_PLACE
+
+def local_places(home):
+    try:
+        found = json.loads((Path(home) / o.LOCAL / LOCAL_PLACES).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return found if isinstance(found, dict) else {}
+
+def keep_local_place(home, given, src):
+    """Keep, on this machine only, the folder a skill was transferred from; returns the key the record holds. A folder
+    already kept keeps its key, so a transfer again or an `updates take` adds none: one key per folder."""
+    import secrets
+    place = {"source": str(src), "given": os.path.abspath(given)}
+    known = local_places(home)
+    key = next((k for k, v in known.items() if v == place), None) or secrets.token_hex(8)
+    places = {**known, key: place}
+    (o.local_dir(Path(home)) / LOCAL_PLACES).write_text(json.dumps(places, indent=1), encoding="utf-8")
+    return key
+
+def local_place(home, key):
+    """(the folder, the folder as the person gave it) this machine kept for an origin's key; None when it has none
+    (the skill was transferred on another machine)."""
+    found = local_places(home).get(key) if isinstance(key, str) else None
+    if not isinstance(found, dict) or not all(isinstance(found.get(k), str) for k in ("source", "given")):
+        return None
+    return Path(found["source"]), Path(found["given"])
 
 def given_path(given, project):
     """The folder as the person gave it, not resolved: a personal skill that is a link is recorded where it sits
@@ -200,10 +239,10 @@ def cmd_transfer(a):
     if a.rename in OWN_SKILLS:
         sys.exit(f"{a.rename} is the name of one of miji's own skills. Pass --as with another name.")
     new = transfer_name(a.rename, old)
-    origin = origin_record(a.origin, given, src, home)
     dest = home / "inbox" / new
     if dest.exists() or dest.is_symlink():
         sys.exit(f"{dest} already exists. Process or archive that inbox item first.")
+    origin = origin_record(a.origin, given, src, home)  # last: it keeps a folder outside the project in local/
     dest.parent.mkdir(parents=True, exist_ok=True)
     old_name, renamed, origin = build_transfer(src, dest, origin)
     mentions = [i for i, line in enumerate(renamed.splitlines(), 1)

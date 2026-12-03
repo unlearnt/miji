@@ -281,6 +281,8 @@ class PagesAndBatches(Shared):
         p = self.apply("adopt-bbb", "--approved-in-chat", "yes", "--edits-approved-in-chat", "yes")
         self.assertNotEqual(p.returncode, 0)
         self.assertIn("callers --id adopt-bbb", p.stderr)
+        self.assertIn("Remove it from edits/", p.stderr)
+        edit.unlink()  # the remedy: callers --id leaves an edit holding a hand change as it is
         self.ok("callers", "--home", self.home, "--live", self.live, "--id", "adopt-bbb")
         p = self.chat("bbb")
         self.assertEqual(p.returncode, 0, p.stderr)

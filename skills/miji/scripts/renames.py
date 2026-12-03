@@ -226,10 +226,20 @@ def mentions(text, names, kind, scope, skip=()):
             out.append((i, x.rstrip("\r"), zone, likely))
     return out
 
+def forward_lines(a, history, mapping, kind, scope, own, depth):
+    """Each source line with the rule's rewrites of the history's names (to the name live now) and of the unit's own;
+    None when there are no history names. A history name is only ever rewritten forward, never back."""
+    history = {k: v for k, v in (history or {}).items() if k not in mapping}
+    if not history:
+        return None
+    return rewrite_lines(a, substitution({**history, **mapping}), kind, scope, own, depth)
+
 def compare_lines(old_text, new_text, sub, mapping, kind, scope="skill", own=None, name_line=None,
-                  allow_added=False, depth=None):
+                  allow_added=False, depth=None, history=None):
     """(True when new_text is old_text with some of the rule's rewrites, [lines where the agent added a rewrite]).
-    With `allow_added`, a prose or code line may also have any whole-word old name replaced by its new name."""
+    With `allow_added`, a prose or code line may also have any whole-word old name replaced by its new name.
+    `history` ({old name: the name live now}) adds names the rule may have rewritten forward only: a staged line
+    holds the source line, or the rule's rewrite of that source line."""
     a, b = old_text.split("\n"), new_text.split("\n")
     if len(a) != len(b):
         return False, []
@@ -237,12 +247,14 @@ def compare_lines(old_text, new_text, sub, mapping, kind, scope="skill", own=Non
     whole = whole_words(mapping)
     every = lambda x: whole.sub(lambda m: mapping[m.group()], x)
     ra, rb = rewrite_lines(a, sub, kind, scope, own, depth), rewrite_lines(b, sub, kind, scope, own, depth)
+    rf = forward_lines(a, history, mapping, kind, scope, own, depth) or a
+    ro = rewrite_lines(rf, sub, kind, scope, own, depth) if rf is not a else ra
     kinds = zones(a, kind, scope)
     added = []
     for i, (x, y) in enumerate(zip(a, b)):
-        if ra[i] == rb[i] or (i == name_line and y == renamed(x)):
+        if ra[i] == rb[i] or ro[i] == rb[i] or (i == name_line and y == renamed(x)):
             continue
-        if not (allow_added and kinds[i] in ("prose", "code") and every(x) == every(y)):
+        if not (allow_added and kinds[i] in ("prose", "code") and every(y) in (every(x), every(rf[i]))):
             return False, []
         added.append((i + 1, x.rstrip("\r"), y.rstrip("\r")))
     return True, added
@@ -267,12 +279,12 @@ def old_names_of(src):
     meta_name = o.frontmatter((src / "SKILL.md").read_text(encoding="utf-8", errors="replace")).get("name")
     names = {src.name, meta_name}
     origin = o.read_origin(o.origin_path(src.parent, src.name)) or {}
-    came_from = Path(str(origin.get("source", ""))).name
+    came_from = Path(str(origin.get("source") or origin.get("folder_name") or "")).name  # outside: its name only
     if origin.get("is_local") is True and came_from and src.name in (came_from, o.adopted_name(came_from)):
         names.add(came_from)
     return {n for n in names if n}
 
-def same_but_renamed(x_path, y_path, rel, sub, mapping, new_name, allow_added=False):
+def same_but_renamed(x_path, y_path, rel, sub, mapping, new_name, allow_added=False, history=None):
     """(True when the staged file differs from the source only by the rename, the lines an agent added)."""
     if (x_path.stat().st_mode ^ y_path.stat().st_mode) & EXEC_BITS:
         return False, []
@@ -285,28 +297,30 @@ def same_but_renamed(x_path, y_path, rel, sub, mapping, new_name, allow_added=Fa
         return False, []
     kind = kind_of(rel)
     if rel != "SKILL.md":
-        return compare_lines(old_text, new_text, sub, mapping, kind, allow_added=allow_added, depth=depth_in_skill(rel))
+        return compare_lines(old_text, new_text, sub, mapping, kind, allow_added=allow_added, depth=depth_in_skill(rel),
+                             history=history)
     old_text, new_text = (o.unstamped(t.encode("utf-8")).decode("utf-8") for t in (old_text, new_text))
     new_text = without_inserted_name(old_text, new_text, new_name)
     return compare_lines(old_text, new_text, sub, mapping, kind, own=new_name, name_line=name_line_index(old_text),
-                         depth=0,
-                         allow_added=allow_added)
+                         depth=0, allow_added=allow_added, history=history)
 
-def renamed_files(src, new, mapping, allow_added=False):
+def renamed_files(src, new, mapping, allow_added=False, history=None):
     """(files of the staged skill that differ from the source by more than the rename, mode included; the lines
-    an agent added a rewrite to, as (file, line, before, after)). `mapping` holds every old name to rewrite."""
+    an agent added a rewrite to, as (file, line, before, after)). `mapping` holds every old name to rewrite;
+    `history`, the names the history renamed, which the rule rewrites forward only."""
     sub = substitution(mapping)
     before = {p.relative_to(src).as_posix(): p for p in o.files_of(src)}
     after = {p.relative_to(new).as_posix(): p for p in o.files_of(new)}
     bad, added = sorted(set(before) ^ set(after)), []
     for rel in sorted(set(before) & set(after)):
-        ok, lines = same_but_renamed(before[rel], after[rel], rel, sub, mapping, new.name, allow_added)
+        ok, lines = same_but_renamed(before[rel], after[rel], rel, sub, mapping, new.name, allow_added, history)
         if not ok:
             bad.append(rel)
         added += [(rel, *line) for line in lines]
     return bad, added
 
-def not_a_rename(src, new, old_names=None):
+def not_a_rename(src, new, old_names=None, more=None):
     """Files of the staged skill that differ from the source by more than what the rule itself rewrites (no
-    rewrite added by hand), mode included. The old names are those old_names_of finds, unless given."""
-    return renamed_files(src, new, {n: new.name for n in old_names or old_names_of(src)})[0]
+    rewrite added by hand), mode included. The old names are those old_names_of finds, unless given; `more` adds
+    other names the rule may have rewritten, forward only (those the history renamed, to the name live now)."""
+    return renamed_files(src, new, {n: new.name for n in old_names or old_names_of(src)}, history=more)[0]

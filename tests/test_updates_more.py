@@ -223,7 +223,8 @@ class ThirdReview(UpdatesFlow):
         (self.personal / "bar").symlink_to(shared)
         self.transfer()
         record = json.loads((self.home / "inbox" / "fa-bar.origin.json").read_text())
-        self.assertEqual(record["given"], "~/.claude/skills/bar")
+        self.assertEqual((record["place"], record["folder_name"]), ("a personal skills folder", "bar"))
+        self.assertNotIn("given", record)  # the folder as given is kept on this machine only, under local/
         self.adopt_item("fa-bar")
         (shared / "SKILL.md").write_text((shared / "SKILL.md").read_text() + "A new step.\n")
         self.assertIn("+A new step.", self.take("fa-bar")["diff"])
@@ -272,6 +273,25 @@ class ThirdReview(UpdatesFlow):
         os.chdir(self.root)
         self.addCleanup(os.chdir, here)
         self.assertIsNone(miji_version.address_for_git("rel"))
+
+
+class OnAnotherMachine(UpdatesFlow):
+    """A folder outside the project is kept only in local/ of the machine it was transferred on: elsewhere (here,
+    local/ emptied) its origin is not checked and not taken, and says why."""
+
+    def test_an_outside_origin_this_machine_does_not_know_is_named_not_guessed(self):
+        # Arrange
+        self.bar_adopted()
+        (self.home / "local" / "origins.json").unlink()
+
+        # Act
+        checked = self.ok("updates", "check", "--home", self.home, "--live", self.live)
+        err = self.take_fails("fa-bar")
+
+        # Assert
+        self.assertEqual([r["status"] for r in checked["local"]], ["not on this machine"])
+        self.assertIn("another machine", err)
+        self.assertFalse((self.home / "inbox" / "fa-bar").exists())
 
 
 if __name__ == "__main__":

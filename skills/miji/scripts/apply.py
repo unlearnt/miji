@@ -85,6 +85,8 @@ def skip_entries(folder):
                   for d, dirs, files in os.walk(folder) for n in dirs + files if n in o.SKIP)
 
 def staged_skill(stage, live_dir, removes, kind=None):
+    import stage_cmd
+    stage_cmd.refuse_set_aside(stage)
     found = [d for d in sorted(stage.iterdir()) if d.name != "edits" and (d / "SKILL.md").is_file()]
     if len(found) > 1:
         sys.exit(f"{stage} holds more than one skill folder; a unit puts at most one skill live.")
@@ -368,7 +370,8 @@ def review_approval(home, unit_id, review, plan):
     n, record, source = check_approved(home, rid)
     renamed = pg.rename_only_page(plan)
     project = o.project_of(home)
-    must = [plan["unit"], *shown_callers(plan), *(e["staged"] for e in plan["edits"]),
+    import added as ad
+    must = [plan["unit"], *shown_callers(plan), *ad.must_show(home, plan), *(e["staged"] for e in plan["edits"]),
             *(e["target"] for e in plan["edits"] if e["target"].is_file())]
     if renamed:  # the original as it arrived, where it came from, the overlap; the staged copy differs only by the rename
         overlap = overlap_evidence(home, plan)
@@ -381,6 +384,7 @@ def review_approval(home, unit_id, review, plan):
     import caller_edits as ce
     evidence = sr.evidence_paths(plan, project)  # results are evidence, not approved text: never "changed since"
     check_shown(record, n, must, rid, project, ce.may_change(plan, project, plan.get("remade_copy", set())) | evidence)
+    ad.check_unit(home, plan)
     check_merge_accounting(plan)
     # Results inform and never block: the entry keeps what the approved page showed of them.
     shown = lambda p: record.get("files", {}).get(o.record_path(p, project))
@@ -564,7 +568,8 @@ def rename_approval(home, plan, quote):
     if src in plan["inbox"] and not is_local(src):
         sys.exit(f"{src.name} has no origin record saying it is local (fetched, forged, or unknown), "
                  "so it takes the full path, not a yes in chat.")
-    changed = not_a_rename(src, new)
+    import caller_edits as ce
+    changed = not_a_rename(src, new, more=ce.history_renames(home)[0])
     if changed:
         sys.exit(f"A yes in chat covers only a rename, and these staged files differ from {src} by more: "
                  f"{', '.join(changed)}. Changed text takes the full path.")
@@ -708,6 +713,8 @@ def cmd_apply(a):
         approval = returned.standing_approval(home, plan)
     elif a.approved_in_chat:
         approval = chat_approval(home, plan, a.approved_in_chat, a.edits_approved_in_chat, risk)
+        import added as ad
+        ad.record_for_chat(home, plan)  # the entry keeps, with the unit, the rewrites the agent added
     else:
         approval = review_approval(home, a.id, a.review, plan)
     import caller_edits as ce

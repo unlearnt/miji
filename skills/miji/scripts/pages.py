@@ -3,6 +3,7 @@ test session may have a shell when the unit holds fetched content. Python 3 stdl
 runner.py.
 """
 import json, sys
+from pathlib import Path
 
 import organizer as o
 
@@ -39,20 +40,37 @@ def rename_only_page(plan):
     has_record = o.origin_path(item.parent, item.name).is_file()
     # Its frontmatter name was chosen by whoever wrote it, so only the inbox folder's name counts as an old name.
     from renames import not_a_rename
-    return has_record and is_fetched(item) and not not_a_rename(item, plan["new"], {item.name})
+    import caller_edits as ce
+    more = ce.history_renames(Path(plan["stage"]).parent.parent)[0]
+    return has_record and is_fetched(item) and not not_a_rename(item, plan["new"], {item.name}, more)
 
 def rename_only_shows(plan):
-    """Every file of the original, its origin record (address, commit, license), UNIT.json and OVERLAP.json."""
+    """Every file of the original, its origin record (address, commit, license), UNIT.json, OVERLAP.json, and every
+    staged file that differs from the original's (shown as a diff, check_rename_diff)."""
     import apply as ap
     item = plan["inbox"][0]
-    return [plan["unit"], *o.files_of(item), o.origin_path(item.parent, item.name), plan["stage"] / ap.OVERLAP_FILE]
+    return [plan["unit"], *o.files_of(item), o.origin_path(item.parent, item.name), plan["stage"] / ap.OVERLAP_FILE,
+            *(plan["new"] / rel for rel in differing(plan))]
+
+def differing(plan):
+    """The staged files that differ from the original's (SKILL.md always: it carries the rename), as paths inside
+    the skill. The others are the original's files exactly."""
+    item, new = plan["inbox"][0], plan["new"]
+    rels = sorted(p.relative_to(new).as_posix() for p in o.files_of(new))
+    same = lambda rel: (item / rel).is_file() and (item / rel).read_bytes() == (new / rel).read_bytes() \
+        and (item / rel).stat().st_mode == (new / rel).stat().st_mode
+    return [rel for rel in rels if rel == "SKILL.md" or not same(rel)]
 
 def check_rename_diff(record, plan, rid, n, project):
-    """The staged SKILL.md is on the page as a diff against the original's, so the person sees the rename."""
-    pair = [o.record_path(plan["inbox"][0] / "SKILL.md", project), o.record_path(plan["new"] / "SKILL.md", project)]
-    if pair not in record.get("diffs", []):
-        sys.exit(f"Review '{rid}' round {n} does not show the staged SKILL.md as a diff against the original's. Add "
-                 f"--diff \"SKILL.md as staged\" {pair[0]} {pair[1]} and build a new round (--round {n + 1}).")
+    """Every staged file that differs from the original's (SKILL.md, with the rename, and any other the rule
+    rewrote) is on the page as a diff against the original's, so the person sees each rewrite."""
+    pairs = [(rel, [o.record_path(plan["inbox"][0] / rel, project), o.record_path(plan["new"] / rel, project)])
+             for rel in differing(plan)]
+    missing = [(rel, pair) for rel, pair in pairs if pair not in record.get("diffs", [])]
+    if missing:
+        adds = " ".join(f"--diff \"{rel} as staged\" {a} {b}" for rel, (a, b) in missing)
+        sys.exit(f"Review '{rid}' round {n} does not show these staged files as a diff against the original's: "
+                 f"{', '.join(rel for rel, _ in missing)}. Add {adds} and build a new round (--round {n + 1}).")
 
 # ---------- shell in test sessions ----------
 

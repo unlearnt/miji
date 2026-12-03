@@ -198,11 +198,79 @@ def gained(plans, names, live_dir):
             found += [(e["path"], n) for n in sorted(set(after)) if after.count(n) > now.count(n)]
     return found
 
+STALE_KINDS = ("adoption", "merge", "improvement")  # units whose staged skill is a copy made at some moment
+
+def staged_since(plan):
+    """The history entries complete when the plan's copy was staged (the moment `stage` or `family stage`
+    recorded), or None for a copy with no such record (an improvement staged from live, a merge staged by hand, a
+    copy staged before the record existed): such a copy is never checked for calls renamed since."""
+    import caller_edits as ce
+    for name in (ce.COPY, STAGED_RECORD):
+        try:
+            rec = json.loads((ce.folder(plan["stage"]) / name).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(rec, dict) and isinstance(rec.get("since"), list):
+            return rec["since"]
+    return None
+
+def renamed_since_staged(home, plan):
+    """{old name: the name live now} of the names units applied since the plan's copy was staged renamed; {} for a
+    copy with no record of that moment. A name a live skill answers to now, and the unit's own, are left out; so is
+    a name with nothing live in its place."""
+    import caller_edits as ce
+    since = staged_since(plan)
+    if since is None:
+        return {}
+    found = ce.to_live(home, ce.renamed_since(home, set(since)))[0]
+    own = set(unit_renames(plan["live_dir"], plan)) | {plan["new"].name} | live_names(plan["live_dir"]) | o.OWN_SKILLS
+    return {k: v for k, v in found.items() if k not in own}
+
+STAGED_RECORD = "staged.json"  # stage_cmd.FIRST
+
+def stale_calls(home, plans, project):
+    """[(plan, call, the name live now)]: each certain call left in a staged skill to a name renamed since it was
+    staged."""
+    out = []
+    for p in (p for p in plans if p["new"] and p["kind"] in STALE_KINDS):
+        names = renamed_since_staged(home, p)
+        out += [(p, c, names[c["name"]]) for c in skill_calls(p["new"], o.record_path(p["new"], project), names)] \
+            if names else []
+    return out
+
+def stale_remedy(home, plan):
+    """What makes a staged copy again with the calls rewritten: for a family member, abandoning the batch and staging
+    the family again; for a skill staged by `stage`, `stage` again; otherwise the agent rewrites each call."""
+    if plan.get("batch"):
+        import family as fm
+        return fm.restage_remedy(home, plan["batch"])
+    sources = [(d.name, "") for d in plan["removes"]] + [(i.name, " --inbox") for i in plan["inbox"]]
+    by_hand = "rewrite each call in the staged skill to the name live now, and show it again"
+    if len(sources) != 1:
+        return by_hand[0].upper() + by_hand[1:] + "."
+    (name, inbox), new = sources[0], plan["new"].name
+    rename = f" --as {new}" if new != name else ""
+    return (f"Run `stage --home MIJIDIR --live LIVE --id {plan['id']}{inbox} --skill {name}{rename}` again: a staged "
+            f"copy nobody changed is made again with each call rewritten to the name live now. If the copy was "
+            f"changed by hand, {by_hand}.")
+
+def refuse_stale(home, plans, project, where):
+    found = stale_calls(home, plans, project)
+    if not found:
+        return
+    names = ", ".join(sorted({f"{c['name']} (now {now})" for _, c, now in found}))
+    lines = [f"  {c['file']} line {c['line']}: {c.get('text', '')}" for _, c, _ in found[:SHOWN]]
+    remedies = list(dict.fromkeys(stale_remedy(home, p) for p, _, _ in found))
+    sys.exit("\n".join([f"{where}: the staged skill still calls {names}, which a unit in the history renamed:",
+                         *lines, *remedies]))
+
 def check(home, live_dir, project, plans, where):
-    """Refuse while a certain reference to a name these units take away is left and not accepted; otherwise
-    {"accepted": [...], "left": [listed lines]} for the history entry ({} when there is nothing to record)."""
+    """Refuse while a staged skill still calls a name renamed since it was staged, or a certain reference to a name
+    these units take away is left and not accepted; otherwise {"accepted": [...], "left": [listed lines]} for the
+    history entry ({} when there is nothing to record)."""
+    refuse_stale(home, plans, project, where)
     plans = checked_plans(home, plans)
-    gone = gone_names(home, live_dir)
+    gone = gone_names(home, live_dir) - {p["new"].name for p in plans if p["new"]}  # a name a unit puts live again
     back = gained(plans, {n: None for n in gone}, live_dir) if gone else []
     if back:
         sys.exit(f"{where} would bring back calls to names a unit took away: "
@@ -284,6 +352,8 @@ def review_plan(home, rid):
     if unit is None:
         return None
     import caller_edits as ce
+    import stage_cmd
+    stage_cmd.refuse_set_aside(home / "staging" / unit)  # named, not left for `apply` to call a stray folder
     try:
         ce.refresh_copy(home / "staging" / unit)
         plan = ap.unit_plan(home, live_dir, project, unit)
@@ -319,8 +389,10 @@ def cmd_callers(a):
     certain call to a name it takes away and that a new name replaces; print what changed and what is left."""
     import apply as ap
     import family as fm
+    import stage_cmd
     home, live_dir = Path(a.home).expanduser(), Path(a.live).expanduser().resolve()
     project = Path(os.path.abspath(Path(a.live).expanduser())).parent.parent
+    stage_cmd.refuse_member(home / "staging" / o.unit_id(a.id), "callers")
     plan = ap.unit_plan(home, live_dir, project, o.unit_id(a.id))
     mapping = unit_renames(live_dir, plan)
     out = fm.rename_callers(home, live_dir, project, plan["id"], mapping, [d.name for d in plan["removes"]],

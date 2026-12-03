@@ -1,6 +1,6 @@
 ---
 name: miji-refine
-description: Measure a skill of this project in test sessions, only when the user asks - it never changes the skill (changing a skill is miji-cultivate's). Writes test cases for a skill with the user, runs them, compares a waiting change before and after on them, and shows the results table; also checks a changed description against its neighbours (精炼). Use when the user asks to test a skill, run its cases, or compare a change before and after in test sessions. Not for improving, changing or fixing a skill (miji-cultivate) or writing one (miji-forge), and nothing miji does waits on it.
+description: Measure a skill of this project in test sessions, only when the user asks - it never changes the skill (changing a skill is miji-cultivate's). Writes test cases for a skill with the user, runs them, compares a waiting change before and after on them (or the skill with an earlier version), and shows the results table; also checks a changed description against its neighbours (精炼). Use when the user asks to test a skill, run its cases, or compare a change before and after in test sessions. Not for improving, changing or fixing a skill (miji-cultivate) or writing one (miji-forge), and nothing miji does waits on it.
 ---
 
 # miji-refine (精炼)

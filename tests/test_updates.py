@@ -93,7 +93,7 @@ class Check(UpdatesFlow):
         self.assertEqual(self.statuses(self.check(), "fa-bar"), ["unchanged"])
         (folder / "SKILL.md").write_text((folder / "SKILL.md").read_text() + "A new step.\n")
         out = self.check()
-        self.assertEqual(out["local"], [{"skill": "fa-bar", "n": 1, "folder": "~/.claude/skills/bar", "status": "changed"}])
+        self.assertEqual(out["local"], [{"skill": "fa-bar", "n": 1, "folder": "bar (a personal skills folder)", "status": "changed"}])
         self.assertEqual(out["newer"], {"fa-bar": [1]})
         shutil.rmtree(folder)
         self.assertEqual(self.statuses(self.check(), "fa-bar"), ["gone"])

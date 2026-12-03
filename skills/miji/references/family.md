@@ -29,7 +29,7 @@ Frontmatter (`description`, `allowed-tools`, anything but `name:`) is never rewr
 
 Read what it prints:
 
-- `members[].rewritten` and `edits[].rewritten`: every rewritten line.
+- `members[].rewritten` and `edits[].rewritten`: every rewritten line. `members[].calls_to_gone`: calls left to names that are gone (nothing live answers to them); tell the person which.
 - `left_as_is`: every other mention, by file, each line with its zone and `likely`: probably the skill all the same (a name with a hyphen in prose or frontmatter, a slash form, a one-word name alone in backticks, `Skill(plan)`). Mentions in ordinary project files are never marked likely. The likely lines are shown first, across all files, a few per file; `count` says how many in all, and `more` above 0 means read the file for the rest. A one-word name (`plan`, `debug`) is mostly an ordinary word: expect many mentions, nearly all to be left.
 - `not_read`: files that name a member but are too large or not UTF-8 text. `not_searched`: the folders skipped, with how many files each holds.
 - `not_editable` and `not_changed`: calls no unit may change (a tool's own folder such as `.claude/CLAUDE.md`, another tool's skills folder, a pending skill that is a link, git-ignored or came back): tell the person which lines still use the old names.
@@ -40,12 +40,14 @@ The page also shows "Mentions left as they are" (the likely references, by file)
 
 A pending skill outside the family that calls a member gets the same rewrites as an edit (`pending_callers`), shown in its own group on the page: it stays pending and keeps working, its frontmatter untouched. `may_belong` lists pending skills that name a member or are named by one: tell the person they may belong in the family; one that needs only the rename joins with one more `--skill`.
 
-Then write `MIJIDIR/staging/<id>/OVERLAP.json`, one entry per member under its new name:
+Then write `MIJIDIR/staging/<id>/OVERLAP.json`: one entry per member under its new name, its two (or three) closest skills outside the family, each `distinct`; and under `pairs`, the members you compared with each other. A pair that is not `distinct` but stays side by side because a merge would change what one does for callers outside the unit carries the person's `reason`. The page shows the pairs, and each member's entry keeps its own:
 
 ```json
 {"members": {"fa-plan": {"closest": [{"skill": "fa-ship", "verdict": "distinct", "evidence": "<one line>"},
                                      {"skill": "other", "verdict": "distinct", "evidence": "<one line>"}]},
-             "fa-code-review": {"closest": [...]}}}
+             "fa-code-review": {"closest": [...]}},
+ "pairs": [{"skills": ["fa-plan", "fa-code-review"], "verdict": "partial", "evidence": "<one line>",
+            "reason": "<why both are kept>"}]}
 ```
 
 ## One page, one approval

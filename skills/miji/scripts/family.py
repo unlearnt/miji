@@ -3,8 +3,8 @@ imported by organizer.py (the `family` command), scan.py, review_cmd.py (`review
 (`apply --batch`).
 
 A batch is MIJIDIR/staging/<batch>/BATCH.json, {"kind": "family", "members": [unit ids]}, with one OVERLAP.json
-for the whole family, {"members": {<new name>: {"closest": [...]}}}. Each member is an ordinary adoption staged
-under its own id, <batch>-<new name> (member_id): the skill renamed fa-<name>, every reference to any member's old name
+for the whole family, {"members": {<new name>: {"closest": [...]}}, "pairs": [members compared, optional]}. Each
+member is an ordinary adoption staged under its own id, <batch>-<new name> (member_id): the skill renamed fa-<name>, every reference to any member's old name
 rewritten (renames.py says where a name is a reference), and the edits to every other file that calls a member (the
 manual's skills, pending skills outside the batch, instructions files) under the last member's edits/, so they land
 once every new name exists. Every other mention is listed as left as is. One page shows it all;
@@ -214,8 +214,8 @@ def check_member(src, stage):
 
 def rewrite_copy(folder, label, new, sub, names):
     """Rename a staged copy and rewrite, by the rule, every certain reference in it to an old name: its frontmatter
-    name set to `new`, its own heading and calls included. Returns (rewritten lines, left as is, not read), each file
-    named `<label>/<path>`. Used for a family member and for a single adoption (`stage --as`)."""
+    name set to `new` when given, its own heading and calls included. Returns (rewritten lines, left as is, not
+    read), each file named `<label>/<path>`. Used for a family member and for any skill `stage` copies."""
     import transfer
     rewritten, left, unread = [], [], []
     for f in o.files_of(folder):
@@ -226,7 +226,7 @@ def rewrite_copy(folder, label, new, sub, names):
             continue
         out, changed, kept = rewrite_file(f"{label}/{rel}", text, sub, names, "skill",
                                           new if rel == "SKILL.md" else None, rn.depth_in_skill(rel))
-        if rel == "SKILL.md":
+        if rel == "SKILL.md" and new:  # no new name: the copy keeps its own (a skill staged without a rename)
             bom, nl = (o.BOM if out.startswith(o.BOM) else ""), ("\r\n" if "\r\n" in out else "\n")
             out = bom + transfer.with_name(out[len(bom):].replace("\r\n", "\n"), new).replace("\n", nl)
         if out != text:
@@ -282,15 +282,18 @@ def project_texts(project, home, live, searched, skipped, lone_files=None):
     manager's folders, not build folders or what git ignores (LIVE and its skill folders excepted), and in LIVE only
     the skill folders named in `searched` (the manual's, and the pending skills a unit may edit). Each folder not
     searched for a reason worth reporting is added to `skipped` with how many files it holds; each single file git
-    ignores, to `lone_files` when given."""
+    ignores, and each instructions file git ignores at a known place even in a folder not searched, to `lone_files`
+    when given."""
     ignored = ignored_by_git(project)
+    known = known_instructions(project, ignored)
     for d, dirs, names in os.walk(project):
         here = Path(d)
         why = {n: skipped_folder(here, n, home, live, searched, ignored) for n in dirs}
         skipped += [{"folder": (here / n).relative_to(project).as_posix(), "why": w,
                      "files": count_files(here / n)} for n, w in sorted(why.items()) if w]
         dirs[:] = sorted(n for n in dirs if why[n] is None)
-        lone = [n for n in names if os.path.normpath(here / n) in ignored]
+        lone = [n for n in names if os.path.normpath(here / n) in ignored or os.path.normpath(here / n) in known]
+        known -= {os.path.normpath(here / n) for n in lone}
         if lone:
             skipped.append({"folder": here.relative_to(project).as_posix() or ".", "why": "ignored by git",
                             "files": len(lone)})
@@ -300,6 +303,21 @@ def project_texts(project, home, live, searched, skipped, lone_files=None):
             p = here / n
             if n not in o.SKIP and not p.is_symlink() and not o.same_folder(here, live):
                 yield p, p.relative_to(project).parts
+    if lone_files is not None:  # in a folder git ignores, which is not searched
+        lone_files += [Path(f) for f in sorted(known)]
+
+def known_instructions(project, ignored):
+    """The instructions files git ignores (themselves, or a folder above them) at the places a layout keeps them:
+    the project's top and each tool's own folder. They are looked at whatever git says, by their lines only."""
+    import ignored as ig
+    paths = {Path(x) for x in ignored}
+    found = set()
+    for d in (project, *(project / x for x in o.PROJECT_DOTDIRS)):
+        if not d.is_dir() or d.is_symlink():
+            continue
+        found |= {os.path.normpath(d / n) for n in os.listdir(d) if n.lower() in INSTRUCTIONS_FILES
+                  and (d / n).is_file() and not (d / n).is_symlink() and ig.is_ignored(d / n, paths)}
+    return found
 
 def searched_skills(home, live, manual, sources):
     """The skill folders in LIVE a rename searches for callers: the manual's and every pending one but `sources`
@@ -320,17 +338,23 @@ def stage_edits(project, home, live, mapping, sources, touched, unit, skipped, s
     instructions files by the rule's prose zones, any other file only where it names a skills-folder path. The
     rewrite is made on the live file, whose copy is kept as the edit's base (caller_edits), never on an earlier
     staged rewrite; an edit the agent staged by hand (`staged`, with no base kept) keeps its change, and the
-    rewrite is made on it. Returns (edits, files no unit may edit, mentions left as is, files not read)."""
+    rewrite is made on it. A script-staged edit holding more than the rule's rewrites of its base (a rewrite the
+    agent added by hand) is left as it is. Returns (edits, files no unit may edit, mentions left as is, files not
+    read, the edits left as they are)."""
     import apply as ap
     import caller_edits as ce
     import history as h
     manual, sub, names, staged = h.manual(home), rn.substitution(mapping), set(mapping), staged or {}
     stage = staging(home) / unit
     ce.reset(stage, mapping)
-    edits, refused, left, unread, made = [], [], [], [], set()
+    edits, refused, left, unread, made, kept_edits = [], [], [], [], set(), []
     for path, parts in project_texts(project, home, live, searched_skills(home, live, manual, sources), skipped):
         rel = "/".join(parts)
         by_hand = rel in staged and ce.base_of(stage, rel) is None
+        if rel in staged and not by_hand and holds_more(stage, rel, staged[rel], mapping, live):
+            kept_edits.append({"path": rel, "why": kept_why(rel, unit)})
+            made.add(rel)  # left as it is: never removed below
+            continue
         text = text_of(staged[rel] if by_hand else path)
         if text is None:
             unread += not_read(path, rel, names)
@@ -355,7 +379,18 @@ def stage_edits(project, home, live, mapping, sources, touched, unit, skipped, s
     for rel in (r for r in staged if r not in made and ce.base_of(stage, r) is not None):  # staged again: no longer
         Path(staged[rel]).unlink(missing_ok=True)                                       # needed, or moved
         ce.forget(stage, rel)
-    return edits, refused, left, unread
+    return edits, refused, left, unread, kept_edits
+
+def holds_more(stage, rel, staged_path, mapping, live):
+    """True for a script-staged edit that is not exactly the rule's rewrites of the file it was made from (its base):
+    the agent added a rewrite to it by hand."""
+    import caller_edits as ce
+    return not ce.pure(ce.text(ce.base_of(stage, rel)), ce.text(staged_path), rel, mapping, live)
+
+def kept_why(rel, unit):
+    return (f"{rel}: the staged edit holds more than the rule's rewrites of the file it was made from (a rewrite added "
+            f"by hand), so `callers --id` left it as it is. If its live file has changed since, `apply` refuses it: "
+            f"remove it from edits/, run `callers --id {unit}`, then add your rewrites again.")
 
 def not_changed(calls):
     """The calls miji does not change (callers.survey), by file: path, why, lines; never a git-ignored file's text."""
@@ -377,8 +412,9 @@ def rename_callers(home, live, project, unit, mapping, sources, new=None, staged
     import callers
     names, skipped, left, unread = set(mapping), [], [], []
     touched = set(sources) | ({new.name} if new is not None else set())
-    edits, refused, kept, missed = stage_edits(project, home, live, mapping, sources, touched, unit, skipped, staged) \
-        if mapping else ([], [], [], [])  # a unit that renames nothing: only what its edits were made against
+    edits, refused, kept, missed, as_is = stage_edits(project, home, live, mapping, sources, touched, unit, skipped,
+                                                      staged) if mapping else ([], [], [], [], [])
+    # (a unit that renames nothing: only what its edits were made against)
     plan = {"kind": "adoption", "removes": [live / s for s in sources if (live / s).is_dir()], "new": new,
             "edits": [{"path": e["path"], "staged": staging(home) / unit / "edits" / e["path"]} for e in edits] +
                      [{"path": k, "staged": v} for k, v in (staged or {}).items() if k not in {e["path"] for e in edits}]}
@@ -389,11 +425,12 @@ def rename_callers(home, live, project, unit, mapping, sources, new=None, staged
                 for c in in_new), *likely]
     others, pending = split_edits(edits)
     import caller_edits as ce
-    ce.record_targets(staging(home) / unit, project)  # what the printed lines were made against, for a yes in chat
+    stale = ce.record_targets(staging(home) / unit, project)  # what the printed lines were made against, for a yes
     return {"unit": unit, "renamed": mapping, "rewritten": rewritten or [], "edits": others, "pending_callers": pending,
             "lines_changed": sum(len(e["rewritten"]) for e in edits), "likely_in_callers": likely,
             "not_changed": refused + not_changed(calls), "left_as_is": grouped(left + kept),
-            "not_read": unread + missed, "not_searched": skipped}
+            "not_read": unread + missed, "not_searched": skipped, **({"not_restaged": as_is} if as_is else {}),
+            **({"not_recorded": stale} if stale else {})}
 
 # ---------- family stage ----------
 
@@ -424,19 +461,22 @@ def planned_members(home, live, names, manual, batch):
     return members, ids
 
 def stage_all(home, live, project, manual, members, ids, batch):
-    sub = rn.substitution(name_map(members))
+    import caller_edits as ce
+    sub = rn.substitution(ce.with_history(home, name_map(members)))  # a call to a name the history renamed: live name
     names = {n for src, where, _ in members for n in old_names(src, where)}
     out, left, unread, skipped = [], [], [], []
     for (src, where, new), mid in zip(members, ids):
         (staging(home) / mid).mkdir(parents=True)
         rewritten, kept, missed = stage_member(staging(home) / mid, src, new, where, batch, sub, names,
                                                name_map(members))
-        out.append({"unit": mid, "from": src.name, "to": new, "rewritten": rewritten})
+        gone = ce.calls_to_gone(home, staging(home) / mid / new, src.name)
+        out.append({"unit": mid, "from": src.name, "to": new, "rewritten": rewritten,
+                    **({"calls_to_gone": gone} if gone else {})})
         left, unread = left + kept, unread + missed
     sources = [src.name for src, where, _ in members if where == "remove"]
     touched = {n for src, _, new in members for n in (src.name, new)}
-    edits, refused, kept, missed = stage_edits(project, home, live, name_map(members), sources, touched, ids[-1],
-                                               skipped)  # with the last member: every new name exists by then
+    edits, refused, kept, missed, _ = stage_edits(project, home, live, name_map(members), sources, touched, ids[-1],
+                                                  skipped)  # with the last member: every new name exists by then
     (staging(home) / batch).mkdir()
     (staging(home) / batch / BATCH_FILE).write_text(json.dumps({"kind": "family", "members": ids}, indent=1),
                                                           encoding="utf-8")
@@ -475,6 +515,39 @@ def after_staging(home, live, project, plans):
     _, notice = ignored.notice(home, plans, project)
     return {"not_changed": not_changed(calls), "likely_in_callers": likely,
             **({"ignored_by_git": notice} if notice else {})}
+
+def staged_sources(home, batch):
+    """[(member unit id, its pending skill, " --inbox" or "")] of each member of the batch still staged."""
+    try:
+        members = json.loads((staging(home) / batch / BATCH_FILE).read_text(encoding="utf-8"))["members"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+    out = []
+    for mid in (m for m in members if isinstance(m, str)):
+        try:
+            unit = json.loads((staging(home) / mid / "UNIT.json").read_text(encoding="utf-8"))
+            out.append((mid, *((unit["remove"][0], "") if unit.get("remove") else (unit["inbox"][0], " --inbox"))))
+        except (OSError, ValueError, TypeError, IndexError, KeyError, AttributeError):
+            continue
+    return out
+
+def restage_remedy(home, batch):
+    """For a message that refuses a member: abandon each unit of the batch still staged, with the person's yes, and
+    stage the family again (or, with one member left, that skill alone)."""
+    found = staged_sources(home, batch)
+    abandon = lambda unit: f"`abandon --home MIJIDIR --live LIVE --id {unit} --approved-in-chat \"<their words>\"`"
+    steps = ", ".join(abandon(u) for u in (*(mid for mid, _, _ in found), batch))
+    if len(found) >= 2:
+        again = (f"`family stage --home MIJIDIR --live LIVE --batch {batch} "
+                 f"{' '.join(f'--skill {name}' for _, name, _ in found)}`")
+    elif found:
+        _, name, inbox = found[0]
+        again = (f"stage the skill alone (`stage --home MIJIDIR --live LIVE --id adopt-{name}{inbox} --skill {name} "
+                 f"--as {o.adopted_name(name)}`), since a family is two or more skills")
+    else:
+        again = "stage what is left of it again"
+    return (f"With the person's yes, abandon each unit of the batch: {steps}. Then run {again}, build the page again "
+            "and have the person approve it.")
 
 def cmd_family_stage(a):
     import batch as bt

@@ -68,7 +68,7 @@ def notice(home, plans, project):
     if found:
         lines.append(f"Git ignores {', '.join(found)}: approving puts {'its' if len(found) == 1 else 'their'} text "
                      "into MIJIDIR/history/, which is committed.")
-    return found, lines + repository_lines(plans, project)
+    return found, lines + repository_lines(plans, project) + put_back_lines(plans, project)
 
 def repository_lines(plans, project):
     """One plain line for each repository (a .git, folder or file) inside a skill whose copy an entry keeps: git
@@ -82,6 +82,22 @@ def repository_lines(plans, project):
                     found.add(o.record_path(Path(d).joinpath(*rel[:rel.index(".git")]), project))
     return [f"a repository is kept inside {path}: git will not commit what is inside it, so a restore of it works "
             "only on this machine." for path in sorted(found)]
+
+def put_back_lines(plans, project):
+    """One plain line for each node_modules or repository (.git) a restore puts back, with how many files it holds:
+    a review page never shows their files."""
+    out = []
+    for p in (p for p in plans if p["kind"] == "restore" and p["new"]):
+        found = {}
+        for f in o.entry_files(p["new"]):
+            rel = f.relative_to(p["new"]).parts
+            at = next((i for i, part in enumerate(rel) if part in o.KEPT_APART), None)
+            if at is not None:
+                found[rel[:at + 1]] = found.get(rel[:at + 1], 0) + 1
+        live = Path(p["live_dir"]) / p["new"].name
+        out += [f"this restore puts back {o.record_path(live.joinpath(*rel), project)} ({n} file{'s' if n > 1 else ''})"
+                ", which the page does not show." for rel, n in sorted(found.items())]
+    return out
 
 def check_copy(home, plan, project, approval):
     """Before anything is copied into the entry: every git-ignored file is named by the page the unit was approved

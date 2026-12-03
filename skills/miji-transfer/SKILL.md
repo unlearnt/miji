@@ -33,7 +33,7 @@ When two folders a tool reads hold skills of the same name, the tool loads only 
    PY TOOL transfer --home MIJIDIR --source <name-or-path>
    ```
 
-   This copies the folder to `MIJIDIR/inbox/fa-<name>/`, sets its frontmatter name, and writes an origin record beside it so a later session can tell where it came from. A name is looked up in the personal skills folders and the project's other skills folders; if it is in more than one, ask which and pass the path. Those count as local. For anything else pass `--origin`: `--origin local` for a folder already on this machine, or a description of where it came from for anything fetched. Use `--as <name>` for a different name; the prefix is still added.
+   This copies the folder to `MIJIDIR/inbox/fa-<name>/`, sets its frontmatter name, and writes an origin record beside it so a later session can tell where it came from (a folder outside the project only by the kind of place and its name: the record is committed, and the full path stays on this machine in `MIJIDIR/local/`). A name is looked up in the personal skills folders and the project's other skills folders; if it is in more than one, ask which and pass the path. Those count as local. For anything else pass `--origin`: `--origin local` for a folder already on this machine, or a description of where it came from for anything fetched. Use `--as <name>` for a different name; the prefix is still added.
 
    If the tool refuses (a link inside the skill, a name already in the inbox, one of miji's own skills), tell the person what its message names. A failed transfer leaves nothing behind.
 

@@ -4,7 +4,8 @@ the inbox items it used up with their origin records, and the skills it took out
 
 A skill's origins are one per skill that went into it:
   source      a skill taken from a source: its name, address, path in it, the commit taken, the license's first line
-  local       a folder on this machine it was transferred from, with the digest of that folder when it was taken
+  local       a folder on this machine it was transferred from, with the digest of that folder when it was taken:
+              inside the project by its path, outside it by the kind of place and the folder's name only
   draft       written with the person (miji-forge)
   in-project  a skill already in the project, adopted where it was
   other       an origin record that names something else (a `--origin` text), or no record at all
@@ -18,10 +19,10 @@ from pathlib import Path
 import history as h
 import organizer as o
 
-KEPT = {"source": ("source", "address", "path", "commit", "license", "license_line"), "local": ("folder", "given", "digest"),
-        "draft": (), "other": ("text", "folder")}
+KEPT = {"source": ("source", "address", "path", "commit", "license", "license_line")}
 
-TEXT_FIELDS = ("origin", "source", "given", "address", "path", "commit", "license", "license_line", "digest")
+TEXT_FIELDS = ("origin", "source", "given", "address", "path", "commit", "license", "license_line", "digest", "place",
+               "folder_name", "local_key")
 
 def readable(record):
     """The record has the shape miji writes: every field a command reads is text (or absent), and is_local is true
@@ -41,8 +42,15 @@ def from_record(record):
         return {"kind": "draft"}
     if record.get("is_local") is True:
         given = {"given": record["given"]} if record.get("given") else {}
-        return {"kind": "local", "folder": record.get("source"), **given, "digest": record.get("digest")}
-    return {"kind": "other", "text": str(record.get("origin")), "folder": record.get("source")}
+        return {"kind": "local", **where(record), **given, "digest": record.get("digest")}
+    return {"kind": "other", "text": str(record.get("origin")), **where(record)}
+
+def where(record):
+    """A folder inside the project by its project path; one outside it by the kind of place, its folder name and the
+    key under which only the machine it was transferred on keeps its path (transfer.local_place)."""
+    if record.get("source") or not record.get("local_key"):
+        return {"folder": record.get("source")}
+    return {"place": record.get("place"), "folder_name": record.get("folder_name"), "local_key": record["local_key"]}
 
 def of_item(entry, name):
     """The origin of an inbox item one entry used up, as its kept record says. An update taken by `updates take`
@@ -55,24 +63,39 @@ def of_item(entry, name):
     return found
 
 def identity(origin):
-    """What makes two origins the same place: an update replaces the origin it is an update of."""
+    """What makes two origins the same place: an update replaces the origin it is an update of. A folder outside the
+    project is the same place by its kind of place and folder name (and, on this machine, its kept path: same_place)."""
     kind = origin["kind"]
     if kind == "source":
         return (kind, origin.get("source"), origin.get("path"))
+    if kind == "local" and not origin.get("folder") and origin.get("folder_name"):
+        return (kind, origin.get("place"), origin["folder_name"])
     if kind in ("local", "in-project"):
         return (kind, origin.get("folder") or origin.get("skill"))
     return None  # a draft or an unknown origin is never the same as another
 
-def with_update(origins, new):
+def same_place(home, a, b):
+    """Two origins are the same place by identity; two folders outside the project whose paths this machine keeps
+    (both keys known here) only when those paths are equal too. A key this machine does not know is a teammate's
+    transfer: the kind of place and folder name are all there is."""
+    key = identity(a)
+    if key is None or identity(b) != key:
+        return False
+    if not a.get("local_key") or not b.get("local_key"):
+        return True
+    import transfer as t
+    kept = [t.local_place(home, x["local_key"]) for x in (a, b)]
+    return None in kept or kept[0] == kept[1]
+
+def with_update(home, origins, new):
     """`origins` with `new` in place of the one origin it updates: the one it names as replaced, else the first of
     the same place; or added at the end."""
     replaces = new.get("replaces")
     new = {k: v for k, v in new.items() if k != "replaces"}
     hit = next((i for i, x in enumerate(origins) if replaces and (x.get("entry"), x.get("item")) ==
                 (replaces["entry"], replaces["item"])), None)
-    key = identity(new)
-    if hit is None and key is not None:
-        hit = next((i for i, x in enumerate(origins) if identity(x) == key), None)
+    if hit is None:
+        hit = next((i for i, x in enumerate(origins) if same_place(home, x, new)), None)
     if hit is None:
         return (*origins, new)
     return (*origins[:hit], new, *origins[hit + 1:])
@@ -107,7 +130,7 @@ def replay(home):
         elif r["kind"] == "improvement" and added in state:
             new = state[added]
             for name in r.get("inbox", []):
-                new = with_update(new, of_item(entry, name))
+                new = with_update(home, new, of_item(entry, name))
         else:
             new = taken_in(entry, r, state) if added else None
         for name in r.get("removed", []):

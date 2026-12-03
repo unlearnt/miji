@@ -113,15 +113,44 @@ def may_change(plan, project, remade=()):
 
 TARGETS = "targets.json"  # in callers/: each staged edit's live file, by digest, as the lines were last printed
 
+SHOWN = "shown.json"  # in callers/: each hand-written edit, by digest, as it was when its target was recorded
+
+def read_record(stage, name):
+    try:
+        found = json.loads((folder(stage) / name).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return found if isinstance(found, dict) else {}
+
 def record_targets(stage, project):
     """What each file the unit edits holds now ({path: sha256, or None when it does not exist}), recorded when the
-    lines to show are printed (`stage --as`, `callers --id`), so a yes in chat is tied to what was shown."""
+    lines to show are printed (`stage --as`, `callers --id`), so a yes in chat is tied to what was shown. A
+    hand-written edit (no base) that is unchanged since its target was recorded, while its live file changed, keeps
+    the record it had: it still holds the old file's lines. Returns those, each {path, why}. The record compares
+    digests, so an edit changed only in whitespace counts as rewritten: it guards against a forgotten step, not
+    against an agent set on getting round it (docs/adr/0003)."""
     import organizer as o
     edits = Path(stage) / "edits"
-    found = {p.relative_to(edits).as_posix(): None for p in edits.rglob("*") if p.is_file()} if edits.is_dir() else {}
-    found = {rel: (o.file_sha(Path(project) / rel) if (Path(project) / rel).is_file() else None) for rel in found}
+    found = {p.relative_to(edits).as_posix(): p for p in edits.rglob("*") if p.is_file()} if edits.is_dir() else {}
+    known, shown = read_record(stage, TARGETS), read_record(stage, SHOWN)
+    targets, digests, stale = {}, {}, []
+    for rel, edit in sorted(found.items()):
+        now = o.file_sha(Path(project) / rel) if (Path(project) / rel).is_file() else None
+        mine = base_of(stage, rel) is None
+        digest = o.file_sha(edit) if mine else None
+        if mine and rel in known and known[rel] != now and shown.get(rel) == digest:
+            stale.append({"path": rel, "why": f"{rel} has changed since this hand-written edit was recorded, and the "
+                          "edit still holds the old file's lines, so its record was left as it was and `apply` "
+                          f"refuses it. Write the edit again from the live file, then run `callers --id "
+                          f"{Path(stage).name}` and show it."})
+            now = known[rel]
+        targets[rel] = now
+        if mine:
+            digests[rel] = digest
     folder(stage).mkdir(parents=True, exist_ok=True)
-    (folder(stage) / TARGETS).write_text(json.dumps(found, indent=1, sort_keys=True), encoding="utf-8")
+    (folder(stage) / TARGETS).write_text(json.dumps(targets, indent=1, sort_keys=True), encoding="utf-8")
+    (folder(stage) / SHOWN).write_text(json.dumps(digests, indent=1, sort_keys=True), encoding="utf-8")
+    return stale
 
 def check_chat_targets(plan):
     """On a yes in chat, each edit the agent wrote by hand (no base kept) was recorded when its lines were printed,
@@ -160,9 +189,9 @@ def settle(plan, allowed=None, in_chat=False):
             continue
         if not pure_rename(plan, e):
             sys.exit(f"{plan['id']}: the edit of {e['path']} was staged against a version that has changed since, and "
-                     f"it holds more than the rename's rewrites. Run `callers --id {plan['id']}`, which stages the "
-                     "rewrites again from the live files, then make your change on top and show the new edit. Nothing "
-                     "was written.")
+                     f"it holds more than the rename's rewrites. Remove it from edits/, run `callers --id {plan['id']}`, "
+                     "which stages the rewrites again from the live file, then make your change on top and show the "
+                     "new edit. Nothing was written.")
         live = text(e["target"])
         new = rewritten(live, e["path"], renames_of(plan["stage"]), plan["live_dir"])
         if live is None or new == live:
@@ -226,31 +255,66 @@ def record_copy(stage, dest, src, mapping):
         "mapping": mapping, "since": h.complete_names(Path(stage).parent.parent)}, indent=1), encoding="utf-8")
 
 def renamed_since(home, since):
-    """{old name: new name} that units completed after `since` (entry names) renamed or merged away."""
+    """[(old name, new name)], in history order, that units completed after `since` (entry names) renamed or merged
+    away."""
     import history as h
-    found = {}
+    found = []
     for entry, r in h.complete_entries(home):
         if entry.name in since or not r.get("added"):
             continue
-        found.update({n: r["added"] for n in (*r.get("removed", []), *r.get("inbox", [])) if n != r["added"]})
+        found += [(n, r["added"]) for n in (*r.get("removed", []), *r.get("inbox", [])) if n != r["added"]]
     return found
+
+def ends(renamed):
+    """{old name: the name its chain ends at}, each rename followed in history order: from a name, the next unit
+    that renamed it, then the next after that one, so a name a later unit reused is never followed backwards."""
+    out = {}
+    for name in dict.fromkeys(old for old, _ in renamed):
+        end, at = name, 0
+        while (step := next((i for i in range(at, len(renamed)) if renamed[i][0] == end), None)) is not None:
+            end, at = renamed[step][1], step + 1
+        out[name] = end
+    return out
 
 def to_live(home, renamed):
     """({old name: the name that is live now}, [names gone]): each rename followed through the history (renamed, then
-    renamed or merged again) to where it ends; a chain that ends where nothing is live (archived) is not followed, and
-    the name it ends at is listed as gone."""
+    renamed or merged again, in history order) to where it ends; a chain that ends where nothing is live (archived)
+    is not followed, and the name it ends at is listed as gone. A chain that comes back to its own name is no rename."""
     import callers
     live, found, gone = callers.live_names(Path(home).parent / "skills"), {}, []
-    for name in renamed:
-        end, seen = name, set()
-        while end in renamed and end not in seen:
-            seen.add(end)
-            end = renamed[end]
-        if end in live:
-            found[name] = end
-        else:
+    for name, end in ends(renamed).items():
+        if end not in live:
             gone.append(end)
+        elif end != name:
+            found[name] = end
     return found, sorted(set(gone))
+
+def history_renames(home):
+    """({old name: the name live now}, [old names whose chain ends where nothing is live]) for every name a complete
+    unit renamed or merged away, followed in history order; a name a live skill answers to now, or one of miji's own,
+    is left out. What a staged copy is rewritten by besides its own rename (`stage`, `family stage`)."""
+    import callers
+    import organizer as o
+    live, out, lost = callers.live_names(Path(home).parent / "skills"), {}, []
+    for name, end in ends(renamed_since(home, set())).items():
+        if name in live or name in o.OWN_SKILLS:
+            continue
+        if end not in live:
+            lost.append(name)
+        elif end != name:
+            out[name] = end
+    return out, sorted(lost)
+
+def with_history(home, mapping):
+    """A rename's {old: new} with the history's renames under it: the copy's own names win."""
+    return {**history_renames(home)[0], **mapping}
+
+def calls_to_gone(home, folder, label):
+    """The certain calls left in a staged copy to names whose chain ends where nothing is live, each
+    {file, line, name, text}."""
+    import callers
+    lost = history_renames(home)[1]
+    return callers.skill_calls(folder, label, {n: None for n in lost}) if lost else []
 
 def contents(folder):
     import organizer as o
@@ -269,6 +333,19 @@ def expected(base, mapping):
                               rn.depth_in_skill(rel))[0] if mapping else text
         out[rel] = new.encode("utf-8")
     return out
+
+def again(stage):
+    """How to stage a unit again whose source changed: a family member by abandoning its batch and staging the
+    family again."""
+    try:
+        batch = json.loads((Path(stage) / "UNIT.json").read_text(encoding="utf-8")).get("batch")
+    except (OSError, ValueError, AttributeError):
+        batch = None
+    if isinstance(batch, str) and batch:
+        import family as fm
+        return fm.restage_remedy(Path(stage).parent.parent, batch)
+    return (f"With the person's yes, abandon the unit (`abandon --home MIJIDIR --live LIVE --id {Path(stage).name} "
+            "--approved-in-chat \"<their words>\"`) and stage it again, then show it again.")
 
 def refresh_copy(stage):
     """When the staged copy is as the script made it and its source has changed since: the source must be what it was
@@ -295,14 +372,14 @@ def refresh_copy(stage):
                 f"{'it' if len(gone) == 1 else 'them'}), so a call to {'it' if len(gone) == 1 else 'them'} is left."
                 if gone else "")
         sys.exit(f"{src.name} has changed since it was staged and shown, by more than the renames of units applied "
-                 f"since.{left} Abandon the unit (`abandon --id {Path(stage).name}`, or its whole family) and stage "
-                 "it again, then show it again. Nothing was written.")
+                 f"since.{left} {again(stage)} Nothing was written.")
     if o.skill_digest(dest) != rec["copy_digest"]:
         return set()  # the agent changed the copy: never overwritten (apply then refuses it as more than a rename)
     tmp = Path(stage) / f".{rec['name']}.again"
     shutil.rmtree(tmp, ignore_errors=True)
     shutil.copytree(src, tmp, ignore=shutil.ignore_patterns(*o.SKIP, "*.pyc"))
-    fm.rewrite_copy(tmp, rec["name"], rec["name"], rn.substitution(rec["mapping"]), set(rec["mapping"]))
+    mapping = with_history(home, rec["mapping"])
+    fm.rewrite_copy(tmp, rec["name"], rec["name"], rn.substitution(mapping), set(mapping))
     shutil.rmtree(dest)
     tmp.rename(dest)
     record_copy(stage, dest, src, rec["mapping"])

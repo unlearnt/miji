@@ -52,3 +52,45 @@ class NoAbsolutePaths(Sandbox):
         self.stage("arch", remove=["other"])
         self.assertEqual(self.apply_reviewed("arch").returncode, 0)
         self.assert_clean()
+
+    def transfer_and_adopt(self, source, name, *origin):
+        """A local transfer into the inbox, its origin record shown on a page, then adopted with a yes in chat."""
+        self.ok("transfer", "--home", self.home, "--source", source, *origin)
+        record = self.home / "inbox" / f"fa-{name}.origin.json"
+        self.review(f"show-{name}", "--doc", "Origin", record)
+        self.ok("stage", "--home", self.home, "--live", self.live, "--id", f"adopt-{name}", "--inbox",
+                "--skill", f"fa-{name}")
+        stage = self.home / "staging" / f"adopt-{name}"
+        write(stage / "UNIT.json", json.dumps({"kind": "adoption", "inbox": [f"fa-{name}"]}))
+        write(stage / "OVERLAP.json", json.dumps({"closest": [
+            {"skill": n, "verdict": "distinct", "evidence": "x"} for n in ("other", "zzz")]}))
+        p = self.apply(f"adopt-{name}", "--approved-in-chat", "yes")
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.ok("catalog-data", "--home", self.home, "--live", self.live)
+
+    def test_local_transfers_from_outside_and_inside_the_project(self):
+        # Arrange: a personal skill, a folder elsewhere on the machine, and a skill in another folder of the project
+        write(self.personal / "tdd" / "SKILL.md", skill_md("tdd", "Test first.\n"))
+        write(self.root / "elsewhere" / "lint" / "SKILL.md", skill_md("lint", "Lint it.\n"))
+        write(self.project / ".agents" / "skills" / "mine" / "SKILL.md", skill_md("mine", "Mine.\n"))
+
+        # Act
+        self.transfer_and_adopt("tdd", "tdd")
+        self.transfer_and_adopt(self.root / "elsewhere" / "lint", "lint", "--origin", "local")
+        self.transfer_and_adopt(self.project / ".agents" / "skills" / "mine", "mine")
+
+        # Assert
+        kept = {e.name: self.record(e) for e in self.entries()}
+        self.assertEqual(len(kept), 3)
+        records = [json.loads(p.read_text()) for p in self.home.glob("history/*/before/inbox/*.origin.json")]
+        by_name = {r.get("folder_name") or r.get("source"): r for r in records}
+        self.assertEqual(by_name["tdd"]["place"], "a personal skills folder")
+        self.assertEqual(by_name["lint"]["place"], "a folder outside the project")
+        self.assertEqual(by_name[".agents/skills/mine"]["is_local"], True)
+        self.assert_clean()
+        found = self.ok("origins", "--home", self.home, "--live", self.live)["skills"]
+        self.assertEqual(found["fa-mine"][0]["folder"], ".agents/skills/mine")
+        self.assertEqual(found["fa-tdd"][0]["place"], "a personal skills folder")
+        checked = self.ok("updates", "check", "--home", self.home, "--live", self.live)["local"]
+        self.assertEqual({r["skill"]: r["status"] for r in checked},
+                         {"fa-tdd": "unchanged", "fa-lint": "unchanged", "fa-mine": "unchanged"})

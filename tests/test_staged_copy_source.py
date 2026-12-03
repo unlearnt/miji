@@ -97,7 +97,7 @@ class Refused(Base):
         p = self.tool("stage", "--home", self.home, "--live", self.live, "--id", "adopt-ask", "--skill", "ask",
                       "--as", "fa-ask")
         self.assertNotEqual(p.returncode, 0)
-        self.assertIn("abandon --id adopt-ask", p.stderr)
+        self.assertIn("--id adopt-ask --approved-in-chat", p.stderr)
 
 
 class Accepted(Base):

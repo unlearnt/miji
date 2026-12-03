@@ -21,6 +21,7 @@ LS_REMOTE_TIMEOUT_SECONDS = 60
 MAX_PARALLEL = 8
 NEWER = ("newer", "changed")
 NOT_FETCHED = "source moved, not fetched"
+ELSEWHERE = "not on this machine"
 NEXT = ("The update is an untouched original in the inbox, marked as an update of {skill}. Transform it "
         "(miji-transform), show the person what the author changed (the diff here), and fold it into {skill} as an "
         "improvement (miji's references/updates.md). Nothing was staged or applied.")
@@ -102,9 +103,25 @@ def source_origin_status(home, origin, states):
         return "gone from source"
     return "unchanged" if path_changed(clone, origin, state["remote"]) is False else "newer"
 
+def located(home, origin):
+    """(the folder a local origin was transferred from, the folder as the person gave it or None, how to name it in a
+    message); None when only another machine knows it (a folder outside the project, transferred there)."""
+    if origin.get("folder"):
+        given = o.recorded_path(origin["given"], o.project_of(home)) if origin.get("given") else None
+        return o.recorded_path(origin["folder"], o.project_of(home)), given, origin["folder"]
+    import transfer as t
+    found = t.local_place(home, origin.get("local_key"))
+    return (*found, str(found[1])) if found else None
+
+def label(origin):
+    return origin.get("folder") or f"{origin.get('folder_name')} ({origin.get('place')})"
+
 def local_status(home, origin):
-    folder = o.recorded_path(origin.get("folder") or "", o.project_of(home))
-    if not origin.get("folder") or not (folder / "SKILL.md").is_file():
+    found = located(home, origin)
+    if found is None:
+        return ELSEWHERE if origin.get("local_key") else "gone"
+    folder = found[0]
+    if not (folder / "SKILL.md").is_file():
         return "gone"
     if not origin.get("digest"):
         return "no digest recorded"
@@ -127,7 +144,7 @@ def cmd_check(a):
     for skill, found in og.of_manual(home).items():
         rows = [{"n": x["n"], "kind": x["kind"], "status": origin_status(home, x, states)} for x in found]
         skills[skill] = rows
-        local += [{"skill": skill, "n": x["n"], "folder": x.get("folder"), "status": r["status"]}
+        local += [{"skill": skill, "n": x["n"], "folder": label(x), "status": r["status"]}
                   for x, r in zip(found, rows) if x["kind"] == "local"]
         for found_in, wanted in ((newer, NEWER), (not_fetched, (NOT_FETCHED,))):
             if any(r["status"] in wanted for r in rows):
@@ -143,7 +160,8 @@ STATUSES = {"newer": "the source's files for this skill changed since it was tak
             "changed": "the local folder it was copied from is different now", "gone": "that folder is no longer there",
             "unchanged": "nothing newer", "unreachable": "the source could not be asked; this is not \"no update\"",
             "no digest recorded": "taken before miji recorded digests; it cannot tell",
-            "source removed": "the source is no longer in sources.json", "not checked": "nothing outside to check"}
+            "source removed": "the source is no longer in sources.json", "not checked": "nothing outside to check",
+            ELSEWHERE: "transferred from a folder outside the project on another machine, which alone knows the folder"}
 
 # ---------- take ----------
 
@@ -151,7 +169,7 @@ def chosen(home, skill, n):
     found = og.of_skill(home, skill)
     if n is None:
         if len(found) > 1:
-            listed = "; ".join(f"{x['n']}: {x['kind']} {x.get('source') or x.get('folder') or x.get('skill') or ''}"
+            listed = "; ".join(f"{x['n']}: {x['kind']} {x.get('source') or x.get('folder') or x.get('folder_name') or x.get('skill') or ''}"
                                for x in found)
             sys.exit(f"{skill} has {len(found)} origins ({listed}). Each is taken separately: pass --origin N.")
         n = 1
@@ -215,32 +233,35 @@ def take_source(home, origin):
     after = g.head(clone)
     return PULLED.format(commit=after) if after != before else ""
 
-def as_given(home, origin, folder):
+def as_given(given, name, folder):
     """The folder as the person gave it on transfer (a personal skill that is a link), when it is not the recorded
     folder itself and still leads there; refused when it now leads elsewhere; None when there is none."""
-    given = o.recorded_path(origin["given"], o.project_of(home)) if origin.get("given") else None
     if given is None or Path(os.path.abspath(given)) == Path(os.path.abspath(folder)):
         return None
-    o.refuse_source_paths(home, [given])
     if given.resolve() != folder.resolve():
-        sys.exit(f"{origin['given']} no longer leads to {origin['folder']}, the folder it was transferred from (it "
-                 f"leads to {given.resolve()}), so it is not taken. Ask the person.")
+        sys.exit(f"{given} no longer leads to {name}, the folder it was transferred from (it leads to "
+                 f"{given.resolve()}), so it is not taken. Ask the person.")
     return given
 
 def take_local(home, origin):
     import transfer as t
-    folder = o.recorded_path(origin["folder"], o.project_of(home))
-    o.refuse_source_paths(home, [folder])
+    found = located(home, origin)
+    if found is None:
+        sys.exit(f"{label(origin)} was transferred on another machine, which alone keeps where that folder is. Ask the "
+                 "person for the folder and transfer it again (`transfer --source <folder>`); it arrives in the inbox "
+                 "and is folded into the skill as an improvement (references/updates.md). Nothing was changed.")
+    folder, given, name = found
+    o.refuse_source_paths(home, [folder, *([given] if given else [])])
     if not (folder / "SKILL.md").is_file():
-        sys.exit(f"{origin['folder']} is gone, so there is no newer version to take. The skill keeps the version it has.")
-    given = as_given(home, origin, folder)
+        sys.exit(f"{name} is gone, so there is no newer version to take. The skill keeps the version it has.")
+    given = as_given(given, name, folder)
     if given is not None:
         folder = given
     elif not o.is_under(folder.resolve(), folder.parent.resolve()):
-        sys.exit(f"{origin['folder']} now leads outside the skills folder it was taken from (to {folder.resolve()}), "
+        sys.exit(f"{name} now leads outside the skills folder it was taken from (to {folder.resolve()}), "
                  "so it is not taken: a link there may point at anything on this machine. Ask the person.")
     if not t.in_local_skill_folder(folder, home):
-        sys.exit(f"{origin['folder']} is not in a personal skills folder or another skill folder of this project, "
+        sys.exit(f"{name} is not in a personal skills folder or another skill folder of this project, "
                  "where a skill is transferred from on this machine. Transfer it by hand with the person if it is "
                  "really where the skill came from.")
     given, found = t.transfer_source(str(folder), home)

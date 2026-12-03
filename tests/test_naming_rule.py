@@ -105,3 +105,16 @@ class CameFrom(Sandbox):
         self.inbox("foo", "Run /foo first.\n")
         p = self.adopt("Run /fa-foo first.\n")
         self.assertEqual(p.returncode, 0, p.stderr)
+
+    def test_a_transferred_personal_skill_is_renamed_from_its_folder_name_on_a_yes(self):
+        # Arrange: the record names a folder outside the project by its folder name only, never a path
+        self.add_skill("foo", root=self.personal, body="Run /foo first.\n")
+        self.ok("transfer", "--home", self.home, "--source", "foo")
+        record = json.loads((self.home / "inbox" / "fa-foo.origin.json").read_text())
+        self.assertEqual((record.get("source"), record["folder_name"]), (None, "foo"))
+
+        # Act
+        p = self.adopt("Run /fa-foo first.\n")
+
+        # Assert
+        self.assertEqual(p.returncode, 0, p.stderr)

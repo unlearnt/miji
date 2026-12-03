@@ -17,6 +17,7 @@ as a source instead. The live link itself stays until `apply`, which takes it ou
 import json, os, shutil, sys, tempfile
 from pathlib import Path
 
+import caller_edits as ce
 import organizer as o
 
 def links_in(src):
@@ -31,8 +32,8 @@ def refuse_special(src):
 
 def copy_into(src, dest, name, mapping=None):
     """A copy of `src` at `dest`, made beside it and renamed in, with the frontmatter name `name` when given. With
-    `mapping` ({old name: new name}, a rename) every certain reference in it to an old name is rewritten too, by the
-    rule a family uses."""
+    `mapping` ({old name: new name}: a rename, and the names the history renamed) every certain reference in it to an
+    old name is rewritten too, by the rule a family uses."""
     tmp = Path(tempfile.mkdtemp(prefix=".staging-", dir=dest.parent))
     try:
         shutil.copytree(src, tmp / "skill", ignore=shutil.ignore_patterns(*o.SKIP, "*.pyc"))
@@ -59,6 +60,77 @@ def same_as_copy(src, dest, name, mapping=None):
         return o.skill_digest(probe / dest.name) == o.skill_digest(dest), rewritten
     finally:
         shutil.rmtree(probe, ignore_errors=True)
+
+FIRST = "staged.json"  # callers.STAGED_RECORD; in callers/: an inbox item staged under its own name, as `stage` made it
+
+def record_first(stage, src, dest):
+    """The source and the copy, by digest, and which history entries were complete then (as copy.json keeps them for
+    a rename's copy)."""
+    import caller_edits as ce
+    import history as h
+    ce.folder(stage).mkdir(parents=True, exist_ok=True)
+    (ce.folder(stage) / FIRST).write_text(json.dumps({
+        "source_digest": o.skill_digest(src), "copy_digest": o.skill_digest(dest),
+        "since": h.complete_names(Path(stage).parent.parent)}, indent=1), encoding="utf-8")
+
+def untouched(stage, src, dest):
+    """True when the source and the staged copy are both as `stage` left them: then a difference from a copy made
+    now comes from the history alone (a skill it calls renamed since), and the copy may be made again."""
+    import caller_edits as ce
+    for name in (FIRST, ce.COPY):  # copy.json: a rename's copy, made again since (refresh_copy) or staged earlier
+        try:
+            rec = json.loads((ce.folder(stage) / name).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not isinstance(rec, dict):
+            continue
+        same_source = (rec.get("source_digest") == o.skill_digest(src) if name == FIRST else
+                       (ce.folder(stage) / ce.SOURCE).is_dir()
+                       and ce.contents(src) == ce.contents(ce.folder(stage) / ce.SOURCE))
+        if same_source and rec.get("copy_digest") == o.skill_digest(dest):
+            return True
+    return False
+
+BEFORE = ".before"  # `.<name>.before`: the staged copy set aside while `stage` makes it again
+
+def refuse_set_aside(stage):
+    """Refused while the unit holds a `.<name>.before` folder: a `stage` that stopped part way while making the copy
+    again left it. Nothing is removed on its own."""
+    stage = Path(stage)
+    found = sorted(p.name for p in stage.iterdir() if p.name.startswith(".") and p.name.endswith(BEFORE)
+                   and len(p.name) > len(BEFORE) + 1) if stage.is_dir() and not stage.is_symlink() else []
+    if found:
+        sys.exit(f"{stage} holds {', '.join(found)}: the staged copy `stage` set aside while it made the copy again. "
+                 "That `stage` stopped part way, so the unit is not as any command left it. With the person's yes, "
+                 f"abandon the unit (`abandon --home MIJIDIR --live LIVE --id {stage.name} --approved-in-chat "
+                 "\"<their words>\"`) and stage it again. Nothing was changed.")
+
+def refuse_member(stage, command="stage"):
+    """Refused for a unit whose UNIT.json names a batch: a family member is staged only by `family stage`, which
+    rewrites the calls between members; `stage` or `callers` would give it its own rename alone."""
+    try:
+        batch = json.loads((Path(stage) / "UNIT.json").read_text(encoding="utf-8")).get("batch")
+    except (OSError, ValueError, AttributeError):
+        return
+    if batch:
+        import caller_edits as ce
+        sys.exit(f"{Path(stage).name} is a member of the batch {batch}, staged by `family stage`: `{command}` would "
+                 f"make its rewrites again with only its own rename, and the calls to the other members would go back "
+                 f"to their old names. {ce.again(stage)} Nothing was changed.")
+
+def remake(src, dest, name, mapping):
+    """The staged copy made again from `src`, the old one put aside until the new one is in place."""
+    aside = dest.parent / f".{dest.name}{BEFORE}"
+    shutil.rmtree(aside, ignore_errors=True)
+    dest.rename(aside)
+    try:
+        rewritten = copy_into(src, dest, name, mapping)
+    except BaseException:
+        shutil.rmtree(dest, ignore_errors=True)
+        aside.rename(dest)
+        raise
+    shutil.rmtree(aside, ignore_errors=True)
+    return rewritten
 
 def resolved(link, live):
     """The folder a linked pending skill leads to, when it is inside the project."""
@@ -95,24 +167,31 @@ def cmd_stage(a):
     dest = home / "staging" / unit / name
     import abandon_cmd
     abandon_cmd.refuse_links(Path(os.path.abspath(home)), Path(os.path.abspath(dest)))
+    refuse_set_aside(home / "staging" / unit)
+    refuse_member(home / "staging" / unit)
     mapping = renaming(home, live, skill, name, a.inbox)
+    every = ce.with_history(home, mapping)  # and the names the history renamed: a call to one goes to the live name
     if dest.exists():
-        import caller_edits as ce
         ce.refresh_copy(home / "staging" / unit)  # an untouched copy whose source changed is made again
-        same, rewritten = same_as_copy(src, dest, a.as_name, mapping)
-        if not same:
+        same, rewritten = same_as_copy(src, dest, a.as_name, every)
+        copied = not same and untouched(home / "staging" / unit, src, dest)
+        if not same and not copied:
             sys.exit(f"{dest} is already staged and differs from {src}: staged work is never overwritten. Carry on "
                      "with it, or remove the unit and start again.")
-        copied = False
+        if copied:  # only the history gained a rename since: made again, with the call rewritten
+            rewritten = remake(src, dest, a.as_name, every)
     else:
         dest.parent.mkdir(parents=True, exist_ok=True)
-        rewritten = copy_into(src, dest, a.as_name, mapping)
+        rewritten = copy_into(src, dest, a.as_name, every)
         copied = True
-        if mapping:
-            import caller_edits as ce
-            ce.record_copy(home / "staging" / unit, dest, src, mapping)
+    if copied and mapping:
+        ce.record_copy(home / "staging" / unit, dest, src, mapping)
+    elif copied and a.inbox:  # an inbox item kept under its name: what it was staged from, for `stage` again
+        record_first(home / "staging" / unit, src, dest)
     import cases
-    out = {"staged": str(dest), "copied": copied, **({"leftovers": found} if (found := cases.leftovers(dest)) else {})}
+    out = {"staged": str(dest), "copied": copied, **({"leftovers": found} if (found := cases.leftovers(dest)) else {}),
+           **({"rewritten": rewritten} if rewritten and not mapping else {}),
+           **({"calls_to_gone": gone} if (gone := ce.calls_to_gone(home, dest, dest.name)) else {})}
     if mapping:  # a rename: its callers are rewritten as edits of this unit, as a family's are
         out = {**out, **callers_of_rename(home, live, unit, mapping, [] if a.inbox else [skill], dest, rewritten)}
     print(json.dumps(out, indent=1, ensure_ascii=False))

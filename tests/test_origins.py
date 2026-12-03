@@ -70,8 +70,10 @@ class EachKind(OriginsFlow):
         self.transfer()
         entry = self.adopt_item("fa-bar")
         found = self.origins()["fa-bar"]
-        self.assertEqual(found, [{"n": 1, "kind": "local", "folder": "~/.claude/skills/bar", "digest": o.digest(folder),
-                                  "item": "fa-bar", "entry": entry}])
+        self.assertEqual([{k: v for k, v in x.items() if k != "local_key"} for x in found],
+                         [{"n": 1, "kind": "local", "place": "a personal skills folder", "folder_name": "bar",
+                           "digest": o.digest(folder), "item": "fa-bar", "entry": entry}])
+        self.assertRegex(found[0]["local_key"], "^[0-9a-f]{16}$")  # where it is: on this machine only, under local/
 
     def test_a_source_take_keeps_the_source_path_commit_and_license_line(self):
         took = self.take_alpha()
@@ -121,7 +123,7 @@ class Merged(OriginsFlow):
         self.assertEqual(self.apply("restore-bar", "--approved-in-chat", "yes").returncode, 0)
         found = self.origins()
         self.assertEqual([x["kind"] for x in found["fa-bar"]], ["local"])
-        self.assertEqual(found["fa-bar"][0]["folder"], "~/.claude/skills/bar")
+        self.assertEqual(found["fa-bar"][0]["folder_name"], "bar")
         self.assertEqual(len(found["fa-foo"]), 2)
 
     def test_a_restore_of_the_version_before_a_merge_has_the_origins_it_had_then(self):

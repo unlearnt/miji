@@ -125,13 +125,15 @@ def standing_approval(home, plan):
             "repeats": "; ".join(f"{x['skill']} {x['decision']} in {x['entry']}" for x in found)}
 
 def standing_report(approval):
-    """What to tell the person after a standing answer removed skills, with how to undo the answer."""
+    """What to tell the person after a standing answer removed skills, with how to undo the answer. The unit is live
+    by now, so nothing here may raise: a skill no answer names is reported without one."""
     lines = []
-    for x in approval["returned"]:
-        answer = next(a for a in approval["answers"] if x["skill"] in a["skills"])
-        lines.append(f"{x['skill']} came back unchanged and was removed again under the standing answer of "
-                     f"{answer['recorded']} (\"{answer['approved_in_chat']}\"). If it was put back on purpose, drop "
-                     f"the answer with `organizer.py standing remove --home MIJIDIR --live LIVE --skill {x['skill']}` "
+    for x in approval.get("returned", []):
+        answer = next((a for a in approval.get("answers", []) if x["skill"] in a.get("skills", [])), None)
+        said = (f" under the standing answer of {answer.get('recorded')} (\"{answer.get('approved_in_chat')}\")"
+                if answer else " under a standing answer")
+        lines.append(f"{x['skill']} came back unchanged and was removed again{said}. If it was put back on purpose, "
+                     f"drop the answer with `organizer.py standing remove --home MIJIDIR --live LIVE --skill {x['skill']}` "
                      "and restore it.")
     return " ".join(lines)
 
