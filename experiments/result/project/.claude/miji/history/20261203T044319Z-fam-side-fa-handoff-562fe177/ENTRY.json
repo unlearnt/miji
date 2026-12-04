@@ -1,0 +1,57 @@
+{
+ "format": 1,
+ "entry": "20261203T044319Z-fam-side-fa-handoff-562fe177",
+ "id": "fam-side-fa-handoff",
+ "kind": "adoption",
+ "state": "complete",
+ "previous": "20261203T044319Z-fam-side-fa-pr-24fb4694",
+ "started": "2026-12-03T04:43:19.672483+00:00",
+ "approval": {
+  "kind": "batch",
+  "batch": "fam-side",
+  "review": "fam-side-diff",
+  "round": 1,
+  "nonce": "5084675deb1a1b69",
+  "recorded_from": "page",
+  "spec": "none: a family only renamed, nothing written",
+  "overlap": [
+   {
+    "skill": "retro",
+    "verdict": "distinct",
+    "evidence": "fa-handoff writes a summary for the next agent; retro suggests improvements from a session"
+   },
+   {
+    "skill": "fa-implement",
+    "verdict": "distinct",
+    "evidence": "fa-handoff summarises the conversation; fa-implement builds a spec or tickets"
+   }
+  ]
+ },
+ "added": "fa-handoff",
+ "removed": [
+  "handoff"
+ ],
+ "inbox": [],
+ "restore_of": null,
+ "skills_before": {
+  "handoff": "77c2607c751b7c52"
+ },
+ "symlink_targets": {},
+ "skills_after": {
+  "fa-handoff": "052946849d7013d5"
+ },
+ "edits": [],
+ "touched_before": {},
+ "batch": "fam-side",
+ "flow_stage": "wrap",
+ "steps_done": [
+  "removed the old skills",
+  "placed the new skill",
+  "wrote the edits",
+  "kept the inbox items",
+  "kept the unit",
+  "kept the reviews"
+ ],
+ "completed": "2026-12-03T04:43:19.675968+00:00",
+ "touched_after": {}
+}

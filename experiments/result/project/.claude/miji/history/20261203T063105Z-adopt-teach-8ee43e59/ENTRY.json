@@ -1,0 +1,54 @@
+{
+ "format": 1,
+ "entry": "20261203T063105Z-adopt-teach-8ee43e59",
+ "id": "adopt-teach",
+ "kind": "adoption",
+ "state": "complete",
+ "previous": "20261203T063052Z-adopt-software-factory-7865f650",
+ "started": "2026-12-03T06:31:05.638289+00:00",
+ "approval": {
+  "kind": "review",
+  "review": "adopt-teach-diff",
+  "round": 1,
+  "nonce": "8fd36c08d477a854",
+  "recorded_from": "page",
+  "spec_review": "adopt-teach-spec",
+  "spec_round": 1
+ },
+ "added": "fa-teach",
+ "removed": [
+  "teach"
+ ],
+ "inbox": [],
+ "restore_of": null,
+ "skills_before": {
+  "teach": "9aaf696786348313"
+ },
+ "symlink_targets": {},
+ "skills_after": {
+  "fa-teach": "21a0d52f7af32042"
+ },
+ "edits": [
+  {
+   "path": ".claude/skills/ask-matt/SKILL.md",
+   "before_sha": "d5a9a0481cfa5e0433657765243e14f0b1a0dfad9f5d166ecab4839f6b68ec3d",
+   "after_sha": "7b85e7ec124d2c526dc9c73eb7c10775fbb40a23d27c4995dd1704cf39447d86"
+  }
+ ],
+ "touched_before": {
+  "ask-matt": "0d6280e4b81854b1"
+ },
+ "flow_stage": "support",
+ "steps_done": [
+  "removed the old skills",
+  "placed the new skill",
+  "wrote the edits",
+  "kept the inbox items",
+  "kept the unit",
+  "kept the reviews"
+ ],
+ "completed": "2026-12-03T06:31:05.641454+00:00",
+ "touched_after": {
+  "ask-matt": "2eea5be3c71d9590"
+ }
+}

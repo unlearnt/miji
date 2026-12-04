@@ -1,0 +1,57 @@
+{
+ "format": 1,
+ "entry": "20261203T044319Z-fam-side-fa-to-questionnaire-b7b22c33",
+ "id": "fam-side-fa-to-questionnaire",
+ "kind": "adoption",
+ "state": "complete",
+ "previous": "20261203T044319Z-fam-side-fa-wait-what-fdc74e40",
+ "started": "2026-12-03T04:43:19.725889+00:00",
+ "approval": {
+  "kind": "batch",
+  "batch": "fam-side",
+  "review": "fam-side-diff",
+  "round": 1,
+  "nonce": "5084675deb1a1b69",
+  "recorded_from": "page",
+  "spec": "none: a family only renamed, nothing written",
+  "overlap": [
+   {
+    "skill": "fa-grilling",
+    "verdict": "distinct",
+    "evidence": "fa-to-questionnaire writes questions for someone else; fa-grilling interviews the user about a plan"
+   },
+   {
+    "skill": "to-spec",
+    "verdict": "distinct",
+    "evidence": "fa-to-questionnaire gathers missing facts from another person; to-spec writes up what is already known"
+   }
+  ]
+ },
+ "added": "fa-to-questionnaire",
+ "removed": [
+  "to-questionnaire"
+ ],
+ "inbox": [],
+ "restore_of": null,
+ "skills_before": {
+  "to-questionnaire": "560491db9f48174c"
+ },
+ "symlink_targets": {},
+ "skills_after": {
+  "fa-to-questionnaire": "12c08ccedaa22a22"
+ },
+ "edits": [],
+ "touched_before": {},
+ "batch": "fam-side",
+ "flow_stage": "support",
+ "steps_done": [
+  "removed the old skills",
+  "placed the new skill",
+  "wrote the edits",
+  "kept the inbox items",
+  "kept the unit",
+  "kept the reviews"
+ ],
+ "completed": "2026-12-03T04:43:19.729247+00:00",
+ "touched_after": {}
+}

@@ -1,0 +1,51 @@
+{
+ "id": "adopt-software-factory-diff",
+ "round": 1,
+ "nonce": "48a1d26c609515eb",
+ "files": {
+  ".claude/miji/staging/adopt-software-factory/CALLERS.md": "93c3d049994ba6727bcb06f5eb96c4b9999a2f6c1e5947180b3dc06d9a00432c",
+  ".claude/miji/staging/adopt-software-factory/UNIT.json": "01adcc18f240f8949145391174aa4024ad044f87271d4a5d4354cd4376ae065b",
+  ".claude/skills/software-factory/EXAMPLE-TASKS.md": "31c73748cd47b040fb11737f47634bba63b32cc6680000a9b22b6bc898155e49",
+  ".claude/miji/staging/adopt-software-factory/fa-software-factory/references/EXAMPLE-TASKS.md": "31c73748cd47b040fb11737f47634bba63b32cc6680000a9b22b6bc898155e49",
+  ".claude/skills/software-factory/GIT-HOSTS.md": "f6b453cd0b1601c329dcfbffcb4added077683a4b777c819530ff0a940b1147f",
+  ".claude/miji/staging/adopt-software-factory/fa-software-factory/references/GIT-HOSTS.md": "b694630f7aae58ee96b5f0c345c2bc3172266cbc2855c87418f424d1448b368f",
+  ".claude/skills/software-factory/OBSERVABILITY-PLATFORMS.md": "c3bd68e1bd105ccdda407a7aa909807131a20117bbf510d1ad0cfefffa25cb4c",
+  ".claude/miji/staging/adopt-software-factory/fa-software-factory/references/OBSERVABILITY-PLATFORMS.md": "c3bd68e1bd105ccdda407a7aa909807131a20117bbf510d1ad0cfefffa25cb4c",
+  ".claude/skills/software-factory/RUNNERS.md": "85aacfb9acac67948c1659562d60b52c2a13936faddd24de26c9094b35ff70e7",
+  ".claude/miji/staging/adopt-software-factory/fa-software-factory/references/RUNNERS.md": "85aacfb9acac67948c1659562d60b52c2a13936faddd24de26c9094b35ff70e7",
+  ".claude/skills/software-factory/SKILL.md": "cf92f2476a28508d41bdd170ec0c11062bd5beccd4680dca0285178b1263957e",
+  ".claude/miji/staging/adopt-software-factory/fa-software-factory/SKILL.md": "3a5529b2c87c0163485fa8fb5bdcf6dc26069d6b6e60211dcd8b511b1e169dae",
+  ".claude/skills/software-factory/TICKET-TRACKERS.md": "4b68a198d6c1a6d47f9ad7eb1f02cc3e60778a2b1610f8b2ac23f72230d575b2",
+  ".claude/miji/staging/adopt-software-factory/fa-software-factory/references/TICKET-TRACKERS.md": "4b68a198d6c1a6d47f9ad7eb1f02cc3e60778a2b1610f8b2ac23f72230d575b2"
+ },
+ "diffs": [
+  [
+   ".claude/skills/software-factory/EXAMPLE-TASKS.md",
+   ".claude/miji/staging/adopt-software-factory/fa-software-factory/references/EXAMPLE-TASKS.md"
+  ],
+  [
+   ".claude/skills/software-factory/GIT-HOSTS.md",
+   ".claude/miji/staging/adopt-software-factory/fa-software-factory/references/GIT-HOSTS.md"
+  ],
+  [
+   ".claude/skills/software-factory/OBSERVABILITY-PLATFORMS.md",
+   ".claude/miji/staging/adopt-software-factory/fa-software-factory/references/OBSERVABILITY-PLATFORMS.md"
+  ],
+  [
+   ".claude/skills/software-factory/RUNNERS.md",
+   ".claude/miji/staging/adopt-software-factory/fa-software-factory/references/RUNNERS.md"
+  ],
+  [
+   ".claude/skills/software-factory/SKILL.md",
+   ".claude/miji/staging/adopt-software-factory/fa-software-factory/SKILL.md"
+  ],
+  [
+   ".claude/skills/software-factory/TICKET-TRACKERS.md",
+   ".claude/miji/staging/adopt-software-factory/fa-software-factory/references/TICKET-TRACKERS.md"
+  ]
+ ],
+ "title": "Exact changes: fa-software-factory",
+ "built": "2026-12-03T06:30:45Z",
+ "served_at": "2026-12-03T06:30:45.872875Z",
+ "answered_at": "2026-12-03T06:30:47.355108Z"
+}

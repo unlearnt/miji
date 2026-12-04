@@ -1,0 +1,44 @@
+{
+ "format": 1,
+ "entry": "20261203T055859Z-adopt-loop-me-e9880ace",
+ "id": "adopt-loop-me",
+ "kind": "adoption",
+ "state": "complete",
+ "previous": "20261203T045214Z-adopt-to-tickets-11432f2b",
+ "started": "2026-12-03T05:58:59.729666+00:00",
+ "approval": {
+  "kind": "review",
+  "review": "adopt-loop-me-diff",
+  "round": 1,
+  "nonce": "e9d39f6f39cd2f48",
+  "recorded_from": "page",
+  "spec_review": "adopt-loop-me-spec",
+  "spec_round": 1
+ },
+ "added": "fa-loop-me",
+ "removed": [
+  "loop-me"
+ ],
+ "inbox": [],
+ "restore_of": null,
+ "skills_before": {
+  "loop-me": "445726047f6f0139"
+ },
+ "symlink_targets": {},
+ "skills_after": {
+  "fa-loop-me": "6cf1f0865272d534"
+ },
+ "edits": [],
+ "touched_before": {},
+ "flow_stage": "support",
+ "steps_done": [
+  "removed the old skills",
+  "placed the new skill",
+  "wrote the edits",
+  "kept the inbox items",
+  "kept the unit",
+  "kept the reviews"
+ ],
+ "completed": "2026-12-03T05:58:59.731427+00:00",
+ "touched_after": {}
+}

@@ -1,0 +1,58 @@
+{
+ "id": "adopt-tdd-diff",
+ "round": 1,
+ "nonce": "8933365d8459cec2",
+ "files": {
+  ".claude/miji/staging/adopt-tdd/CALLERS.md": "93c3d049994ba6727bcb06f5eb96c4b9999a2f6c1e5947180b3dc06d9a00432c",
+  ".claude/miji/staging/adopt-tdd/ADDED.md": "006d60a40d35b2e1fdec6b71cbdd07e5139f5664f6c685929f2343a7246b127e",
+  ".claude/miji/staging/adopt-tdd/UNIT.json": "1dcf81cc1ff12ca729ddefca04bb63da0d7d6707cb439bdb82d024461850ed8d",
+  ".claude/skills/tdd/SKILL.md": "4f5b1deff332756d7a8b9e55c9f53e47452ea3fe1e52c74c110d30b757c420c4",
+  ".claude/miji/staging/adopt-tdd/fa-tdd/SKILL.md": "bc2fa0f6981b254eb77489634fbb22effa775d84759382dee92271341794dfd5",
+  ".claude/skills/tdd/agents/openai.yaml": "ea6f01cf1b8c06a4b0f5b649d74b1b8ce8685e72af1b38d70d877693e092af0b",
+  ".claude/miji/staging/adopt-tdd/fa-tdd/agents/openai.yaml": "ea6f01cf1b8c06a4b0f5b649d74b1b8ce8685e72af1b38d70d877693e092af0b",
+  ".claude/skills/tdd/mocking.md": "3ceb807fdf4a47d6a93d4d9a891e5ba6d362a6247bd08adc451feebfc17361ef",
+  ".claude/miji/staging/adopt-tdd/fa-tdd/references/mocking.md": "3ceb807fdf4a47d6a93d4d9a891e5ba6d362a6247bd08adc451feebfc17361ef",
+  ".claude/skills/tdd/tests.md": "859f9e592c188fda4fc7277dd180e4ce9c7a2e13f6efe1f6f29eccc9d28c106a",
+  ".claude/miji/staging/adopt-tdd/fa-tdd/references/tests.md": "859f9e592c188fda4fc7277dd180e4ce9c7a2e13f6efe1f6f29eccc9d28c106a",
+  ".claude/skills/ask-matt/SKILL.md": "1ff315a929532e13c291de5a95b7faff8d7ef4951fda10b1c8303982e8c96827",
+  ".claude/miji/staging/adopt-tdd/edits/.claude/skills/ask-matt/SKILL.md": "ebf3113a6097967125a25d323d428d27e231a4bc5b68bcc51dd1bfb9d495c329",
+  ".claude/skills/fa-implement/SKILL.md": "09fef5da5d8ed9fbf01e111288f337aadfbfab821b2cb4ed247881d0fa582215",
+  ".claude/miji/staging/adopt-tdd/edits/.claude/skills/fa-implement/SKILL.md": "736d8a578bab36a76b390217f85e986203668861d9c40b310a6fbbe4b059a3f2",
+  ".claude/skills/fa-implement/references/parallel.md": "bbcb8163d97ac0f6a62771b398b38fdddd68ba3f48d34290d823a2bc1f46e6ff",
+  ".claude/miji/staging/adopt-tdd/edits/.claude/skills/fa-implement/references/parallel.md": "f3dc29dfd00d3a83364755761ae9fe478a54d7b0e28df1cc371e1ea9a556d4f3"
+ },
+ "diffs": [
+  [
+   ".claude/skills/tdd/SKILL.md",
+   ".claude/miji/staging/adopt-tdd/fa-tdd/SKILL.md"
+  ],
+  [
+   ".claude/skills/tdd/agents/openai.yaml",
+   ".claude/miji/staging/adopt-tdd/fa-tdd/agents/openai.yaml"
+  ],
+  [
+   ".claude/skills/tdd/mocking.md",
+   ".claude/miji/staging/adopt-tdd/fa-tdd/references/mocking.md"
+  ],
+  [
+   ".claude/skills/tdd/tests.md",
+   ".claude/miji/staging/adopt-tdd/fa-tdd/references/tests.md"
+  ],
+  [
+   ".claude/skills/ask-matt/SKILL.md",
+   ".claude/miji/staging/adopt-tdd/edits/.claude/skills/ask-matt/SKILL.md"
+  ],
+  [
+   ".claude/skills/fa-implement/SKILL.md",
+   ".claude/miji/staging/adopt-tdd/edits/.claude/skills/fa-implement/SKILL.md"
+  ],
+  [
+   ".claude/skills/fa-implement/references/parallel.md",
+   ".claude/miji/staging/adopt-tdd/edits/.claude/skills/fa-implement/references/parallel.md"
+  ]
+ ],
+ "title": "Exact changes: fa-tdd",
+ "built": "2026-12-03T04:51:24Z",
+ "served_at": "2026-12-03T04:51:24.653998Z",
+ "answered_at": "2026-12-03T04:51:25.957655Z"
+}

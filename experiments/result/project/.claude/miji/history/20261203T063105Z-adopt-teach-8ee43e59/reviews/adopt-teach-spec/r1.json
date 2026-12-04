@@ -1,0 +1,13 @@
+{
+ "id": "adopt-teach-spec",
+ "round": 1,
+ "nonce": "6ae78d4a9eb67c50",
+ "files": {
+  ".claude/miji/staging/adopt-teach/SPEC.md": "763665b49a96c3c7698dcf11810159c981962ea5af1cd88bbba62160925cf6d3"
+ },
+ "diffs": [],
+ "title": "Spec: teach \u2192 fa-teach",
+ "built": "2026-12-03T06:26:29Z",
+ "served_at": "2026-12-03T06:29:43.311248Z",
+ "answered_at": "2026-12-03T06:29:44.139403Z"
+}

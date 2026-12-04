@@ -1,0 +1,25 @@
+{
+ "format": 1,
+ "answers": [
+  {
+   "skills": [
+    "openspec",
+    "openspec-apply-change",
+    "openspec-archive-change",
+    "openspec-bulk-archive-change",
+    "openspec-continue-change",
+    "openspec-explore",
+    "openspec-ff-change",
+    "openspec-new-change",
+    "openspec-onboard",
+    "openspec-propose",
+    "openspec-sync-specs",
+    "openspec-update-change",
+    "openspec-verify-change"
+   ],
+   "question": "If any of the 13 OpenSpec skills you just removed comes back unchanged, may miji remove it again without asking?",
+   "approved_in_chat": "yes",
+   "recorded": "2026-12-03T04:33:24+00:00"
+  }
+ ]
+}

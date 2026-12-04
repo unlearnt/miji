@@ -1,0 +1,9 @@
+{
+ "kind": "adoption",
+ "remove": [
+  "tdd"
+ ],
+ "keeps_two": {
+  "build": "One builds the work; the other is the test-first method it calls."
+ }
+}

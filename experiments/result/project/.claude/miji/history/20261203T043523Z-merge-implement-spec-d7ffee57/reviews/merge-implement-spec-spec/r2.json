@@ -1,0 +1,13 @@
+{
+ "id": "merge-implement-spec-spec",
+ "round": 2,
+ "nonce": "f813b4ab477e9c1f",
+ "files": {
+  ".claude/miji/staging/merge-implement-spec/SPEC.md": "2ab1b01c518bb7e3d570fc9e3fb9120e0588319e5f97851d07574424a8b9094e"
+ },
+ "diffs": [],
+ "title": "Spec: merge implement-spec into fa-implement",
+ "built": "2026-12-03T04:34:51Z",
+ "served_at": "2026-12-03T04:34:51.973219Z",
+ "answered_at": "2026-12-03T04:35:02.800898Z"
+}

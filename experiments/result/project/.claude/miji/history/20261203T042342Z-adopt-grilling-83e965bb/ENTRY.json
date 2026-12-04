@@ -1,0 +1,89 @@
+{
+ "format": 1,
+ "entry": "20261203T042342Z-adopt-grilling-83e965bb",
+ "id": "adopt-grilling",
+ "kind": "adoption",
+ "state": "complete",
+ "previous": "20261203T041730Z-archive-grill-me-21d04b2d",
+ "started": "2026-12-03T04:23:42.723484+00:00",
+ "approval": {
+  "kind": "review",
+  "review": "adopt-grilling-diff",
+  "round": 1,
+  "nonce": "143bca6f4d8288c9",
+  "recorded_from": "page",
+  "spec_review": "adopt-grilling-spec",
+  "spec_round": 1
+ },
+ "added": "fa-grilling",
+ "removed": [
+  "grilling"
+ ],
+ "inbox": [],
+ "restore_of": null,
+ "skills_before": {
+  "grilling": "27f71f106a706269"
+ },
+ "symlink_targets": {},
+ "skills_after": {
+  "fa-grilling": "ed0e032b9aaf2106"
+ },
+ "edits": [
+  {
+   "path": ".claude/skills/ask-matt/SKILL.md",
+   "before_sha": "42f649716c213e41f6f148d5eccbe272ba41da094b08e6966fa06111f57e437e",
+   "after_sha": "0595d73ff8195b9ee0e6ee80c4fe2117bed5374835ec8ec0a015a6f176723efc"
+  },
+  {
+   "path": ".claude/skills/grill-with-docs/SKILL.md",
+   "before_sha": "f34698bd607aa6afba037ec3f8fde529e2d6bac40f507864f2157ea7112088ce",
+   "after_sha": "0afc27f09fead9ded5ddd85d9758401d7223c8c9370adee4c81f163890314a00"
+  },
+  {
+   "path": ".claude/skills/improve-codebase-architecture/SKILL.md",
+   "before_sha": "080ffa84998b20c641bb8a239f020fbd9f92c1a75cee6db72735749ca5310e74",
+   "after_sha": "1d36da367e36b1e0ca2f7599ccd15334f7e358e37918aeaaf5a1bd281e071de7"
+  },
+  {
+   "path": ".claude/skills/loop-me/SKILL.md",
+   "before_sha": "395225dc8c9c9efe8d124ef0e1930491d89ce3b4fc1c3aad7cf89a2ef8d80db1",
+   "after_sha": "b0b2b5587dfe6a56540ea46629b8610c51095a054c590f1e11809725de135bda"
+  },
+  {
+   "path": ".claude/skills/triage/SKILL.md",
+   "before_sha": "dd2f38c266cec44c51a903cc8cc764c9cb24b80778b5723b800f25cafd3b06b5",
+   "after_sha": "46e6c3ab308bf22f928b43f9cb867d365d1ea6e2b9ddaf943843cb53c4f48da9"
+  },
+  {
+   "path": ".claude/skills/wayfinder/SKILL.md",
+   "before_sha": "40e46407a3230b2bf10aba54eb08d724e4267f82c7b1c1b754d8afb75597b823",
+   "after_sha": "bc11c6768afd8427828bfdbf7ef9b8228ee76cbb79303fe6456b397c0161f1cf"
+  }
+ ],
+ "touched_before": {
+  "ask-matt": "c23bbb3f3a85de5b",
+  "grill-with-docs": "2dff19547f0f7200",
+  "improve-codebase-architecture": "8d02654da91dea62",
+  "loop-me": "35bbb6c42c82d9e8",
+  "triage": "9c6b69d13831d354",
+  "wayfinder": "62a0ab7262d40119"
+ },
+ "flow_stage": "explore",
+ "steps_done": [
+  "removed the old skills",
+  "placed the new skill",
+  "wrote the edits",
+  "kept the inbox items",
+  "kept the unit",
+  "kept the reviews"
+ ],
+ "completed": "2026-12-03T04:23:42.728491+00:00",
+ "touched_after": {
+  "ask-matt": "e1b4bb9799244879",
+  "grill-with-docs": "fd8bdf669943a3d2",
+  "improve-codebase-architecture": "11ea69f8b70c76d1",
+  "loop-me": "445726047f6f0139",
+  "triage": "ddc4e81f1b608fcf",
+  "wayfinder": "6645bc2b26fd982d"
+ }
+}

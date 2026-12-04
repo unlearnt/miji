@@ -1,0 +1,9 @@
+{
+ "kind": "adoption",
+ "remove": [
+  "retro"
+ ],
+ "keeps_two": {
+  "wrap": "One passes work on; the other reviews how the session went."
+ }
+}

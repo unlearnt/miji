@@ -1,0 +1,13 @@
+{
+ "id": "adopt-tdd-spec",
+ "round": 1,
+ "nonce": "d90969377c7931df",
+ "files": {
+  ".claude/miji/staging/adopt-tdd/SPEC.md": "cad8d4ffbd8412ea0d46079a420486ca309bbbe78d9cb9d4fa483954677e8545"
+ },
+ "diffs": [],
+ "title": "Spec: tdd \u2192 fa-tdd",
+ "built": "2026-12-03T04:49:26Z",
+ "served_at": "2026-12-03T04:49:55.769663Z",
+ "answered_at": "2026-12-03T04:49:57.091223Z"
+}

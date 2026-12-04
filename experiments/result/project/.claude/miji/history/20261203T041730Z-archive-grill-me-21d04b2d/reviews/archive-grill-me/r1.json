@@ -1,0 +1,24 @@
+{
+ "id": "archive-grill-me",
+ "round": 1,
+ "nonce": "b10889c0ced8d8b8",
+ "files": {
+  ".claude/miji/staging/archive-grill-me/CALLERS.md": "93c3d049994ba6727bcb06f5eb96c4b9999a2f6c1e5947180b3dc06d9a00432c",
+  ".claude/miji/staging/archive-grill-me/SPEC.md": "f12f25442515bb6a9d091bf77306bf327a8ef5134db8acc926852281755b09af",
+  ".claude/miji/staging/archive-grill-me/UNIT.json": "4a87b5cfb76965438e348d598856c34d42966cb0ad5411406604d9d9c1e47161",
+  ".claude/skills/grill-me/SKILL.md": "caaf8b8de1684f96e26b28f3c29189db5c89cce4b73e1c93d86164f66ef88637",
+  ".claude/skills/grill-me/agents/openai.yaml": "c061e39c3e0f9d865fb1b97556d485704af2a8a58f4b8221a8917a5c2074a32b",
+  ".claude/skills/ask-matt/SKILL.md": "1371f5ce005de0992a44b137748bfb960a56948aa9871b405fe9d90b24332e3c",
+  ".claude/miji/staging/archive-grill-me/edits/.claude/skills/ask-matt/SKILL.md": "0d13f43c283b2ffb9a61af6d248aaa5a126cee055ba98955daffccdb9f127b82"
+ },
+ "diffs": [
+  [
+   ".claude/skills/ask-matt/SKILL.md",
+   ".claude/miji/staging/archive-grill-me/edits/.claude/skills/ask-matt/SKILL.md"
+  ]
+ ],
+ "title": "Archive: grill-me",
+ "built": "2026-12-03T04:15:59Z",
+ "served_at": "2026-12-03T04:16:00.187737Z",
+ "answered_at": "2026-12-03T04:17:25.615126Z"
+}

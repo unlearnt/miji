@@ -1,0 +1,9 @@
+{
+ "kind": "adoption",
+ "remove": [
+  "diagnosing-bugs"
+ ],
+ "keeps_two": {
+  "build": "One builds, one is the test-first method, and one tracks down hard bugs."
+ }
+}

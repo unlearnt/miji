@@ -1,0 +1,13 @@
+{
+ "id": "merge-writing-spec",
+ "round": 1,
+ "nonce": "1da2bc3084648a49",
+ "files": {
+  ".claude/miji/staging/merge-writing/SPEC.md": "75d1dad6b4b7c6a3051f05947f42426d73885d36edf834eeb1d029214e302000"
+ },
+ "diffs": [],
+ "title": "Spec: merge into fa-writing-shape",
+ "built": "2026-12-03T04:44:20Z",
+ "served_at": "2026-12-03T04:44:21.037622Z",
+ "answered_at": "2026-12-03T04:44:23.259454Z"
+}

@@ -1,0 +1,28 @@
+{
+ "id": "archive-unfit",
+ "round": 1,
+ "nonce": "71061b6f1df25785",
+ "files": {
+  ".claude/miji/staging/archive-unfit/CALLERS.md": "93c3d049994ba6727bcb06f5eb96c4b9999a2f6c1e5947180b3dc06d9a00432c",
+  ".claude/miji/staging/archive-unfit/SPEC.md": "0a60894650ce78aef1cffe6f82661f2a6e3e769c8f733ce051bbccbded8f2c8b",
+  ".claude/miji/staging/archive-unfit/UNIT.json": "cddeb045cc48e2f625cc780474b67e99f019f38693ec8c7e3d8be887ab86c348",
+  ".claude/skills/claude-handoff/SKILL.md": "ded9afa146f4921ed42ef5021b69c7cbd28e8d3f9f58f0b5681b8614744fe541",
+  ".claude/skills/claude-handoff/agents/openai.yaml": "2308a672978864633286fb9f0792b08657e501426b3f7883fc418d5d2eac5eb0",
+  ".claude/skills/chief-of-staff/SKILL.md": "a458b519f81cd39e1795684a6e8a73060efc9d772b3a0477d3b9db290717e922",
+  ".claude/skills/chief-of-staff/agents/openai.yaml": "711e33a57dfcf5fe5ea611f360e0b59a6b3aad4ef8bc5c229d566490d7303ab5",
+  ".claude/skills/scaffold-exercises/SKILL.md": "eb591f0a78c6e25d14e64b53d0a95f2628ea9155f078991367fe497cbae57d81",
+  ".claude/skills/scaffold-exercises/agents/openai.yaml": "525b33913340bea7947ad2de17f2a7c5fb94be543345fe80ae753b9a44ba601d",
+  ".claude/skills/migrate-to-shoehorn/SKILL.md": "bfa1f3d7b42d280d512389b6efa299b45ab57d9184a599978f62926d9ce83142",
+  ".claude/skills/migrate-to-shoehorn/agents/openai.yaml": "395c2db852e66a199f1cd07f7ed92d66cb6f0787460c5475926f1a5e778b699d",
+  ".claude/skills/setup-ts-deep-modules/SKILL.md": "3c00d42ad29cabb998a340017e2ba911000b6bc59088856f441fb8990d1f642d",
+  ".claude/skills/setup-ts-deep-modules/agents/openai.yaml": "159f680217d50747702620c05fd65734a152185b3219a8ca5ee4630878a354fa",
+  ".claude/skills/setup-ts-deep-modules/dependency-cruiser.config.cjs": "3c4973bec69f73b2117654abf9e666a7c28665b213be20e6d39869e29842428e",
+  ".claude/skills/setup-pre-commit/SKILL.md": "dcf4e69507e6effda8adc6cb475f752eedf312ac3d1eea6a9529a10b788eb04c",
+  ".claude/skills/setup-pre-commit/agents/openai.yaml": "acf41db398c5c43afe504008bb7d615a97b6498b0f1f6c5b2395254c0bfb57d1"
+ },
+ "diffs": [],
+ "title": "Archive: six skills",
+ "built": "2026-12-03T04:42:17Z",
+ "served_at": "2026-12-03T04:42:17.875998Z",
+ "answered_at": "2026-12-03T04:42:21.289401Z"
+}

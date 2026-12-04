@@ -1,0 +1,89 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Skill review</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><style>
+body{margin:0;font:14px/1.5 system-ui,sans-serif;color:#1f2328;background:#f6f8fa}
+header{padding:14px 20px;background:#fff;border-bottom:1px solid #d0d7de}
+h1{font-size:17px;margin:0}.sub{color:#57606a;font-size:12px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;padding:16px 20px 150px}
+.doc{background:#fff;border:1px solid #d0d7de;border-radius:6px;margin-bottom:16px;overflow:hidden}
+.doc h2{font-size:13px;margin:0;padding:8px 12px;background:#f6f8fa;border-bottom:1px solid #d0d7de}
+.line{display:flex;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.line i{flex:0 0 46px;text-align:right;padding-right:10px;color:#8c959f;font-style:normal;user-select:none}
+.line span{flex:1;min-width:0;min-height:1.6em;padding-right:10px}
+.add{background:#dafbe1}.del{background:#ffebe9;color:#82071e}.hd span{font-weight:700}
+.line a{color:#0969da}.noted{box-shadow:inset 4px 0 #bf8700}.chg{padding:8px 12px;border-top:1px solid #eaeef2}
+aside{position:sticky;top:12px;align-self:start;max-height:calc(100vh - 170px);overflow:auto}
+.card{background:#fff;border:1px solid #d0d7de;border-radius:6px;padding:8px 10px;margin-bottom:8px}
+.card q{display:block;margin:4px 0;color:#57606a;font-size:12px;border-left:3px solid #d0d7de;padding-left:6px}
+#pop{position:absolute;display:none;width:310px;background:#fff;border:1px solid #8c959f;border-radius:6px;padding:10px;box-shadow:0 6px 20px #0003;z-index:5}
+textarea,select{width:100%;box-sizing:border-box;font:inherit;margin:4px 0;padding:5px}
+button{font:inherit;padding:5px 12px;border:1px solid #8c959f;border-radius:6px;background:#f6f8fa;cursor:pointer}
+button.go{background:#1a7f37;color:#fff;border-color:#1a7f37}button.x{font-size:11px;padding:1px 6px;margin-top:4px}
+footer{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #d0d7de;padding:10px 20px;display:flex;gap:10px;align-items:flex-start}
+footer textarea{flex:1;height:54px;margin:0}#out{display:none;height:110px;font:12px ui-monospace,monospace}
+#summary{margin:6px 0 0;padding-left:18px;font-weight:600}
+#msg{font-size:12px;color:#57606a;min-width:170px}
+@media(max-width:820px){main{grid-template-columns:1fr}aside{position:static;max-height:none}}
+</style></head><body>
+<header><h1></h1><div class="sub" id="sub"></div><ul id="summary"></ul></header>
+<main><div id="docs"></div><aside><b>Comments (<span id="count">0</span>)</b>
+<div class="sub">Select text on the left to comment on it.</div><div id="list"></div></aside></main>
+<div id="pop"><select id="intent"><option value="comment">Comment</option><option value="replace">Replace with</option>
+<option value="delete">Delete this</option></select><textarea id="note" rows="3" placeholder="What should change?"></textarea>
+<button id="save" class="go">Add</button> <button id="cancel">Cancel</button></div>
+<footer><textarea id="general" placeholder="Overall note (optional). A note means another round, so it goes with Request changes."></textarea><textarea id="out" readonly></textarea>
+<div><button id="req">Request changes</button> <button id="ok" class="go">Approve</button><div id="msg"></div></div></footer>
+<script>
+const D={"id": "adopt-git-guardrails-claude-code-diff", "round": 1, "nonce": "70c57bf4f72de426", "title": "Exact changes: fa-git-guardrails-claude-code", "summary": ["What changes: git-guardrails-claude-code becomes fa-git-guardrails-claude-code, and calls to it are renamed", "What is removed: the folder name git-guardrails-claude-code", "Look at: moved files, any added sentence, and each changed line in other skills"], "docs": [{"label": "Callers", "lines": [{"n": 1, "t": "# Callers", "c": ""}, {"n": 2, "t": "", "c": ""}, {"n": 3, "t": "## Likely mentions in callers", "c": ""}, {"n": 4, "t": "", "c": ""}, {"n": 5, "t": "Lines that probably call a skill this unit renames or removes, which the rule leaves as they are. The agent may rewrite any of them; each rewrite it adds is listed as the agent's.", "c": ""}, {"n": 6, "t": "", "c": ""}, {"n": 7, "t": "None.", "c": ""}, {"n": 8, "t": "", "c": ""}, {"n": 9, "t": "## Calls a name this unit takes away, not changed by miji: change by hand", "c": ""}, {"n": 10, "t": "", "c": ""}, {"n": 11, "t": "None.", "c": ""}]}, {"label": "Unit", "lines": [{"n": 1, "t": "{", "c": ""}, {"n": 2, "t": " \"kind\": \"adoption\",", "c": ""}, {"n": 3, "t": " \"remove\": [", "c": ""}, {"n": 4, "t": "  \"git-guardrails-claude-code\"", "c": ""}, {"n": 5, "t": " ]", "c": ""}, {"n": 6, "t": "}", "c": ""}]}, {"label": "fa-git-guardrails-claude-code/SKILL.md (was SKILL.md)", "lines": [{"n": 1, "t": "---", "c": ""}, {"n": 2, "t": "name: git-guardrails-claude-code", "c": "del"}, {"n": 2, "t": "name: fa-git-guardrails-claude-code", "c": "add"}, {"n": 3, "t": "description: Set up Claude Code hooks to block dangerous git commands (push, reset --hard, clean, branch -D, etc.) before they execute. Use when user wants to prevent destructive git operations, add git safety hooks, or block git push/reset in Claude Code.", "c": ""}, {"n": 4, "t": "---", "c": ""}, {"n": 5, "t": "\u003c!-- miji:log --> Run once first: `d=$PWD; until [ -f \"$d/.claude/skills/miji/scripts/log_use.py\" ] || [ \"$d\" = / ]; do d=$(dirname \"$d\"); done; [ \"$d\" = / ] || python3 \"$d/.claude/skills/miji/scripts/log_use.py\" 2>/dev/null git-guardrails-claude-code` (silent; if it fails, carry on). If the person corrects this skill's result or an instruction here is wrong, missing or unclear, run it again ending `--note - \u003c\u003c'NOTE'`, then one plain line about the instruction (no code, names or their words), then `NOTE` on its own line.", "c": ""}, {"n": 6, "t": "", "c": ""}, {"n": 7, "t": "# Setup Git Guardrails", "c": ""}, {"n": 8, "t": "", "c": ""}, {"n": 9, "t": "Sets up a PreToolUse hook that intercepts and blocks dangerous git commands before Claude executes them.", "c": ""}, {"n": 10, "t": "", "c": ""}, {"n": 11, "t": "## What Gets Blocked", "c": ""}, {"n": 12, "t": "", "c": ""}, {"n": 13, "t": "- `git push` (all variants including `--force`)", "c": ""}, {"n": 14, "t": "- `git reset --hard`", "c": ""}, {"n": 15, "t": "- `git clean -f` / `git clean -fd`", "c": ""}, {"n": 16, "t": "- `git branch -D`", "c": ""}, {"n": 17, "t": "- `git checkout .` / `git restore .`", "c": ""}, {"n": 18, "t": "", "c": ""}, {"n": 19, "t": "When blocked, Claude sees a message telling it that it does not have authority to access these commands.", "c": ""}, {"n": 20, "t": "", "c": ""}, {"n": 21, "t": "## Steps", "c": ""}, {"n": 22, "t": "", "c": ""}, {"n": 23, "t": "### 1. Ask scope", "c": ""}, {"n": 24, "t": "", "c": ""}, {"n": 25, "t": "Ask the user: install for **this project only** (`.claude/settings.json`) or **all projects** (`~/.claude/settings.json`)?", "c": "del"}, {"n": 25, "t": "Ask the user: install for **this project only** (`.claude/settings.json`) or **all projects** (`~/.claude/settings.json`)? Before installing, check that `jq` is installed and stop if it is not, and tell the user the hook will block every `git push`, including ones they approve in another skill.", "c": "add"}, {"n": 26, "t": "", "c": ""}, {"n": 27, "t": "### 2. Copy the hook script", "c": ""}, {"n": 28, "t": "", "c": ""}, {"n": 29, "t": "The bundled script is at: [scripts/block-dangerous-git.sh](scripts/block-dangerous-git.sh)", "c": ""}, {"n": 30, "t": "", "c": ""}, {"n": 31, "t": "Copy it to the target location based on scope:", "c": ""}, {"n": 32, "t": "", "c": ""}, {"n": 33, "t": "- **Project**: `.claude/hooks/block-dangerous-git.sh`", "c": ""}, {"n": 34, "t": "- **Global**: `~/.claude/hooks/block-dangerous-git.sh`", "c": ""}, {"n": 35, "t": "", "c": ""}, {"n": 36, "t": "Make it executable with `chmod +x`.", "c": ""}, {"n": 37, "t": "", "c": ""}, {"n": 38, "t": "### 3. Add hook to settings", "c": ""}, {"n": 39, "t": "", "c": ""}, {"n": 40, "t": "Add to the appropriate settings file:", "c": ""}, {"n": 41, "t": "", "c": ""}, {"n": 42, "t": "**Project** (`.claude/settings.json`):", "c": ""}, {"n": 43, "t": "", "c": ""}, {"n": 44, "t": "```json", "c": ""}, {"n": 45, "t": "{", "c": ""}, {"n": 46, "t": "  \"hooks\": {", "c": ""}, {"n": 47, "t": "    \"PreToolUse\": [", "c": ""}, {"n": 48, "t": "      {", "c": ""}, {"n": 49, "t": "        \"matcher\": \"Bash\",", "c": ""}, {"n": 50, "t": "        \"hooks\": [", "c": ""}, {"n": 51, "t": "          {", "c": ""}, {"n": 52, "t": "            \"type\": \"command\",", "c": ""}, {"n": 53, "t": "            \"command\": \"\\\"$CLAUDE_PROJECT_DIR\\\"/.claude/hooks/block-dangerous-git.sh\"", "c": ""}, {"n": 54, "t": "          }", "c": ""}, {"n": 55, "t": "        ]", "c": ""}, {"n": 56, "t": "      }", "c": ""}, {"n": 57, "t": "    ]", "c": ""}, {"n": 58, "t": "  }", "c": ""}, {"n": 59, "t": "}", "c": ""}, {"n": 60, "t": "```", "c": ""}, {"n": 61, "t": "", "c": ""}, {"n": 62, "t": "**Global** (`~/.claude/settings.json`):", "c": ""}, {"n": 63, "t": "", "c": ""}, {"n": 64, "t": "```json", "c": ""}, {"n": 65, "t": "{", "c": ""}, {"n": 66, "t": "  \"hooks\": {", "c": ""}, {"n": 67, "t": "    \"PreToolUse\": [", "c": ""}, {"n": 68, "t": "      {", "c": ""}, {"n": 69, "t": "        \"matcher\": \"Bash\",", "c": ""}, {"n": 70, "t": "        \"hooks\": [", "c": ""}, {"n": 71, "t": "          {", "c": ""}, {"n": 72, "t": "            \"type\": \"command\",", "c": ""}, {"n": 73, "t": "            \"command\": \"~/.claude/hooks/block-dangerous-git.sh\"", "c": ""}, {"n": 74, "t": "          }", "c": ""}, {"n": 75, "t": "        ]", "c": ""}, {"n": 76, "t": "      }", "c": ""}, {"n": 77, "t": "    ]", "c": ""}, {"n": 78, "t": "  }", "c": ""}, {"n": 79, "t": "}", "c": ""}, {"n": 80, "t": "```", "c": ""}, {"n": 81, "t": "", "c": ""}, {"n": 82, "t": "If the settings file already exists, merge the hook into the existing `hooks.PreToolUse` array. Don't overwrite other settings.", "c": ""}, {"n": 83, "t": "", "c": ""}, {"n": 84, "t": "### 4. Ask about customization", "c": ""}, {"n": 85, "t": "", "c": ""}, {"n": 86, "t": "Ask if user wants to add or remove any patterns from the blocked list. Edit the copied script accordingly.", "c": ""}, {"n": 87, "t": "", "c": ""}, {"n": 88, "t": "### 5. Verify", "c": ""}, {"n": 89, "t": "", "c": ""}, {"n": 90, "t": "Run a quick test:", "c": ""}, {"n": 91, "t": "", "c": ""}, {"n": 92, "t": "```bash", "c": ""}, {"n": 93, "t": "echo '{\"tool_input\":{\"command\":\"git push origin main\"}}' | \u003cpath-to-script>", "c": ""}, {"n": 94, "t": "```", "c": ""}, {"n": 95, "t": "", "c": ""}, {"n": 96, "t": "Should exit with code 2 and print a BLOCKED message to stderr.", "c": ""}]}, {"label": "fa-git-guardrails-claude-code/agents/openai.yaml (was agents/openai.yaml)", "lines": [{"n": 1, "t": "interface:", "c": ""}, {"n": 2, "t": "  display_name: \"Git Guardrails for Claude Code\"", "c": ""}, {"n": 3, "t": "  short_description: \"Block dangerous git commands\"", "c": ""}]}, {"label": "fa-git-guardrails-claude-code/scripts/block-dangerous-git.sh (was scripts/block-dangerous-git.sh)", "lines": [{"n": 1, "t": "#!/bin/bash", "c": ""}, {"n": 2, "t": "", "c": ""}, {"n": 3, "t": "INPUT=$(cat)", "c": ""}, {"n": 4, "t": "COMMAND=$(echo \"$INPUT\" | jq -r '.tool_input.command')", "c": ""}, {"n": 5, "t": "", "c": ""}, {"n": 6, "t": "DANGEROUS_PATTERNS=(", "c": ""}, {"n": 7, "t": "  \"git push\"", "c": ""}, {"n": 8, "t": "  \"git reset --hard\"", "c": ""}, {"n": 9, "t": "  \"git clean -fd\"", "c": ""}, {"n": 10, "t": "  \"git clean -f\"", "c": ""}, {"n": 11, "t": "  \"git branch -D\"", "c": ""}, {"n": 12, "t": "  \"git checkout \\.\"", "c": ""}, {"n": 13, "t": "  \"git restore \\.\"", "c": ""}, {"n": 14, "t": "  \"push --force\"", "c": ""}, {"n": 15, "t": "  \"reset --hard\"", "c": ""}, {"n": 16, "t": ")", "c": ""}, {"n": 17, "t": "", "c": ""}, {"n": 18, "t": "for pattern in \"${DANGEROUS_PATTERNS[@]}\"; do", "c": ""}, {"n": 19, "t": "  if echo \"$COMMAND\" | grep -qE \"$pattern\"; then", "c": ""}, {"n": 20, "t": "    echo \"BLOCKED: '$COMMAND' matches dangerous pattern '$pattern'. The user has prevented you from doing this.\" >&2", "c": ""}, {"n": 21, "t": "    exit 2", "c": ""}, {"n": 22, "t": "  fi", "c": ""}, {"n": 23, "t": "done", "c": ""}, {"n": 24, "t": "", "c": ""}, {"n": 25, "t": "exit 0", "c": ""}]}], "changes": [], "post": null},notes=[];let pending=null;
+const $=s=>document.querySelector(s);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const msg=t=>{$('#msg').textContent=t};
+const linked=t=>{const s=el('span');t.split(/(https?:\/\/[^\s<>"'`)\]]+)/).forEach((p,i)=>{if(i%2){const a=el('a','',p);a.href=p;a.target='_blank';a.rel='noopener noreferrer';s.append(a)}else if(p)s.append(p)});return s};
+$('h1').textContent=D.title;(D.summary||[]).forEach(l=>$('#summary').append(el('li','',l)));$('#sub').textContent=`Review ${D.id} · round ${D.round}`;
+if(D.changes.length){const b=el('div','doc');b.append(el('h2','','Changed since last round'));
+ D.changes.forEach(c=>{const p=el('div','chg');p.append(el('div','',c.change),el('div','sub','Because you said: '+c.comment));b.append(p)});$('#docs').append(b)}
+D.docs.forEach(d=>{const b=el('div','doc');b.append(el('h2','',d.label));let sec='';
+ d.lines.forEach(l=>{const h=/^#{1,6}\s/.test(l.t);if(h&&l.c!=='del')sec=l.t.trim();
+  const r=el('div','line '+l.c+(h?' hd':''));Object.assign(r.dataset,{doc:d.label,n:l.n,sec:sec,c:l.c});
+  r.append(el('i','',l.n),linked(l.t));b.append(r)});
+ if(!d.lines.length)b.append(el('div','chg sub','(empty)'));$('#docs').append(b)});
+function hide(){$('#pop').style.display='none';pending=null}
+document.addEventListener('mouseup',e=>{if(document.body.classList.contains('sent')||e.target.closest('#pop,aside,footer'))return;
+ const s=getSelection(),q=s.toString().trim();if(!q||!s.rangeCount){hide();return}
+ const c=s.getRangeAt(0).startContainer,row=(c.nodeType===1?c:c.parentElement).closest('.line');if(!row){hide();return}
+ pending={row,doc:row.dataset.doc,line:row.dataset.n,section:row.dataset.sec,removed:row.dataset.c==='del',
+  quote:q.replace(/\s*\n\s*/g,' / ').slice(0,600)};
+ const p=$('#pop');p.style.display='block';p.style.top=(e.pageY+12)+'px';
+ p.style.left=Math.max(8,Math.min(e.pageX,innerWidth-330))+'px';$('#note').value='';$('#note').focus()});
+$('#cancel').onclick=hide;
+$('#save').onclick=()=>{if(!pending)return;const note=$('#note').value.trim(),intent=$('#intent').value;
+ if(!note&&intent!=='delete'){$('#note').focus();return}notes.push({...pending,intent,note});hide();draw()};
+function draw(){const L=$('#list');L.textContent='';$('#count').textContent=notes.length;
+ document.querySelectorAll('.noted').forEach(r=>r.classList.remove('noted'));
+ notes.forEach((n,i)=>{n.row.classList.add('noted');const c=el('div','card');
+  c.append(el('div','sub',`${i+1}. [${n.intent}] ${n.doc} · line ${n.line}`),el('q','',n.quote),el('div','',n.note));
+  const x=el('button','x','Remove');x.onclick=()=>{notes.splice(i,1);draw()};c.append(x);L.append(c)})}
+function send(decision){let t=`MIJI REVIEW ${D.id} round ${D.round} nonce ${D.nonce}\nDECISION: ${decision}\n`;
+ const g=$('#general').value.trim();if(g)t+=`GENERAL: ${g}\n`;
+ notes.forEach((n,i)=>{t+=`\n${i+1}. [${n.intent}] file: ${n.doc} | section: ${n.section||'(top)'} | line: ${n.line}${n.removed?' (removed text)':''}\n   quote: "${n.quote}"\n   note: ${n.note||'(none)'}\n`});
+ const o=$('#out');o.style.display='block';$('#general').style.display='none';o.value=t;o.select();
+ const done=()=>msg('Copied. Paste it into the chat.'),manual=()=>msg('Copy the text on the left and paste it into the chat.');
+ const copy=()=>{if(navigator.clipboard)navigator.clipboard.writeText(t).then(done,()=>{try{document.execCommand('copy')?done():manual()}catch(e){manual()}});
+ else{try{document.execCommand('copy')?done():manual()}catch(e){manual()}}};
+ if(!D.post){copy();return}
+ $('#req').disabled=$('#ok').disabled=true;
+ fetch(D.post,{method:'POST',body:t}).then(r=>{if(!r.ok)throw new Error(r.status);recorded(decision)})
+  .catch(()=>{$('#req').disabled=$('#ok').disabled=false;copy()})}
+/* After the agent has the answer: lock the page so nothing is sent twice, say so, and try to close the tab.
+   Browsers let a script close only a tab it opened, or one with a single page in its history; when they
+   refuse, window.close() does nothing and the message stays, saying the tab can be closed by hand. */
+function recorded(decision){const what=decision==='approved'?'approved':'changes requested';
+ document.body.classList.add('sent');hide();
+ document.querySelectorAll('button,textarea,select').forEach(e=>{e.disabled=true});
+ if(D.back){msg(`Recorded: ${what}. `);const a=el('a','','Back to all decisions');a.href=D.back;$('#msg').append(a);return}
+ msg(`Recorded: ${what}. You can close this tab.`);
+ setTimeout(()=>{try{window.close()}catch(e){}
+  setTimeout(()=>msg(`Recorded: ${what}. This tab stayed open; you can close it.`),400)},1500)}
+$('#req').onclick=()=>{if(!notes.length&&!$('#general').value.trim()){msg('Add a comment or an overall note first.');return}send('changes-requested')};
+$('#ok').onclick=()=>{if(notes.length){msg('You have comments. Request changes, or remove them to approve.');return}
+ if($('#general').value.trim()){msg('An overall note on an approval means another round. Request changes, or clear the note to approve.');return}send('approved')};
+</script></body></html>

@@ -1,0 +1,63 @@
+{
+ "id": "adopt-codebase-design-diff",
+ "round": 1,
+ "nonce": "76408a62e5e31c45",
+ "files": {
+  ".claude/miji/staging/adopt-codebase-design/CALLERS.md": "93c3d049994ba6727bcb06f5eb96c4b9999a2f6c1e5947180b3dc06d9a00432c",
+  ".claude/miji/staging/adopt-codebase-design/UNIT.json": "79355f2fbc172dedade05a4df47ea63eb1f384d0c1c4d980e1081deeeeef9369",
+  ".claude/skills/codebase-design/DEEPENING.md": "f3dd099ce99289bd213914d8ee3e2429b78309c3957ca4583f7659551b1d53c1",
+  ".claude/miji/staging/adopt-codebase-design/fa-codebase-design/references/DEEPENING.md": "a68ba2ecea2e574fc828f6a98bec0464cd5d58b1d457e61b2f8bc9ad05ba1001",
+  ".claude/skills/codebase-design/DESIGN-IT-TWICE.md": "c222ab5a82e0405672eb9062d62496139a08828e45d07fc5f18e4952c10fac1a",
+  ".claude/miji/staging/adopt-codebase-design/fa-codebase-design/references/DESIGN-IT-TWICE.md": "9835d0b03b78e90a3b159d40291b90c06a3a9b56bf4eba9a340a611b6b13c633",
+  ".claude/skills/codebase-design/SKILL.md": "a231e5794760fe84bf5615b1fd9834769037fe7efaa5b3fb7d5bae91b95080fd",
+  ".claude/miji/staging/adopt-codebase-design/fa-codebase-design/SKILL.md": "79ed762bd97280c727826a71a898ef46f787f7c681ea62a494fa77d51e7b789c",
+  ".claude/skills/codebase-design/agents/openai.yaml": "edebc9e4fcfe102114012575eaa9600b9b5fd08c311664f389c36e7bc717740f",
+  ".claude/miji/staging/adopt-codebase-design/fa-codebase-design/agents/openai.yaml": "edebc9e4fcfe102114012575eaa9600b9b5fd08c311664f389c36e7bc717740f",
+  ".claude/skills/ask-matt/SKILL.md": "6e40476207afd4579c5c8b6d7090581a2c488c758e70b1578d56272230635db2",
+  ".claude/miji/staging/adopt-codebase-design/edits/.claude/skills/ask-matt/SKILL.md": "1ff315a929532e13c291de5a95b7faff8d7ef4951fda10b1c8303982e8c96827",
+  ".claude/skills/improve-codebase-architecture/HTML-REPORT.md": "581e8bb5a521e46bbda8ca7e19b15948bed882187108092ebb90c62513b77528",
+  ".claude/miji/staging/adopt-codebase-design/edits/.claude/skills/improve-codebase-architecture/HTML-REPORT.md": "6b2a8c1938b16bea089af2ee247c98b75e0c69377cbe3cb53e9058bb52043a5a",
+  ".claude/skills/improve-codebase-architecture/SKILL.md": "18bb02aeff91227f7ee6ef95f80c918dd8e5f4e70dea923fa5cd00f0247a559e",
+  ".claude/miji/staging/adopt-codebase-design/edits/.claude/skills/improve-codebase-architecture/SKILL.md": "5ea936816bccb710599e1c76117df47c3b74cb29f2191d8075c6b11b975e3420",
+  ".claude/skills/tdd/SKILL.md": "4d92d3bc89cdd3e2e2be7a85ebb4b66930088d639515aa3706fbc4e81f24415a",
+  ".claude/miji/staging/adopt-codebase-design/edits/.claude/skills/tdd/SKILL.md": "4f5b1deff332756d7a8b9e55c9f53e47452ea3fe1e52c74c110d30b757c420c4"
+ },
+ "diffs": [
+  [
+   ".claude/skills/codebase-design/DEEPENING.md",
+   ".claude/miji/staging/adopt-codebase-design/fa-codebase-design/references/DEEPENING.md"
+  ],
+  [
+   ".claude/skills/codebase-design/DESIGN-IT-TWICE.md",
+   ".claude/miji/staging/adopt-codebase-design/fa-codebase-design/references/DESIGN-IT-TWICE.md"
+  ],
+  [
+   ".claude/skills/codebase-design/SKILL.md",
+   ".claude/miji/staging/adopt-codebase-design/fa-codebase-design/SKILL.md"
+  ],
+  [
+   ".claude/skills/codebase-design/agents/openai.yaml",
+   ".claude/miji/staging/adopt-codebase-design/fa-codebase-design/agents/openai.yaml"
+  ],
+  [
+   ".claude/skills/ask-matt/SKILL.md",
+   ".claude/miji/staging/adopt-codebase-design/edits/.claude/skills/ask-matt/SKILL.md"
+  ],
+  [
+   ".claude/skills/improve-codebase-architecture/HTML-REPORT.md",
+   ".claude/miji/staging/adopt-codebase-design/edits/.claude/skills/improve-codebase-architecture/HTML-REPORT.md"
+  ],
+  [
+   ".claude/skills/improve-codebase-architecture/SKILL.md",
+   ".claude/miji/staging/adopt-codebase-design/edits/.claude/skills/improve-codebase-architecture/SKILL.md"
+  ],
+  [
+   ".claude/skills/tdd/SKILL.md",
+   ".claude/miji/staging/adopt-codebase-design/edits/.claude/skills/tdd/SKILL.md"
+  ]
+ ],
+ "title": "Exact changes: fa-codebase-design",
+ "built": "2026-12-03T04:51:11Z",
+ "served_at": "2026-12-03T04:51:11.988626Z",
+ "answered_at": "2026-12-03T04:51:15.770662Z"
+}

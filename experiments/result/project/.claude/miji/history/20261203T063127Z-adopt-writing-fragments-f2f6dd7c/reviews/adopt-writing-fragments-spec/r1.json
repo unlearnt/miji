@@ -1,0 +1,13 @@
+{
+ "id": "adopt-writing-fragments-spec",
+ "round": 1,
+ "nonce": "7dc3832645543268",
+ "files": {
+  ".claude/miji/staging/adopt-writing-fragments/SPEC.md": "70a7ea5c26d7a8cae2cd6d3994ef003dca071d75489a4efae3c7e6406faa1f3e"
+ },
+ "diffs": [],
+ "title": "Spec: writing-fragments \u2192 fa-writing-fragments",
+ "built": "2026-12-03T06:26:28Z",
+ "served_at": "2026-12-03T06:29:53.062167Z",
+ "answered_at": "2026-12-03T06:29:54.036664Z"
+}

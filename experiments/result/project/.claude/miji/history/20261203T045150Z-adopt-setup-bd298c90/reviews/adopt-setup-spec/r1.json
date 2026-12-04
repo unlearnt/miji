@@ -1,0 +1,13 @@
+{
+ "id": "adopt-setup-spec",
+ "round": 1,
+ "nonce": "d230433af9ae0c5e",
+ "files": {
+  ".claude/miji/staging/adopt-setup/SPEC.md": "bb0a382cabddd836b0e61c2110d0fb82003305b9c9b86f9a238fe777399b39c8"
+ },
+ "diffs": [],
+ "title": "Spec: setup-matt-pocock-skills \u2192 fa-setup-matt-pocock-skills",
+ "built": "2026-12-03T04:49:26Z",
+ "served_at": "2026-12-03T04:49:51.266381Z",
+ "answered_at": "2026-12-03T04:49:52.238928Z"
+}

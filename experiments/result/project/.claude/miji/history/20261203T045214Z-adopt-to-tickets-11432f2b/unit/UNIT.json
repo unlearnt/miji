@@ -1,0 +1,9 @@
+{
+ "kind": "adoption",
+ "remove": [
+  "to-tickets"
+ ],
+ "keeps_two": {
+  "plan": "One writes the spec; the other splits it into tickets."
+ }
+}

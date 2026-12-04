@@ -1,0 +1,13 @@
+{
+ "id": "adopt-codebase-design-spec",
+ "round": 1,
+ "nonce": "7234ef5d92982244",
+ "files": {
+  ".claude/miji/staging/adopt-codebase-design/SPEC.md": "9b3aec7547ef23e43261ba43ce7bb28facd1dda97f4c9652c01ca62b10e519ae"
+ },
+ "diffs": [],
+ "title": "Spec: codebase-design \u2192 fa-codebase-design",
+ "built": "2026-12-03T04:49:26Z",
+ "served_at": "2026-12-03T04:49:42.194920Z",
+ "answered_at": "2026-12-03T04:49:43.292610Z"
+}

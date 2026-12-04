@@ -1,0 +1,61 @@
+{
+ "format": 1,
+ "entry": "20261203T063041Z-adopt-improve-codebase-architecture-4a025dee",
+ "id": "adopt-improve-codebase-architecture",
+ "kind": "adoption",
+ "state": "complete",
+ "previous": "20261203T063030Z-adopt-git-guardrails-claude-code-d11e9ef9",
+ "started": "2026-12-03T06:30:41.856964+00:00",
+ "approval": {
+  "kind": "review",
+  "review": "adopt-improve-codebase-architecture-diff",
+  "round": 1,
+  "nonce": "929c276fd7f7461e",
+  "recorded_from": "page",
+  "spec_review": "adopt-improve-codebase-architecture-spec",
+  "spec_round": 1
+ },
+ "added": "fa-improve-codebase-architecture",
+ "removed": [
+  "improve-codebase-architecture"
+ ],
+ "inbox": [],
+ "restore_of": null,
+ "skills_before": {
+  "improve-codebase-architecture": "5259b966ab26e3bc"
+ },
+ "symlink_targets": {},
+ "skills_after": {
+  "fa-improve-codebase-architecture": "2154b69b5b3dc907"
+ },
+ "edits": [
+  {
+   "path": ".claude/skills/ask-matt/SKILL.md",
+   "before_sha": "8acffdd2e09b4a281461babce4c4335137128a450b9f588c41d5061557d422e4",
+   "after_sha": "d5a9a0481cfa5e0433657765243e14f0b1a0dfad9f5d166ecab4839f6b68ec3d"
+  },
+  {
+   "path": ".claude/skills/fa-setup-matt-pocock-skills/references/domain.md",
+   "before_sha": "f0e7222c2042dff1f408d92f899c2d22a72fd3c702a662c424181e465142ff70",
+   "after_sha": "38b565ab36165415996e19ff0f4acf8c31ee70a39376b05d2e43c7279fa8218c"
+  }
+ ],
+ "touched_before": {
+  "ask-matt": "0f3e7045d648fa91",
+  "fa-setup-matt-pocock-skills": "ac7466dc020b6562"
+ },
+ "flow_stage": "support",
+ "steps_done": [
+  "removed the old skills",
+  "placed the new skill",
+  "wrote the edits",
+  "kept the inbox items",
+  "kept the unit",
+  "kept the reviews"
+ ],
+ "completed": "2026-12-03T06:30:41.861182+00:00",
+ "touched_after": {
+  "ask-matt": "0d6280e4b81854b1",
+  "fa-setup-matt-pocock-skills": "0d335fae831c38d9"
+ }
+}

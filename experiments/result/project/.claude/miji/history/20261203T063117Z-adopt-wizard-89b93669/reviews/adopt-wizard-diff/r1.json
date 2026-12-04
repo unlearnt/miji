@@ -1,0 +1,39 @@
+{
+ "id": "adopt-wizard-diff",
+ "round": 1,
+ "nonce": "26268f0109961c17",
+ "files": {
+  ".claude/miji/staging/adopt-wizard/CALLERS.md": "93c3d049994ba6727bcb06f5eb96c4b9999a2f6c1e5947180b3dc06d9a00432c",
+  ".claude/miji/staging/adopt-wizard/UNIT.json": "09844c0451f6de17073d57444dc43eb57588dfc0b0579c2e3e0bd39619e5d99f",
+  ".claude/skills/wizard/SKILL.md": "b4922d78f740be0308e8243059b6d453dbd2a6f454be210ea46a1ead2a075ab0",
+  ".claude/miji/staging/adopt-wizard/fa-wizard/SKILL.md": "951d8aa65c958880a2f00ae09749ac725c105b5b2cb24a3bfa5a832b8e6c844f",
+  ".claude/skills/wizard/agents/openai.yaml": "98f44d682d58e262f160dc59a8befc365e0aa65820dd0261864af26aa8e59d83",
+  ".claude/miji/staging/adopt-wizard/fa-wizard/agents/openai.yaml": "98f44d682d58e262f160dc59a8befc365e0aa65820dd0261864af26aa8e59d83",
+  ".claude/skills/wizard/template.sh": "6566f147299bc6f1d941e64591ed04385416d543e11f96f564c7228f5018d0ed",
+  ".claude/miji/staging/adopt-wizard/fa-wizard/scripts/template.sh": "9c26fd14997bd6d87468c4eae36dfddcbbb9f63873876f512355499a98c00fbf",
+  ".claude/skills/ask-matt/SKILL.md": "7b85e7ec124d2c526dc9c73eb7c10775fbb40a23d27c4995dd1704cf39447d86",
+  ".claude/miji/staging/adopt-wizard/edits/.claude/skills/ask-matt/SKILL.md": "f22e449c539f16c390a57cfbba62d4273ad555c1a750d3134db5fa5a6a50a617"
+ },
+ "diffs": [
+  [
+   ".claude/skills/wizard/SKILL.md",
+   ".claude/miji/staging/adopt-wizard/fa-wizard/SKILL.md"
+  ],
+  [
+   ".claude/skills/wizard/agents/openai.yaml",
+   ".claude/miji/staging/adopt-wizard/fa-wizard/agents/openai.yaml"
+  ],
+  [
+   ".claude/skills/wizard/template.sh",
+   ".claude/miji/staging/adopt-wizard/fa-wizard/scripts/template.sh"
+  ],
+  [
+   ".claude/skills/ask-matt/SKILL.md",
+   ".claude/miji/staging/adopt-wizard/edits/.claude/skills/ask-matt/SKILL.md"
+  ]
+ ],
+ "title": "Exact changes: fa-wizard",
+ "built": "2026-12-03T06:31:11Z",
+ "served_at": "2026-12-03T06:31:11.997478Z",
+ "answered_at": "2026-12-03T06:31:13.304297Z"
+}

@@ -1,0 +1,79 @@
+{
+ "format": 1,
+ "entry": "20261203T044319Z-fam-side-fa-perfect-docs-3938ac74",
+ "id": "fam-side-fa-perfect-docs",
+ "kind": "adoption",
+ "state": "complete",
+ "previous": "20261203T044319Z-fam-side-fa-writing-for-agents-f1ad57ba",
+ "started": "2026-12-03T04:43:19.789546+00:00",
+ "approval": {
+  "kind": "batch",
+  "batch": "fam-side",
+  "review": "fam-side-diff",
+  "round": 1,
+  "nonce": "5084675deb1a1b69",
+  "recorded_from": "page",
+  "spec": "none: a family only renamed, nothing written",
+  "overlap": [
+   {
+    "skill": "domain-modeling",
+    "verdict": "distinct",
+    "evidence": "fa-perfect-docs sets the target for a library docs site; domain-modeling keeps a glossary and decision records"
+   },
+   {
+    "skill": "writing-shape",
+    "verdict": "distinct",
+    "evidence": "fa-perfect-docs structures a docs site; writing-shape shapes one article from raw notes"
+   }
+  ]
+ },
+ "added": "fa-perfect-docs",
+ "removed": [
+  "perfect-docs"
+ ],
+ "inbox": [],
+ "restore_of": null,
+ "skills_before": {
+  "perfect-docs": "0ced6a027e95522c"
+ },
+ "symlink_targets": {},
+ "skills_after": {
+  "fa-perfect-docs": "4ef3024f7c962bcf"
+ },
+ "edits": [
+  {
+   "path": ".claude/skills/ask-matt/PHASE-BOUNDARIES.md",
+   "before_sha": "a8aa20158609ef39e2b308b6ba0660c91066838d07a867202e63a7744a88a3ed",
+   "after_sha": "f07f7ecfd824256a08a7f9e57f64265c0b269add4633585dcdfcf11b6a33ba6b"
+  },
+  {
+   "path": ".claude/skills/ask-matt/SKILL.md",
+   "before_sha": "7daa5798a88cbe8cf014c0f878615e31af39efb6628819baadcbdeb93fc9c47b",
+   "after_sha": "f9beb683a368a257ef1b475887b7cb479e8eff4399b3286ee231758ca5ceb7b4"
+  },
+  {
+   "path": ".claude/skills/retro/SKILL.md",
+   "before_sha": "df187e6cad8fbe846461a385cea32e806298a215d88ab0dce57a6cab3cbc1b48",
+   "after_sha": "186fba9b7e6e821efd0b0df3c52de07b0245c7511bf5a30d0f8767729f9f0306"
+  }
+ ],
+ "touched_before": {
+  "ask-matt": "a075cf3b3377e680",
+  "retro": "09c4f9fe72fc5bc8"
+ },
+ "batch": "fam-side",
+ "flow_stage": "support",
+ "steps_done": [
+  "removed the old skills",
+  "placed the new skill",
+  "wrote the edits",
+  "kept the inbox items",
+  "kept the unit",
+  "kept the reviews"
+ ],
+ "completed": "2026-12-03T04:43:19.795978+00:00",
+ "touched_after": {
+  "ask-matt": "a836624811e1d2fc",
+  "retro": "8728b937ce76ca5e"
+ }
+}

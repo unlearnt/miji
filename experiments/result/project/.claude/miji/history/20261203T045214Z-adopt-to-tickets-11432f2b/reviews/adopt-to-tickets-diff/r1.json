@@ -1,0 +1,39 @@
+{
+ "id": "adopt-to-tickets-diff",
+ "round": 1,
+ "nonce": "dca0db84e58f3f81",
+ "files": {
+  ".claude/miji/staging/adopt-to-tickets/CALLERS.md": "93c3d049994ba6727bcb06f5eb96c4b9999a2f6c1e5947180b3dc06d9a00432c",
+  ".claude/miji/staging/adopt-to-tickets/UNIT.json": "56f86fc618a25a64c0ef6fcc6a338fcad9f4b891b11c7bbca913a4ed89d13588",
+  ".claude/skills/to-tickets/SKILL.md": "ef0ce875f6cbdfc9005296217fe5c232a1d564857ee2b29fd2614353f9bac471",
+  ".claude/miji/staging/adopt-to-tickets/fa-to-tickets/SKILL.md": "dd06b3400516f757bb02c9f125356c8fe9eab690423eb78944660e98b38c33d5",
+  ".claude/skills/to-tickets/agents/openai.yaml": "21bc6215fffcd7614e9f772bb1760e87cc5fc7dcc707e7d282bc9414267a6090",
+  ".claude/miji/staging/adopt-to-tickets/fa-to-tickets/agents/openai.yaml": "21bc6215fffcd7614e9f772bb1760e87cc5fc7dcc707e7d282bc9414267a6090",
+  ".claude/skills/ask-matt/SKILL.md": "5b9dd3c6073c63c2200361d2b79748c61a025ffdca890a68c5195defbc3f8e71",
+  ".claude/miji/staging/adopt-to-tickets/edits/.claude/skills/ask-matt/SKILL.md": "4c36b03587d1639fb03cca2f8bdf1a4d663f9d05cd0c9a869a26ead518d8205c",
+  ".claude/skills/fa-setup-matt-pocock-skills/SKILL.md": "569ade08f0a5b4bae1f0eab73631188b372d56848e76afaaea899e705eb4bb89",
+  ".claude/miji/staging/adopt-to-tickets/edits/.claude/skills/fa-setup-matt-pocock-skills/SKILL.md": "a64c3875d2d6deb5cfd8d855309f0a7736b14a57a834da99f7d9f94026931fc5"
+ },
+ "diffs": [
+  [
+   ".claude/skills/to-tickets/SKILL.md",
+   ".claude/miji/staging/adopt-to-tickets/fa-to-tickets/SKILL.md"
+  ],
+  [
+   ".claude/skills/to-tickets/agents/openai.yaml",
+   ".claude/miji/staging/adopt-to-tickets/fa-to-tickets/agents/openai.yaml"
+  ],
+  [
+   ".claude/skills/ask-matt/SKILL.md",
+   ".claude/miji/staging/adopt-to-tickets/edits/.claude/skills/ask-matt/SKILL.md"
+  ],
+  [
+   ".claude/skills/fa-setup-matt-pocock-skills/SKILL.md",
+   ".claude/miji/staging/adopt-to-tickets/edits/.claude/skills/fa-setup-matt-pocock-skills/SKILL.md"
+  ]
+ ],
+ "title": "Exact changes: fa-to-tickets",
+ "built": "2026-12-03T04:52:04Z",
+ "served_at": "2026-12-03T04:52:05.037193Z",
+ "answered_at": "2026-12-03T04:52:06.439329Z"
+}

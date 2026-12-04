@@ -1,0 +1,61 @@
+{
+ "format": 1,
+ "entry": "20261203T042434Z-adopt-grill-with-docs-634d0b79",
+ "id": "adopt-grill-with-docs",
+ "kind": "adoption",
+ "state": "complete",
+ "previous": "20261203T042342Z-adopt-grilling-83e965bb",
+ "started": "2026-12-03T04:24:35.000747+00:00",
+ "approval": {
+  "kind": "review",
+  "review": "adopt-grill-with-docs-diff",
+  "round": 1,
+  "nonce": "a020a0b00d88a98c",
+  "recorded_from": "page",
+  "spec_review": "adopt-grill-with-docs-spec",
+  "spec_round": 1
+ },
+ "added": "fa-grill-with-docs",
+ "removed": [
+  "grill-with-docs"
+ ],
+ "inbox": [],
+ "restore_of": null,
+ "skills_before": {
+  "grill-with-docs": "fd8bdf669943a3d2"
+ },
+ "symlink_targets": {},
+ "skills_after": {
+  "fa-grill-with-docs": "0b69a047f558fc75"
+ },
+ "edits": [
+  {
+   "path": ".claude/skills/ask-matt/SKILL.md",
+   "before_sha": "0595d73ff8195b9ee0e6ee80c4fe2117bed5374835ec8ec0a015a6f176723efc",
+   "after_sha": "f4c40d2ef31899a414ae75e7814417f0d14684036a84127fc2e253996f9bf7c7"
+  },
+  {
+   "path": ".claude/skills/setup-matt-pocock-skills/domain.md",
+   "before_sha": "593a7042218689f1d24df89df14eaf0a20e19e0d0a7d479a01947ac78f0784b9",
+   "after_sha": "b689d663ca53a542d0d124cfbd3db59ae915bc73c9d40a511cd7598efcfdb3d6"
+  }
+ ],
+ "touched_before": {
+  "ask-matt": "e1b4bb9799244879",
+  "setup-matt-pocock-skills": "156c2792920835b5"
+ },
+ "flow_stage": "explore",
+ "steps_done": [
+  "removed the old skills",
+  "placed the new skill",
+  "wrote the edits",
+  "kept the inbox items",
+  "kept the unit",
+  "kept the reviews"
+ ],
+ "completed": "2026-12-03T04:24:35.004239+00:00",
+ "touched_after": {
+  "ask-matt": "163d68694e7f17f6",
+  "setup-matt-pocock-skills": "0eeaabe07090a736"
+ }
+}

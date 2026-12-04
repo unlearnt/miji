@@ -1,0 +1,9 @@
+{
+ "kind": "adoption",
+ "remove": [
+  "triage"
+ ],
+ "keeps_two": {
+  "plan": "One writes the spec, one splits it into tickets, and triage sorts incoming issues."
+ }
+}

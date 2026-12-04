@@ -1,0 +1,11 @@
+{
+ "kind": "archive",
+ "remove": [
+  "claude-handoff",
+  "chief-of-staff",
+  "scaffold-exercises",
+  "migrate-to-shoehorn",
+  "setup-ts-deep-modules",
+  "setup-pre-commit"
+ ]
+}

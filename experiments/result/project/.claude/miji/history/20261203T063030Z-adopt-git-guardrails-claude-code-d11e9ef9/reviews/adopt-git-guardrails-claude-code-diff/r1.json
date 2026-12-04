@@ -1,0 +1,33 @@
+{
+ "id": "adopt-git-guardrails-claude-code-diff",
+ "round": 1,
+ "nonce": "70c57bf4f72de426",
+ "files": {
+  ".claude/miji/staging/adopt-git-guardrails-claude-code/CALLERS.md": "93c3d049994ba6727bcb06f5eb96c4b9999a2f6c1e5947180b3dc06d9a00432c",
+  ".claude/miji/staging/adopt-git-guardrails-claude-code/UNIT.json": "9f8b14df1a64321a79e709676ab5077b3dea995ef09375ce2e4b3dcb8ff7de85",
+  ".claude/skills/git-guardrails-claude-code/SKILL.md": "68bb9290d721f7144367d43eb8f1a7b9ec10903d09a3de5acf6e4e8fd6bc6723",
+  ".claude/miji/staging/adopt-git-guardrails-claude-code/fa-git-guardrails-claude-code/SKILL.md": "26b51a71b9f282dd999ea0a04b449efddd6bd6b7aa179dbf3aba1deec664f281",
+  ".claude/skills/git-guardrails-claude-code/agents/openai.yaml": "d53cd783fc0ac208dec9a4c267989284384785aab6422dccdaed42f9e40243ec",
+  ".claude/miji/staging/adopt-git-guardrails-claude-code/fa-git-guardrails-claude-code/agents/openai.yaml": "d53cd783fc0ac208dec9a4c267989284384785aab6422dccdaed42f9e40243ec",
+  ".claude/skills/git-guardrails-claude-code/scripts/block-dangerous-git.sh": "234922b83c0a1737ee7300806c21ac0f389b07aaeb65c2d71ccedafbc5e1ea4b",
+  ".claude/miji/staging/adopt-git-guardrails-claude-code/fa-git-guardrails-claude-code/scripts/block-dangerous-git.sh": "234922b83c0a1737ee7300806c21ac0f389b07aaeb65c2d71ccedafbc5e1ea4b"
+ },
+ "diffs": [
+  [
+   ".claude/skills/git-guardrails-claude-code/SKILL.md",
+   ".claude/miji/staging/adopt-git-guardrails-claude-code/fa-git-guardrails-claude-code/SKILL.md"
+  ],
+  [
+   ".claude/skills/git-guardrails-claude-code/agents/openai.yaml",
+   ".claude/miji/staging/adopt-git-guardrails-claude-code/fa-git-guardrails-claude-code/agents/openai.yaml"
+  ],
+  [
+   ".claude/skills/git-guardrails-claude-code/scripts/block-dangerous-git.sh",
+   ".claude/miji/staging/adopt-git-guardrails-claude-code/fa-git-guardrails-claude-code/scripts/block-dangerous-git.sh"
+  ]
+ ],
+ "title": "Exact changes: fa-git-guardrails-claude-code",
+ "built": "2026-12-03T06:30:24Z",
+ "served_at": "2026-12-03T06:30:24.474847Z",
+ "answered_at": "2026-12-03T06:30:26.194759Z"
+}

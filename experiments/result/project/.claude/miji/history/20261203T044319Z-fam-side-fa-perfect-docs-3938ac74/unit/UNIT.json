@@ -1,0 +1,7 @@
+{
+ "kind": "adoption",
+ "remove": [
+  "perfect-docs"
+ ],
+ "batch": "fam-side"
+}

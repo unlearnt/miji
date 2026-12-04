@@ -1,0 +1,22 @@
+{
+ "name": "fa-wait-what",
+ "source": ".claude/skills/wait-what",
+ "copy_digest": "febeb0cce8cd73e1",
+ "mapping": {
+  "pr": "fa-pr",
+  "handoff": "fa-handoff",
+  "wait-what": "fa-wait-what",
+  "to-questionnaire": "fa-to-questionnaire",
+  "writing-for-agents": "fa-writing-for-agents",
+  "perfect-docs": "fa-perfect-docs"
+ },
+ "since": [
+  "20261203T041730Z-archive-grill-me-21d04b2d",
+  "20261203T042342Z-adopt-grilling-83e965bb",
+  "20261203T042434Z-adopt-grill-with-docs-634d0b79",
+  "20261203T043107Z-merge-implement-ab09fc22",
+  "20261203T043127Z-archive-openspec-6ad4c5ba",
+  "20261203T043523Z-merge-implement-spec-d7ffee57",
+  "20261203T044252Z-archive-unfit-d65e3c72"
+ ]
+}

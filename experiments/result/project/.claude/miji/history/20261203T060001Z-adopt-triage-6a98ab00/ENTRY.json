@@ -1,0 +1,71 @@
+{
+ "format": 1,
+ "entry": "20261203T060001Z-adopt-triage-6a98ab00",
+ "id": "adopt-triage",
+ "kind": "adoption",
+ "state": "complete",
+ "previous": "20261203T055937Z-adopt-wayfinder-3d7a0bf6",
+ "started": "2026-12-03T06:00:01.223112+00:00",
+ "approval": {
+  "kind": "review",
+  "review": "adopt-triage-diff",
+  "round": 1,
+  "nonce": "4b88bd92e3a0688d",
+  "recorded_from": "page",
+  "spec_review": "adopt-triage-spec",
+  "spec_round": 1
+ },
+ "added": "fa-triage",
+ "removed": [
+  "triage"
+ ],
+ "inbox": [],
+ "restore_of": null,
+ "skills_before": {
+  "triage": "bf109608dc7022fc"
+ },
+ "symlink_targets": {},
+ "skills_after": {
+  "fa-triage": "31327df2c91787cf"
+ },
+ "edits": [
+  {
+   "path": ".claude/skills/ask-matt/SKILL.md",
+   "before_sha": "5dcd644555d79a5f017ce56337c0c22c58c473058d2c5fa68e22c02be7d238b7",
+   "after_sha": "190472f6d803045ceab9b7ac37ce808718725852576686ccd975219d36229c3a"
+  },
+  {
+   "path": ".claude/skills/fa-setup-matt-pocock-skills/SKILL.md",
+   "before_sha": "a64c3875d2d6deb5cfd8d855309f0a7736b14a57a834da99f7d9f94026931fc5",
+   "after_sha": "732e2285f29698e0566c1d93579f0a926b4a99070b0c73b41f895b4925f99040"
+  },
+  {
+   "path": ".claude/skills/fa-setup-matt-pocock-skills/references/issue-tracker-github.md",
+   "before_sha": "e27cee83097562ff6f83399ff9bb62691b4f0d3ebb4b07dfdcfc2ddfc3b5f6b2",
+   "after_sha": "869820538f1f50bd5af56a16ce546ba2b2059fc0921c8cce61c5e2e964512e40"
+  },
+  {
+   "path": ".claude/skills/fa-setup-matt-pocock-skills/references/issue-tracker-gitlab.md",
+   "before_sha": "77f4d6cefdf4b82069ca3f9e1859c3a34baf85665bf70518ad09a6edf9acef87",
+   "after_sha": "30fd1e80569a785425abd4f7b178af7a4b817b2d6f52febea06dbee9e91cbcfd"
+  }
+ ],
+ "touched_before": {
+  "ask-matt": "ee5f2280e1161662",
+  "fa-setup-matt-pocock-skills": "904780e2160d28c6"
+ },
+ "flow_stage": "plan",
+ "steps_done": [
+  "removed the old skills",
+  "placed the new skill",
+  "wrote the edits",
+  "kept the inbox items",
+  "kept the unit",
+  "kept the reviews"
+ ],
+ "completed": "2026-12-03T06:00:01.228044+00:00",
+ "touched_after": {
+  "ask-matt": "b89d77ee2d55337f",
+  "fa-setup-matt-pocock-skills": "ac7466dc020b6562"
+ }
+}

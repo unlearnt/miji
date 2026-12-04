@@ -1,0 +1,40 @@
+{
+ "id": "adopt-grill-with-docs-diff",
+ "round": 1,
+ "nonce": "a020a0b00d88a98c",
+ "files": {
+  ".claude/miji/staging/adopt-grill-with-docs/CALLERS.md": "93c3d049994ba6727bcb06f5eb96c4b9999a2f6c1e5947180b3dc06d9a00432c",
+  ".claude/miji/staging/adopt-grill-with-docs/ADDED.md": "74ac169f893f7ac571b4f983ec10a9cb121c26a52db5c90f42d4d76d6de162d3",
+  ".claude/miji/staging/adopt-grill-with-docs/UNIT.json": "507676bc8e3ced6c8fe3d2cf3c939c69ba10395afd479087bf5dd69611ddc67d",
+  ".claude/skills/grill-with-docs/SKILL.md": "0afc27f09fead9ded5ddd85d9758401d7223c8c9370adee4c81f163890314a00",
+  ".claude/miji/staging/adopt-grill-with-docs/fa-grill-with-docs/SKILL.md": "4e68bbf27cd19cbac178473733abeebb897e15c2e4fa5d0558ecbb484ed3b8ed",
+  ".claude/skills/grill-with-docs/agents/openai.yaml": "94cd0ab161fb468a836349f5ed482ba58ce8e709a05c57ce533d739dbd35cca9",
+  ".claude/miji/staging/adopt-grill-with-docs/fa-grill-with-docs/agents/openai.yaml": "94cd0ab161fb468a836349f5ed482ba58ce8e709a05c57ce533d739dbd35cca9",
+  ".claude/skills/ask-matt/SKILL.md": "0595d73ff8195b9ee0e6ee80c4fe2117bed5374835ec8ec0a015a6f176723efc",
+  ".claude/miji/staging/adopt-grill-with-docs/edits/.claude/skills/ask-matt/SKILL.md": "f4c40d2ef31899a414ae75e7814417f0d14684036a84127fc2e253996f9bf7c7",
+  ".claude/skills/setup-matt-pocock-skills/domain.md": "593a7042218689f1d24df89df14eaf0a20e19e0d0a7d479a01947ac78f0784b9",
+  ".claude/miji/staging/adopt-grill-with-docs/edits/.claude/skills/setup-matt-pocock-skills/domain.md": "b689d663ca53a542d0d124cfbd3db59ae915bc73c9d40a511cd7598efcfdb3d6"
+ },
+ "diffs": [
+  [
+   ".claude/skills/grill-with-docs/SKILL.md",
+   ".claude/miji/staging/adopt-grill-with-docs/fa-grill-with-docs/SKILL.md"
+  ],
+  [
+   ".claude/skills/grill-with-docs/agents/openai.yaml",
+   ".claude/miji/staging/adopt-grill-with-docs/fa-grill-with-docs/agents/openai.yaml"
+  ],
+  [
+   ".claude/skills/ask-matt/SKILL.md",
+   ".claude/miji/staging/adopt-grill-with-docs/edits/.claude/skills/ask-matt/SKILL.md"
+  ],
+  [
+   ".claude/skills/setup-matt-pocock-skills/domain.md",
+   ".claude/miji/staging/adopt-grill-with-docs/edits/.claude/skills/setup-matt-pocock-skills/domain.md"
+  ]
+ ],
+ "title": "Exact changes: fa-grill-with-docs",
+ "built": "2026-12-03T04:24:18Z",
+ "served_at": "2026-12-03T04:24:18.521862Z",
+ "answered_at": "2026-12-03T04:24:23.033074Z"
+}

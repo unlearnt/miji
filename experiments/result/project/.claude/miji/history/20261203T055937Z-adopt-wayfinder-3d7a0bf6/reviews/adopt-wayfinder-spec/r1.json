@@ -1,0 +1,13 @@
+{
+ "id": "adopt-wayfinder-spec",
+ "round": 1,
+ "nonce": "6d7f43b65a427953",
+ "files": {
+  ".claude/miji/staging/adopt-wayfinder/SPEC.md": "a50d61825eab2e8d26383962e7b0a90322bb593296acefd89c303fae1bca4933"
+ },
+ "diffs": [],
+ "title": "Spec: wayfinder \u2192 fa-wayfinder",
+ "built": "2026-12-03T05:57:56Z",
+ "served_at": "2026-12-03T05:58:23.531946Z",
+ "answered_at": "2026-12-03T05:58:24.913855Z"
+}

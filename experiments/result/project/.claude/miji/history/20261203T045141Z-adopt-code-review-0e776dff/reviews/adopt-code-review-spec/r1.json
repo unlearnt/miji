@@ -1,0 +1,13 @@
+{
+ "id": "adopt-code-review-spec",
+ "round": 1,
+ "nonce": "8dcb0cca8a8c0d3d",
+ "files": {
+  ".claude/miji/staging/adopt-code-review/SPEC.md": "192b02fa5e48df9725159d4d59d41fd39afde8e4802e39a4498ae9b1bfb2cc41"
+ },
+ "diffs": [],
+ "title": "Spec: code-review \u2192 fa-code-review",
+ "built": "2026-12-03T04:49:26Z",
+ "served_at": "2026-12-03T04:49:32.516152Z",
+ "answered_at": "2026-12-03T04:49:34.845280Z"
+}

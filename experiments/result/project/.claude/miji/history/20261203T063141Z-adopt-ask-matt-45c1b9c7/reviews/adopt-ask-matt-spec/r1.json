@@ -1,0 +1,13 @@
+{
+ "id": "adopt-ask-matt-spec",
+ "round": 1,
+ "nonce": "b10b39ae75f39503",
+ "files": {
+  ".claude/miji/staging/adopt-ask-matt/SPEC.md": "7732f55e6c35ea081d5fd7c9dab8ad1c5e8246c66e6e082229204cf90672bbd7"
+ },
+ "diffs": [],
+ "title": "Spec: ask-matt \u2192 fa-ask-matt",
+ "built": "2026-12-03T06:26:28Z",
+ "served_at": "2026-12-03T06:29:15.363778Z",
+ "answered_at": "2026-12-03T06:29:17.870837Z"
+}

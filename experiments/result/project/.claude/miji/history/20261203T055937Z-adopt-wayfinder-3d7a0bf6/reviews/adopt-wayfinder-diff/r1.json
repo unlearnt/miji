@@ -1,0 +1,52 @@
+{
+ "id": "adopt-wayfinder-diff",
+ "round": 1,
+ "nonce": "2f6351b28dc2714e",
+ "files": {
+  ".claude/miji/staging/adopt-wayfinder/CALLERS.md": "93c3d049994ba6727bcb06f5eb96c4b9999a2f6c1e5947180b3dc06d9a00432c",
+  ".claude/miji/staging/adopt-wayfinder/ADDED.md": "795aa211cf94085052566cff30166d5f24a3dea48241965c193564b213d0a75f",
+  ".claude/miji/staging/adopt-wayfinder/UNIT.json": "e6a7f9bc0a655fb1621485c8838816becd88a7498616952d824cdfc51e498336",
+  ".claude/skills/wayfinder/SKILL.md": "ae61ee7e01bdd90c27f0fbe2c67817b54a9958951f7c2be27d57d81fb433bd99",
+  ".claude/miji/staging/adopt-wayfinder/fa-wayfinder/SKILL.md": "0d0f9fb45dfb20535caa831b3d104fef2b0eef0f6e17c77216a170abeb143fae",
+  ".claude/skills/wayfinder/agents/openai.yaml": "88bc81a11a6d52ac67aeaa76b8b619e387020d47c5133a4dd4927fd15c4ad073",
+  ".claude/miji/staging/adopt-wayfinder/fa-wayfinder/agents/openai.yaml": "88bc81a11a6d52ac67aeaa76b8b619e387020d47c5133a4dd4927fd15c4ad073",
+  ".claude/skills/ask-matt/SKILL.md": "0cd1a7ca5bd07938e465e040140684db57e3f775c1e004554a78c9600aacb1ab",
+  ".claude/miji/staging/adopt-wayfinder/edits/.claude/skills/ask-matt/SKILL.md": "5dcd644555d79a5f017ce56337c0c22c58c473058d2c5fa68e22c02be7d238b7",
+  ".claude/skills/fa-setup-matt-pocock-skills/references/issue-tracker-github.md": "e1e8bb49fbc9db7b4d469e5b92bc8cdac9fff16829cbbd5c2f6b59b97792de54",
+  ".claude/miji/staging/adopt-wayfinder/edits/.claude/skills/fa-setup-matt-pocock-skills/references/issue-tracker-github.md": "e27cee83097562ff6f83399ff9bb62691b4f0d3ebb4b07dfdcfc2ddfc3b5f6b2",
+  ".claude/skills/fa-setup-matt-pocock-skills/references/issue-tracker-gitlab.md": "947602d33a80f98f939fb990995b8f95a3459b114b919c4221d08bd75d7cffe0",
+  ".claude/miji/staging/adopt-wayfinder/edits/.claude/skills/fa-setup-matt-pocock-skills/references/issue-tracker-gitlab.md": "77f4d6cefdf4b82069ca3f9e1859c3a34baf85665bf70518ad09a6edf9acef87",
+  ".claude/skills/fa-setup-matt-pocock-skills/references/issue-tracker-local.md": "7dcda20a2eb4bdc89b95d1143423c0691309921cadae3132e6424f371030506e",
+  ".claude/miji/staging/adopt-wayfinder/edits/.claude/skills/fa-setup-matt-pocock-skills/references/issue-tracker-local.md": "887faa552cd871f31724ab3a2ebaffe91fa9732fce9287680448639d8e96276a"
+ },
+ "diffs": [
+  [
+   ".claude/skills/wayfinder/SKILL.md",
+   ".claude/miji/staging/adopt-wayfinder/fa-wayfinder/SKILL.md"
+  ],
+  [
+   ".claude/skills/wayfinder/agents/openai.yaml",
+   ".claude/miji/staging/adopt-wayfinder/fa-wayfinder/agents/openai.yaml"
+  ],
+  [
+   ".claude/skills/ask-matt/SKILL.md",
+   ".claude/miji/staging/adopt-wayfinder/edits/.claude/skills/ask-matt/SKILL.md"
+  ],
+  [
+   ".claude/skills/fa-setup-matt-pocock-skills/references/issue-tracker-github.md",
+   ".claude/miji/staging/adopt-wayfinder/edits/.claude/skills/fa-setup-matt-pocock-skills/references/issue-tracker-github.md"
+  ],
+  [
+   ".claude/skills/fa-setup-matt-pocock-skills/references/issue-tracker-gitlab.md",
+   ".claude/miji/staging/adopt-wayfinder/edits/.claude/skills/fa-setup-matt-pocock-skills/references/issue-tracker-gitlab.md"
+  ],
+  [
+   ".claude/skills/fa-setup-matt-pocock-skills/references/issue-tracker-local.md",
+   ".claude/miji/staging/adopt-wayfinder/edits/.claude/skills/fa-setup-matt-pocock-skills/references/issue-tracker-local.md"
+  ]
+ ],
+ "title": "Exact changes: fa-wayfinder",
+ "built": "2026-12-03T05:59:31Z",
+ "served_at": "2026-12-03T05:59:31.299913Z",
+ "answered_at": "2026-12-03T05:59:32.446741Z"
+}

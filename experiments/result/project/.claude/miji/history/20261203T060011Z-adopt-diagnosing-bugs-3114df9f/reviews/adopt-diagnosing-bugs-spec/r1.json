@@ -1,0 +1,13 @@
+{
+ "id": "adopt-diagnosing-bugs-spec",
+ "round": 1,
+ "nonce": "1932da26e490a3f8",
+ "files": {
+  ".claude/miji/staging/adopt-diagnosing-bugs/SPEC.md": "a777f224e55bb1f6d0530d8b520a17697ef11bf5bacfda4dc2ea594f5a0a3c16"
+ },
+ "diffs": [],
+ "title": "Spec: diagnosing-bugs \u2192 fa-diagnosing-bugs",
+ "built": "2026-12-03T05:57:56Z",
+ "served_at": "2026-12-03T05:58:00.413156Z",
+ "answered_at": "2026-12-03T05:58:02.127441Z"
+}

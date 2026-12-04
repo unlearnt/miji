@@ -1,0 +1,44 @@
+{
+ "format": 1,
+ "entry": "20261203T063141Z-adopt-ask-matt-45c1b9c7",
+ "id": "adopt-ask-matt",
+ "kind": "adoption",
+ "state": "complete",
+ "previous": "20261203T063127Z-adopt-writing-fragments-f2f6dd7c",
+ "started": "2026-12-03T06:31:41.125668+00:00",
+ "approval": {
+  "kind": "review",
+  "review": "adopt-ask-matt-diff",
+  "round": 1,
+  "nonce": "3a582feda6afff0e",
+  "recorded_from": "page",
+  "spec_review": "adopt-ask-matt-spec",
+  "spec_round": 1
+ },
+ "added": "fa-ask-matt",
+ "removed": [
+  "ask-matt"
+ ],
+ "inbox": [],
+ "restore_of": null,
+ "skills_before": {
+  "ask-matt": "f2859664d159718b"
+ },
+ "symlink_targets": {},
+ "skills_after": {
+  "fa-ask-matt": "7ce6cb3812c50168"
+ },
+ "edits": [],
+ "touched_before": {},
+ "flow_stage": "support",
+ "steps_done": [
+  "removed the old skills",
+  "placed the new skill",
+  "wrote the edits",
+  "kept the inbox items",
+  "kept the unit",
+  "kept the reviews"
+ ],
+ "completed": "2026-12-03T06:31:41.128009+00:00",
+ "touched_after": {}
+}

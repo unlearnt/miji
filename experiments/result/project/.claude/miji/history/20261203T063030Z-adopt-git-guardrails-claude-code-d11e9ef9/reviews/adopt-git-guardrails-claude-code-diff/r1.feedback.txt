@@ -1,0 +1,2 @@
+MIJI REVIEW adopt-git-guardrails-claude-code-diff round 1 nonce 70c57bf4f72de426
+DECISION: approved

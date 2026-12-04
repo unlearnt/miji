@@ -1,0 +1,30 @@
+{
+ "id": "merge-writing-diff",
+ "round": 1,
+ "nonce": "3b167fb4647bdb2f",
+ "files": {
+  ".claude/miji/staging/merge-writing/CALLERS.md": "93c3d049994ba6727bcb06f5eb96c4b9999a2f6c1e5947180b3dc06d9a00432c",
+  ".claude/miji/staging/merge-writing/UNIT.json": "fe41da741b26f6d3ce57fb606a77d56d9b64780deaa373cec56fb5da55f44ddd",
+  ".claude/skills/writing-shape/SKILL.md": "d76d11cc235208b8372de925aa0873edf5508a6b9eb1d9d50691d29cf33b5f4a",
+  ".claude/miji/staging/merge-writing/fa-writing-shape/SKILL.md": "18f820c7f551620adb61fc8672f805cecf03dffcddee575625c0366d39075ea5",
+  ".claude/skills/writing-shape/agents/openai.yaml": "56de45430e23104ff178415f5ecf7821d51a9cfabd8814b1607ebf39da2ef5cd",
+  ".claude/miji/staging/merge-writing/fa-writing-shape/agents/openai.yaml": "56de45430e23104ff178415f5ecf7821d51a9cfabd8814b1607ebf39da2ef5cd",
+  ".claude/miji/staging/merge-writing/fa-writing-shape/references/beats.md": "d5ab72aa9fe74195647e61439bc105a7fb5053e085eae9150efc1b953a923a94",
+  ".claude/skills/writing-beats/SKILL.md": "ad102d0fb843dc973ad4acc1acddcae1c96d2bb66def52ade43606ba0d691d18",
+  ".claude/skills/writing-beats/agents/openai.yaml": "ddaef01da61d8e3c5f482c4403033c20cf5823f08a1dbf1d4c871670831d01e2"
+ },
+ "diffs": [
+  [
+   ".claude/skills/writing-shape/SKILL.md",
+   ".claude/miji/staging/merge-writing/fa-writing-shape/SKILL.md"
+  ],
+  [
+   ".claude/skills/writing-shape/agents/openai.yaml",
+   ".claude/miji/staging/merge-writing/fa-writing-shape/agents/openai.yaml"
+  ]
+ ],
+ "title": "Exact changes: fa-writing-shape",
+ "built": "2026-12-03T04:44:29Z",
+ "served_at": "2026-12-03T04:44:29.988681Z",
+ "answered_at": "2026-12-03T04:44:31.306299Z"
+}

@@ -1,0 +1,46 @@
+{
+ "format": 1,
+ "entry": "20261203T044451Z-merge-writing-b5b7a267",
+ "id": "merge-writing",
+ "kind": "merge",
+ "state": "complete",
+ "previous": "20261203T044319Z-fam-side-fa-perfect-docs-3938ac74",
+ "started": "2026-12-03T04:44:51.059988+00:00",
+ "approval": {
+  "kind": "review",
+  "review": "merge-writing-diff",
+  "round": 1,
+  "nonce": "3b167fb4647bdb2f",
+  "recorded_from": "page",
+  "spec_review": "merge-writing-spec",
+  "spec_round": 1
+ },
+ "added": "fa-writing-shape",
+ "removed": [
+  "writing-shape",
+  "writing-beats"
+ ],
+ "inbox": [],
+ "restore_of": null,
+ "skills_before": {
+  "writing-shape": "993da7a7ab4f92c0",
+  "writing-beats": "72f5a763b2f22caa"
+ },
+ "symlink_targets": {},
+ "skills_after": {
+  "fa-writing-shape": "cbb8d4ab082df44a"
+ },
+ "edits": [],
+ "touched_before": {},
+ "flow_stage": "support",
+ "steps_done": [
+  "removed the old skills",
+  "placed the new skill",
+  "wrote the edits",
+  "kept the inbox items",
+  "kept the unit",
+  "kept the reviews"
+ ],
+ "completed": "2026-12-03T04:44:51.062271+00:00",
+ "touched_after": {}
+}

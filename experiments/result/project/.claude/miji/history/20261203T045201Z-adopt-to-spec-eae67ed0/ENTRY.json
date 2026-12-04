@@ -1,0 +1,61 @@
+{
+ "format": 1,
+ "entry": "20261203T045201Z-adopt-to-spec-eae67ed0",
+ "id": "adopt-to-spec",
+ "kind": "adoption",
+ "state": "complete",
+ "previous": "20261203T045150Z-adopt-setup-bd298c90",
+ "started": "2026-12-03T04:52:01.279392+00:00",
+ "approval": {
+  "kind": "review",
+  "review": "adopt-to-spec-diff",
+  "round": 1,
+  "nonce": "42b6f1489a2091fc",
+  "recorded_from": "page",
+  "spec_review": "adopt-to-spec-spec",
+  "spec_round": 1
+ },
+ "added": "fa-to-spec",
+ "removed": [
+  "to-spec"
+ ],
+ "inbox": [],
+ "restore_of": null,
+ "skills_before": {
+  "to-spec": "295d9da3e7916741"
+ },
+ "symlink_targets": {},
+ "skills_after": {
+  "fa-to-spec": "e97912924e7c26ef"
+ },
+ "edits": [
+  {
+   "path": ".claude/skills/ask-matt/SKILL.md",
+   "before_sha": "99d3ad709e1c4a9a76712d2c49fded96eee296d8f76b3fdd5c15b2a117e3d465",
+   "after_sha": "5b9dd3c6073c63c2200361d2b79748c61a025ffdca890a68c5195defbc3f8e71"
+  },
+  {
+   "path": ".claude/skills/fa-setup-matt-pocock-skills/SKILL.md",
+   "before_sha": "d4d31912be148e77eb77eab351b2d0173a1eddcb77be47f06128546e7c9dde75",
+   "after_sha": "569ade08f0a5b4bae1f0eab73631188b372d56848e76afaaea899e705eb4bb89"
+  }
+ ],
+ "touched_before": {
+  "ask-matt": "d7a6877e503c1d17",
+  "fa-setup-matt-pocock-skills": "d82e84d65ed64419"
+ },
+ "flow_stage": "plan",
+ "steps_done": [
+  "removed the old skills",
+  "placed the new skill",
+  "wrote the edits",
+  "kept the inbox items",
+  "kept the unit",
+  "kept the reviews"
+ ],
+ "completed": "2026-12-03T04:52:01.283197+00:00",
+ "touched_after": {
+  "ask-matt": "09d097d4cc5c7ef3",
+  "fa-setup-matt-pocock-skills": "c4f8c5f72ae296d7"
+ }
+}

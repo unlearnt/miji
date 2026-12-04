@@ -1,0 +1,75 @@
+{
+ "id": "adopt-domain-modeling-diff",
+ "round": 1,
+ "nonce": "d5d34d4dc669b6f3",
+ "files": {
+  ".claude/miji/staging/adopt-domain-modeling/CALLERS.md": "93c3d049994ba6727bcb06f5eb96c4b9999a2f6c1e5947180b3dc06d9a00432c",
+  ".claude/miji/staging/adopt-domain-modeling/UNIT.json": "2b8fce90f14ddc5186d918396e3925eaa4b8ad96d4adbdd7dde12641d901c107",
+  ".claude/skills/domain-modeling/ADR-FORMAT.md": "76f8be226ec34c6dbc298f6cdecade75f012b30001ff13cf0ca3a620761656b4",
+  ".claude/miji/staging/adopt-domain-modeling/fa-domain-modeling/references/ADR-FORMAT.md": "8916f48907e04b42909114e310a2ee38bfeea1ba4c190924989537a395827187",
+  ".claude/skills/domain-modeling/GLOSSARY-FORMAT.md": "479bb4d9cae0ef5cca8fa23ffb5ed5b1b93b41490878315551ceb0c727146cb6",
+  ".claude/miji/staging/adopt-domain-modeling/fa-domain-modeling/references/GLOSSARY-FORMAT.md": "479bb4d9cae0ef5cca8fa23ffb5ed5b1b93b41490878315551ceb0c727146cb6",
+  ".claude/skills/domain-modeling/SKILL.md": "6180a4e2d18b9041e3c328988533b875f9a13f395186ff7e8116f2afbb374aa0",
+  ".claude/miji/staging/adopt-domain-modeling/fa-domain-modeling/SKILL.md": "36c7df427f88fdaf848e3eb7dbdcf28b26f52c30af1613e86255898dea9cb10e",
+  ".claude/skills/domain-modeling/agents/openai.yaml": "f6bf2aa996c6e6f53fdd0708e18a0d16a56aed8322cca59fedbe3c0d2c75f06b",
+  ".claude/miji/staging/adopt-domain-modeling/fa-domain-modeling/agents/openai.yaml": "f6bf2aa996c6e6f53fdd0708e18a0d16a56aed8322cca59fedbe3c0d2c75f06b",
+  ".claude/skills/ask-matt/SKILL.md": "f9beb683a368a257ef1b475887b7cb479e8eff4399b3286ee231758ca5ceb7b4",
+  ".claude/miji/staging/adopt-domain-modeling/edits/.claude/skills/ask-matt/SKILL.md": "6e40476207afd4579c5c8b6d7090581a2c488c758e70b1578d56272230635db2",
+  ".claude/skills/fa-grill-with-docs/SKILL.md": "96ade29b8222fb71b3709c5d12aac72dc9cbd515fb24804b655d3b94779f3646",
+  ".claude/miji/staging/adopt-domain-modeling/edits/.claude/skills/fa-grill-with-docs/SKILL.md": "4d0eccdd6c3fabee3ae278203bbaadae9581696e598d42a3b19c7463a21be7ee",
+  ".claude/skills/improve-codebase-architecture/SKILL.md": "1d36da367e36b1e0ca2f7599ccd15334f7e358e37918aeaaf5a1bd281e071de7",
+  ".claude/miji/staging/adopt-domain-modeling/edits/.claude/skills/improve-codebase-architecture/SKILL.md": "18bb02aeff91227f7ee6ef95f80c918dd8e5f4e70dea923fa5cd00f0247a559e",
+  ".claude/skills/setup-matt-pocock-skills/domain.md": "b689d663ca53a542d0d124cfbd3db59ae915bc73c9d40a511cd7598efcfdb3d6",
+  ".claude/miji/staging/adopt-domain-modeling/edits/.claude/skills/setup-matt-pocock-skills/domain.md": "f0e7222c2042dff1f408d92f899c2d22a72fd3c702a662c424181e465142ff70",
+  ".claude/skills/triage/SKILL.md": "46e6c3ab308bf22f928b43f9cb867d365d1ea6e2b9ddaf943843cb53c4f48da9",
+  ".claude/miji/staging/adopt-domain-modeling/edits/.claude/skills/triage/SKILL.md": "3c1758dfb3ea1a27c0042330756a538330fd0e7753c0820f7351b76c241edd44",
+  ".claude/skills/wayfinder/SKILL.md": "bc11c6768afd8427828bfdbf7ef9b8228ee76cbb79303fe6456b397c0161f1cf",
+  ".claude/miji/staging/adopt-domain-modeling/edits/.claude/skills/wayfinder/SKILL.md": "afbc498f1481c8b969b4a61ea2b5cdc3601b76d7dfea983b2a4877f754d13982"
+ },
+ "diffs": [
+  [
+   ".claude/skills/domain-modeling/ADR-FORMAT.md",
+   ".claude/miji/staging/adopt-domain-modeling/fa-domain-modeling/references/ADR-FORMAT.md"
+  ],
+  [
+   ".claude/skills/domain-modeling/GLOSSARY-FORMAT.md",
+   ".claude/miji/staging/adopt-domain-modeling/fa-domain-modeling/references/GLOSSARY-FORMAT.md"
+  ],
+  [
+   ".claude/skills/domain-modeling/SKILL.md",
+   ".claude/miji/staging/adopt-domain-modeling/fa-domain-modeling/SKILL.md"
+  ],
+  [
+   ".claude/skills/domain-modeling/agents/openai.yaml",
+   ".claude/miji/staging/adopt-domain-modeling/fa-domain-modeling/agents/openai.yaml"
+  ],
+  [
+   ".claude/skills/ask-matt/SKILL.md",
+   ".claude/miji/staging/adopt-domain-modeling/edits/.claude/skills/ask-matt/SKILL.md"
+  ],
+  [
+   ".claude/skills/fa-grill-with-docs/SKILL.md",
+   ".claude/miji/staging/adopt-domain-modeling/edits/.claude/skills/fa-grill-with-docs/SKILL.md"
+  ],
+  [
+   ".claude/skills/improve-codebase-architecture/SKILL.md",
+   ".claude/miji/staging/adopt-domain-modeling/edits/.claude/skills/improve-codebase-architecture/SKILL.md"
+  ],
+  [
+   ".claude/skills/setup-matt-pocock-skills/domain.md",
+   ".claude/miji/staging/adopt-domain-modeling/edits/.claude/skills/setup-matt-pocock-skills/domain.md"
+  ],
+  [
+   ".claude/skills/triage/SKILL.md",
+   ".claude/miji/staging/adopt-domain-modeling/edits/.claude/skills/triage/SKILL.md"
+  ],
+  [
+   ".claude/skills/wayfinder/SKILL.md",
+   ".claude/miji/staging/adopt-domain-modeling/edits/.claude/skills/wayfinder/SKILL.md"
+  ]
+ ],
+ "title": "Exact changes: fa-domain-modeling",
+ "built": "2026-12-03T04:50:51Z",
+ "served_at": "2026-12-03T04:50:51.689254Z",
+ "answered_at": "2026-12-03T04:50:57.987991Z"
+}

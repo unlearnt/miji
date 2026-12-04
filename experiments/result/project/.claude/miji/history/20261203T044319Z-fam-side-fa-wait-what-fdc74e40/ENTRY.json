@@ -1,0 +1,57 @@
+{
+ "format": 1,
+ "entry": "20261203T044319Z-fam-side-fa-wait-what-fdc74e40",
+ "id": "fam-side-fa-wait-what",
+ "kind": "adoption",
+ "state": "complete",
+ "previous": "20261203T044319Z-fam-side-fa-handoff-562fe177",
+ "started": "2026-12-03T04:43:19.699418+00:00",
+ "approval": {
+  "kind": "batch",
+  "batch": "fam-side",
+  "review": "fam-side-diff",
+  "round": 1,
+  "nonce": "5084675deb1a1b69",
+  "recorded_from": "page",
+  "spec": "none: a family only renamed, nothing written",
+  "overlap": [
+   {
+    "skill": "teach",
+    "verdict": "distinct",
+    "evidence": "fa-wait-what re-explains the last message; teach runs lessons across sessions"
+   },
+   {
+    "skill": "fa-grilling",
+    "verdict": "distinct",
+    "evidence": "fa-wait-what explains; fa-grilling asks the user questions"
+   }
+  ]
+ },
+ "added": "fa-wait-what",
+ "removed": [
+  "wait-what"
+ ],
+ "inbox": [],
+ "restore_of": null,
+ "skills_before": {
+  "wait-what": "7eb4f8dd850b6870"
+ },
+ "symlink_targets": {},
+ "skills_after": {
+  "fa-wait-what": "febeb0cce8cd73e1"
+ },
+ "edits": [],
+ "touched_before": {},
+ "batch": "fam-side",
+ "flow_stage": "support",
+ "steps_done": [
+  "removed the old skills",
+  "placed the new skill",
+  "wrote the edits",
+  "kept the inbox items",
+  "kept the unit",
+  "kept the reviews"
+ ],
+ "completed": "2026-12-03T04:43:19.703109+00:00",
+ "touched_after": {}
+}

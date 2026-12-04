@@ -1,0 +1,71 @@
+{
+ "format": 1,
+ "entry": "20261203T055937Z-adopt-wayfinder-3d7a0bf6",
+ "id": "adopt-wayfinder",
+ "kind": "adoption",
+ "state": "complete",
+ "previous": "20261203T055926Z-adopt-prototype-23802c29",
+ "started": "2026-12-03T05:59:37.652387+00:00",
+ "approval": {
+  "kind": "review",
+  "review": "adopt-wayfinder-diff",
+  "round": 1,
+  "nonce": "2f6351b28dc2714e",
+  "recorded_from": "page",
+  "spec_review": "adopt-wayfinder-spec",
+  "spec_round": 1
+ },
+ "added": "fa-wayfinder",
+ "removed": [
+  "wayfinder"
+ ],
+ "inbox": [],
+ "restore_of": null,
+ "skills_before": {
+  "wayfinder": "d5730522c8f7b3e9"
+ },
+ "symlink_targets": {},
+ "skills_after": {
+  "fa-wayfinder": "a02332559239d945"
+ },
+ "edits": [
+  {
+   "path": ".claude/skills/ask-matt/SKILL.md",
+   "before_sha": "0cd1a7ca5bd07938e465e040140684db57e3f775c1e004554a78c9600aacb1ab",
+   "after_sha": "5dcd644555d79a5f017ce56337c0c22c58c473058d2c5fa68e22c02be7d238b7"
+  },
+  {
+   "path": ".claude/skills/fa-setup-matt-pocock-skills/references/issue-tracker-github.md",
+   "before_sha": "e1e8bb49fbc9db7b4d469e5b92bc8cdac9fff16829cbbd5c2f6b59b97792de54",
+   "after_sha": "e27cee83097562ff6f83399ff9bb62691b4f0d3ebb4b07dfdcfc2ddfc3b5f6b2"
+  },
+  {
+   "path": ".claude/skills/fa-setup-matt-pocock-skills/references/issue-tracker-gitlab.md",
+   "before_sha": "947602d33a80f98f939fb990995b8f95a3459b114b919c4221d08bd75d7cffe0",
+   "after_sha": "77f4d6cefdf4b82069ca3f9e1859c3a34baf85665bf70518ad09a6edf9acef87"
+  },
+  {
+   "path": ".claude/skills/fa-setup-matt-pocock-skills/references/issue-tracker-local.md",
+   "before_sha": "7dcda20a2eb4bdc89b95d1143423c0691309921cadae3132e6424f371030506e",
+   "after_sha": "887faa552cd871f31724ab3a2ebaffe91fa9732fce9287680448639d8e96276a"
+  }
+ ],
+ "touched_before": {
+  "ask-matt": "2b35d87d64de457d",
+  "fa-setup-matt-pocock-skills": "bf94828819bc2a5d"
+ },
+ "flow_stage": "explore",
+ "steps_done": [
+  "removed the old skills",
+  "placed the new skill",
+  "wrote the edits",
+  "kept the inbox items",
+  "kept the unit",
+  "kept the reviews"
+ ],
+ "completed": "2026-12-03T05:59:37.656833+00:00",
+ "touched_after": {
+  "ask-matt": "ee5f2280e1161662",
+  "fa-setup-matt-pocock-skills": "904780e2160d28c6"
+ }
+}

@@ -1,0 +1,13 @@
+{
+ "id": "adopt-software-factory-spec",
+ "round": 1,
+ "nonce": "9549d99ecdef5a57",
+ "files": {
+  ".claude/miji/staging/adopt-software-factory/SPEC.md": "c76fd698b72302caef83a8bc3873c8d6457bb582f2e9a165a0c402f5113dadaa"
+ },
+ "diffs": [],
+ "title": "Spec: software-factory \u2192 fa-software-factory",
+ "built": "2026-12-03T06:26:28Z",
+ "served_at": "2026-12-03T06:29:40.061264Z",
+ "answered_at": "2026-12-03T06:29:41.037956Z"
+}

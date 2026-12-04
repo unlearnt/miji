@@ -1,0 +1,13 @@
+{
+ "id": "adopt-improve-codebase-architecture-spec",
+ "round": 1,
+ "nonce": "0fc85c9b5bd69fb2",
+ "files": {
+  ".claude/miji/staging/adopt-improve-codebase-architecture/SPEC.md": "5a48fad21efab5e1342aa8c0f3f35734d3f4eda0dd39e237f71be0abbdcf8e5e"
+ },
+ "diffs": [],
+ "title": "Spec: improve-codebase-architecture \u2192 fa-improve-codebase-architecture",
+ "built": "2026-12-03T06:26:28Z",
+ "served_at": "2026-12-03T06:29:27.397046Z",
+ "answered_at": "2026-12-03T06:29:28.560315Z"
+}

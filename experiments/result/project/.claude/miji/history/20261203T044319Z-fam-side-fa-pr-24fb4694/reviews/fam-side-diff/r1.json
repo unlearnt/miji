@@ -1,0 +1,164 @@
+{
+ "id": "fam-side-diff",
+ "round": 1,
+ "nonce": "5084675deb1a1b69",
+ "files": {
+  ".claude/miji/staging/fam-side/CALLERS.md": "f34a9213fb871cc3b8e09a11597588280e58741fa07d299c9f7b75df6e64e053",
+  ".claude/miji/staging/fam-side/BATCH.json": "b36355fe13e7bef83b853f2294903942f572d887807433561e343a0e8a042593",
+  ".claude/miji/staging/fam-side/OVERLAP.json": "9c00b706ef0f4b83335e9246fdc6ab36bfb3a69e3e68fc0d8040f5b97fafcdc5",
+  ".claude/miji/staging/fam-side/ADDED.md": "6478e15f5e7e7a65a946651283123e062ec8ca1713211fb126ba483c33a12f3f",
+  ".claude/miji/staging/fam-side/LEFT.md": "1faf02821a167fd8d05b8662ec67833382861144936c97ed6933f485c53a19fe",
+  ".claude/miji/staging/fam-side/FOLLOWUP.md": "a85a113af04fc92bccaf659aefb25c44f5481d72d97202bd6d939f576a93baae",
+  ".claude/miji/staging/fam-side-fa-pr/UNIT.json": "fe1677110af976aed9087041d6044768ad14ab934b30ac667475a590288c2e73",
+  ".claude/skills/pr/CREDITS.md": "a7a087127665d7298a72280ef6e19c41ad8404523712a788c8dc3ab414bc2497",
+  ".claude/miji/staging/fam-side-fa-pr/fa-pr/CREDITS.md": "a7a087127665d7298a72280ef6e19c41ad8404523712a788c8dc3ab414bc2497",
+  ".claude/skills/pr/SKILL.md": "ae2ba0573a5c00990a41fd5a5c09671c4d16612318834488a0bd2ae4052043dd",
+  ".claude/miji/staging/fam-side-fa-pr/fa-pr/SKILL.md": "e84e8f8f7936de0e73475f8ce112ce3c439b4c9106ec9dcbf8857cf3cc4cbc5b",
+  ".claude/skills/pr/agents/openai.yaml": "2295b586624db4ef546f3fd4695492f039d941a46d8a1593a702ce3ca511b8ad",
+  ".claude/miji/staging/fam-side-fa-pr/fa-pr/agents/openai.yaml": "2295b586624db4ef546f3fd4695492f039d941a46d8a1593a702ce3ca511b8ad",
+  ".claude/miji/staging/fam-side-fa-handoff/UNIT.json": "c93384c0fc9b96a461e129910a7389bcf292b5c77b02502d7ab0ccc4bce382a4",
+  ".claude/skills/handoff/SKILL.md": "1a88d3541320c38e16f52a4b77e7ef33d8967ddd1e01b86103d201e7e3211f6e",
+  ".claude/miji/staging/fam-side-fa-handoff/fa-handoff/SKILL.md": "618eb6094d3f2fce205bb25696c4539567677db55206ed3cd4fb198af426dc69",
+  ".claude/skills/handoff/agents/openai.yaml": "5c479fd562c691851690e8b18c8501045bef0943c10743d636b2fae26add1d28",
+  ".claude/miji/staging/fam-side-fa-handoff/fa-handoff/agents/openai.yaml": "5c479fd562c691851690e8b18c8501045bef0943c10743d636b2fae26add1d28",
+  ".claude/miji/staging/fam-side-fa-wait-what/UNIT.json": "e173399f16e7ece9c0af30e41dd1d488fa24641f2783a9e56afcf35b85a8563c",
+  ".claude/skills/wait-what/SKILL.md": "07d0602862b59ec9f90d79182dc6d23f6765264157336f303d9ce72fd3082fdd",
+  ".claude/miji/staging/fam-side-fa-wait-what/fa-wait-what/SKILL.md": "fcd0bd52a1473933a8bb6880da9f52d65c422e08a2f41d2b1bd1c1bf106ec769",
+  ".claude/skills/wait-what/agents/openai.yaml": "b41faadf741d51e4ea184148b2d1854d93f947aaf754c7844f70a00f04194999",
+  ".claude/miji/staging/fam-side-fa-wait-what/fa-wait-what/agents/openai.yaml": "b41faadf741d51e4ea184148b2d1854d93f947aaf754c7844f70a00f04194999",
+  ".claude/miji/staging/fam-side-fa-to-questionnaire/UNIT.json": "2b1019ba15b67ca327fbd88d536831fbb94a2c46a030f62f1f6f4959df317b39",
+  ".claude/skills/to-questionnaire/SKILL.md": "19a3d99bfafaa4fc6d2dbea028ca723f3cd833d9ecbbe2cd1046eeef0cd028ab",
+  ".claude/miji/staging/fam-side-fa-to-questionnaire/fa-to-questionnaire/SKILL.md": "722dd7968af35b1da228c4870ec73b73ccdd737a47bbde0bd11136f94c366adf",
+  ".claude/skills/to-questionnaire/agents/openai.yaml": "9e8a06c38c8842eea8d4922cb9d1ead8e3ace647bab259b943c994a1b4742bc2",
+  ".claude/miji/staging/fam-side-fa-to-questionnaire/fa-to-questionnaire/agents/openai.yaml": "9e8a06c38c8842eea8d4922cb9d1ead8e3ace647bab259b943c994a1b4742bc2",
+  ".claude/miji/staging/fam-side-fa-writing-for-agents/UNIT.json": "41ad7aa6cfb1b4bfaa9a8d815812af071782f9e2bd43d414ed41ac379f325f59",
+  ".claude/skills/writing-for-agents/SKILL-MECHANICS.md": "c768e6307c7c10728c401c213f2c4ba71c542127eeb7ad2956aabd15a0fa0059",
+  ".claude/miji/staging/fam-side-fa-writing-for-agents/fa-writing-for-agents/SKILL-MECHANICS.md": "e4121282399ad06fd7d6d2e7c007f4b101709065d4160b901be904c7c5cda36e",
+  ".claude/skills/writing-for-agents/SKILL.md": "64a67bd4afc8ff9b8c803332bfd2c6737c220c27727070bef292894cd1efb722",
+  ".claude/miji/staging/fam-side-fa-writing-for-agents/fa-writing-for-agents/SKILL.md": "42062fdd7fc9e23bdf6b28bd300411ba83e84ca8020f96e6d66ff8a8097596f0",
+  ".claude/skills/writing-for-agents/agents/openai.yaml": "eacb24b2a618cfb81dacb0416f4fdd75ddf3a8060f8ddb99aae1b1e301907e4b",
+  ".claude/miji/staging/fam-side-fa-writing-for-agents/fa-writing-for-agents/agents/openai.yaml": "eacb24b2a618cfb81dacb0416f4fdd75ddf3a8060f8ddb99aae1b1e301907e4b",
+  ".claude/miji/staging/fam-side-fa-perfect-docs/UNIT.json": "2f8efc245395d827bc02fedc969dce26ff59c3f22bb91aaa22f77389c72c0c18",
+  ".claude/skills/perfect-docs/SKILL.md": "a2bacf0071c9162bd6a1d884e1c8eb24128e12f91ab025d319505b22dc48f9a4",
+  ".claude/miji/staging/fam-side-fa-perfect-docs/fa-perfect-docs/SKILL.md": "63df6782d894ed2848060a17b1fd4cb36932f3d3adb4a1e60f622ece230537ec",
+  ".claude/skills/perfect-docs/agents/openai.yaml": "74ca8cbf9638d07d8b88be028fb5e9435695402f24f6322d58a6fb3e7cb46221",
+  ".claude/miji/staging/fam-side-fa-perfect-docs/fa-perfect-docs/agents/openai.yaml": "74ca8cbf9638d07d8b88be028fb5e9435695402f24f6322d58a6fb3e7cb46221",
+  ".claude/skills/perfect-docs/examples.md": "97da1794bd3fec31850570c818d5500849f2597ca2ca1aa61d811176b09d2e68",
+  ".claude/miji/staging/fam-side-fa-perfect-docs/fa-perfect-docs/examples.md": "97da1794bd3fec31850570c818d5500849f2597ca2ca1aa61d811176b09d2e68",
+  ".claude/skills/perfect-docs/guides.md": "e54d633cd0ff3121b221390e6000cd77f1d80eb315756a9c090cb55189ccc58c",
+  ".claude/miji/staging/fam-side-fa-perfect-docs/fa-perfect-docs/guides.md": "e54d633cd0ff3121b221390e6000cd77f1d80eb315756a9c090cb55189ccc58c",
+  ".claude/skills/perfect-docs/learn.md": "608a30158ee2fc69342f02939f277eec9cce53f6e4faf9e1dc72e06be76050c7",
+  ".claude/miji/staging/fam-side-fa-perfect-docs/fa-perfect-docs/learn.md": "608a30158ee2fc69342f02939f277eec9cce53f6e4faf9e1dc72e06be76050c7",
+  ".claude/skills/perfect-docs/links.md": "8832881e1bb4819351c9da37ba530c68a9b9f83649b5982cc1ac664a0bd6ea5f",
+  ".claude/miji/staging/fam-side-fa-perfect-docs/fa-perfect-docs/links.md": "8832881e1bb4819351c9da37ba530c68a9b9f83649b5982cc1ac664a0bd6ea5f",
+  ".claude/skills/perfect-docs/reference.md": "4b9521bc1ba3d82b004b6949eb1d95ce889c3044a50a8e8b74f93db2efae20ee",
+  ".claude/miji/staging/fam-side-fa-perfect-docs/fa-perfect-docs/reference.md": "4b9521bc1ba3d82b004b6949eb1d95ce889c3044a50a8e8b74f93db2efae20ee",
+  ".claude/skills/perfect-docs/style.md": "097f7f6b31f9593465f97ee313f9e602846a2e76f35db790b981c4d117fae472",
+  ".claude/miji/staging/fam-side-fa-perfect-docs/fa-perfect-docs/style.md": "097f7f6b31f9593465f97ee313f9e602846a2e76f35db790b981c4d117fae472",
+  ".claude/skills/ask-matt/PHASE-BOUNDARIES.md": "a8aa20158609ef39e2b308b6ba0660c91066838d07a867202e63a7744a88a3ed",
+  ".claude/miji/staging/fam-side-fa-perfect-docs/edits/.claude/skills/ask-matt/PHASE-BOUNDARIES.md": "f07f7ecfd824256a08a7f9e57f64265c0b269add4633585dcdfcf11b6a33ba6b",
+  ".claude/skills/ask-matt/SKILL.md": "7daa5798a88cbe8cf014c0f878615e31af39efb6628819baadcbdeb93fc9c47b",
+  ".claude/miji/staging/fam-side-fa-perfect-docs/edits/.claude/skills/ask-matt/SKILL.md": "f9beb683a368a257ef1b475887b7cb479e8eff4399b3286ee231758ca5ceb7b4",
+  ".claude/skills/retro/SKILL.md": "df187e6cad8fbe846461a385cea32e806298a215d88ab0dce57a6cab3cbc1b48",
+  ".claude/miji/staging/fam-side-fa-perfect-docs/edits/.claude/skills/retro/SKILL.md": "186fba9b7e6e821efd0b0df3c52de07b0245c7511bf5a30d0f8767729f9f0306"
+ },
+ "diffs": [
+  [
+   ".claude/skills/pr/CREDITS.md",
+   ".claude/miji/staging/fam-side-fa-pr/fa-pr/CREDITS.md"
+  ],
+  [
+   ".claude/skills/pr/SKILL.md",
+   ".claude/miji/staging/fam-side-fa-pr/fa-pr/SKILL.md"
+  ],
+  [
+   ".claude/skills/pr/agents/openai.yaml",
+   ".claude/miji/staging/fam-side-fa-pr/fa-pr/agents/openai.yaml"
+  ],
+  [
+   ".claude/skills/handoff/SKILL.md",
+   ".claude/miji/staging/fam-side-fa-handoff/fa-handoff/SKILL.md"
+  ],
+  [
+   ".claude/skills/handoff/agents/openai.yaml",
+   ".claude/miji/staging/fam-side-fa-handoff/fa-handoff/agents/openai.yaml"
+  ],
+  [
+   ".claude/skills/wait-what/SKILL.md",
+   ".claude/miji/staging/fam-side-fa-wait-what/fa-wait-what/SKILL.md"
+  ],
+  [
+   ".claude/skills/wait-what/agents/openai.yaml",
+   ".claude/miji/staging/fam-side-fa-wait-what/fa-wait-what/agents/openai.yaml"
+  ],
+  [
+   ".claude/skills/to-questionnaire/SKILL.md",
+   ".claude/miji/staging/fam-side-fa-to-questionnaire/fa-to-questionnaire/SKILL.md"
+  ],
+  [
+   ".claude/skills/to-questionnaire/agents/openai.yaml",
+   ".claude/miji/staging/fam-side-fa-to-questionnaire/fa-to-questionnaire/agents/openai.yaml"
+  ],
+  [
+   ".claude/skills/writing-for-agents/SKILL-MECHANICS.md",
+   ".claude/miji/staging/fam-side-fa-writing-for-agents/fa-writing-for-agents/SKILL-MECHANICS.md"
+  ],
+  [
+   ".claude/skills/writing-for-agents/SKILL.md",
+   ".claude/miji/staging/fam-side-fa-writing-for-agents/fa-writing-for-agents/SKILL.md"
+  ],
+  [
+   ".claude/skills/writing-for-agents/agents/openai.yaml",
+   ".claude/miji/staging/fam-side-fa-writing-for-agents/fa-writing-for-agents/agents/openai.yaml"
+  ],
+  [
+   ".claude/skills/perfect-docs/SKILL.md",
+   ".claude/miji/staging/fam-side-fa-perfect-docs/fa-perfect-docs/SKILL.md"
+  ],
+  [
+   ".claude/skills/perfect-docs/agents/openai.yaml",
+   ".claude/miji/staging/fam-side-fa-perfect-docs/fa-perfect-docs/agents/openai.yaml"
+  ],
+  [
+   ".claude/skills/perfect-docs/examples.md",
+   ".claude/miji/staging/fam-side-fa-perfect-docs/fa-perfect-docs/examples.md"
+  ],
+  [
+   ".claude/skills/perfect-docs/guides.md",
+   ".claude/miji/staging/fam-side-fa-perfect-docs/fa-perfect-docs/guides.md"
+  ],
+  [
+   ".claude/skills/perfect-docs/learn.md",
+   ".claude/miji/staging/fam-side-fa-perfect-docs/fa-perfect-docs/learn.md"
+  ],
+  [
+   ".claude/skills/perfect-docs/links.md",
+   ".claude/miji/staging/fam-side-fa-perfect-docs/fa-perfect-docs/links.md"
+  ],
+  [
+   ".claude/skills/perfect-docs/reference.md",
+   ".claude/miji/staging/fam-side-fa-perfect-docs/fa-perfect-docs/reference.md"
+  ],
+  [
+   ".claude/skills/perfect-docs/style.md",
+   ".claude/miji/staging/fam-side-fa-perfect-docs/fa-perfect-docs/style.md"
+  ],
+  [
+   ".claude/skills/ask-matt/PHASE-BOUNDARIES.md",
+   ".claude/miji/staging/fam-side-fa-perfect-docs/edits/.claude/skills/ask-matt/PHASE-BOUNDARIES.md"
+  ],
+  [
+   ".claude/skills/ask-matt/SKILL.md",
+   ".claude/miji/staging/fam-side-fa-perfect-docs/edits/.claude/skills/ask-matt/SKILL.md"
+  ],
+  [
+   ".claude/skills/retro/SKILL.md",
+   ".claude/miji/staging/fam-side-fa-perfect-docs/edits/.claude/skills/retro/SKILL.md"
+  ]
+ ],
+ "title": "Adopt together: pr, handoff, wait-what, to-questionnaire, writing-for-agents, perfect-docs",
+ "built": "2026-12-03T04:43:06Z",
+ "batch": "fam-side",
+ "served_at": "2026-12-03T04:43:07.243985Z",
+ "answered_at": "2026-12-03T04:43:08.721792Z"
+}

@@ -1,0 +1,25 @@
+{
+ "name": "fa-codebase-design",
+ "source": ".claude/skills/codebase-design",
+ "copy_digest": "cefe5a2760426556",
+ "mapping": {
+  "codebase-design": "fa-codebase-design"
+ },
+ "since": [
+  "20261203T041730Z-archive-grill-me-21d04b2d",
+  "20261203T042342Z-adopt-grilling-83e965bb",
+  "20261203T042434Z-adopt-grill-with-docs-634d0b79",
+  "20261203T043107Z-merge-implement-ab09fc22",
+  "20261203T043127Z-archive-openspec-6ad4c5ba",
+  "20261203T043523Z-merge-implement-spec-d7ffee57",
+  "20261203T044252Z-archive-unfit-d65e3c72",
+  "20261203T044319Z-fam-side-fa-pr-24fb4694",
+  "20261203T044319Z-fam-side-fa-handoff-562fe177",
+  "20261203T044319Z-fam-side-fa-wait-what-fdc74e40",
+  "20261203T044319Z-fam-side-fa-to-questionnaire-b7b22c33",
+  "20261203T044319Z-fam-side-fa-writing-for-agents-f1ad57ba",
+  "20261203T044319Z-fam-side-fa-perfect-docs-3938ac74",
+  "20261203T044451Z-merge-writing-b5b7a267",
+  "20261203T045108Z-adopt-domain-modeling-d72167aa"
+ ]
+}

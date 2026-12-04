@@ -1,0 +1,39 @@
+{
+ "id": "adopt-diagnosing-bugs-diff",
+ "round": 1,
+ "nonce": "f9ab09677c46773f",
+ "files": {
+  ".claude/miji/staging/adopt-diagnosing-bugs/CALLERS.md": "93c3d049994ba6727bcb06f5eb96c4b9999a2f6c1e5947180b3dc06d9a00432c",
+  ".claude/miji/staging/adopt-diagnosing-bugs/UNIT.json": "eedd718e27b4673527dd2f720e5f7df7e00a4ce8264a6ac234df7883d75ea5fb",
+  ".claude/skills/diagnosing-bugs/SKILL.md": "be3d95626e900d8268a5df6743d5f1783045a07aab18036abbdf7957bb4f5c1f",
+  ".claude/miji/staging/adopt-diagnosing-bugs/fa-diagnosing-bugs/SKILL.md": "fb16b20b44a0868adff1642e4304d6a8ff4ea9ff7a28e087ef7180610b390e4c",
+  ".claude/skills/diagnosing-bugs/agents/openai.yaml": "3e430dbe4334a87597488c060cb3dc3786bb00c9182877d6f5ec41f62490e90b",
+  ".claude/miji/staging/adopt-diagnosing-bugs/fa-diagnosing-bugs/agents/openai.yaml": "3e430dbe4334a87597488c060cb3dc3786bb00c9182877d6f5ec41f62490e90b",
+  ".claude/skills/diagnosing-bugs/scripts/hitl-loop.template.sh": "35103539fc36873eea36074769ad454f9379d6fc8b2dc0e26ce987fd3bfe5503",
+  ".claude/miji/staging/adopt-diagnosing-bugs/fa-diagnosing-bugs/scripts/hitl-loop.template.sh": "35103539fc36873eea36074769ad454f9379d6fc8b2dc0e26ce987fd3bfe5503",
+  ".claude/skills/ask-matt/SKILL.md": "190472f6d803045ceab9b7ac37ce808718725852576686ccd975219d36229c3a",
+  ".claude/miji/staging/adopt-diagnosing-bugs/edits/.claude/skills/ask-matt/SKILL.md": "79986168da6fb6d034dcc115fee1738d87d89eb47249d78c77f2e124d0132975"
+ },
+ "diffs": [
+  [
+   ".claude/skills/diagnosing-bugs/SKILL.md",
+   ".claude/miji/staging/adopt-diagnosing-bugs/fa-diagnosing-bugs/SKILL.md"
+  ],
+  [
+   ".claude/skills/diagnosing-bugs/agents/openai.yaml",
+   ".claude/miji/staging/adopt-diagnosing-bugs/fa-diagnosing-bugs/agents/openai.yaml"
+  ],
+  [
+   ".claude/skills/diagnosing-bugs/scripts/hitl-loop.template.sh",
+   ".claude/miji/staging/adopt-diagnosing-bugs/fa-diagnosing-bugs/scripts/hitl-loop.template.sh"
+  ],
+  [
+   ".claude/skills/ask-matt/SKILL.md",
+   ".claude/miji/staging/adopt-diagnosing-bugs/edits/.claude/skills/ask-matt/SKILL.md"
+  ]
+ ],
+ "title": "Exact changes: fa-diagnosing-bugs",
+ "built": "2026-12-03T06:00:04Z",
+ "served_at": "2026-12-03T06:00:05.030303Z",
+ "answered_at": "2026-12-03T06:00:06.375746Z"
+}

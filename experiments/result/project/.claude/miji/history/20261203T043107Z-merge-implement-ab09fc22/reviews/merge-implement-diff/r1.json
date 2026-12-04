@@ -1,0 +1,47 @@
+{
+ "id": "merge-implement-diff",
+ "round": 1,
+ "nonce": "78a8ce129e3c8119",
+ "files": {
+  ".claude/miji/staging/merge-implement/CALLERS.md": "93c3d049994ba6727bcb06f5eb96c4b9999a2f6c1e5947180b3dc06d9a00432c",
+  ".claude/miji/staging/merge-implement/ADDED.md": "acebe11d47d0f4c01034d74cabe9ab8e47234ad6a1a02fbd3cd5692701242144",
+  ".claude/miji/staging/merge-implement/UNIT.json": "2d44007f3571e0fbfb42f1a3d9cf63ec2aa2953bbbb3c8e2a11ea57dfa584a4d",
+  ".claude/skills/implement/SKILL.md": "3b6a5c1b539f4e3964fc6e975b32d8f084c02305d3e0252375f4073cf3767fa9",
+  ".claude/miji/staging/merge-implement/fa-implement/SKILL.md": "5c22641b3b73105a7b19c1c3fc856240610aea151651f290b361bf3032ae6ea3",
+  ".claude/skills/implement/agents/openai.yaml": "8970a8596ade0c28ab427f41a4ea242d6bdf6186c59ebf55e1238dbecaab79dc",
+  ".claude/miji/staging/merge-implement/fa-implement/agents/openai.yaml": "8970a8596ade0c28ab427f41a4ea242d6bdf6186c59ebf55e1238dbecaab79dc",
+  ".claude/skills/openspec-apply-change/SKILL.md": "90c7ec8298a025671489dd7c71140f25763bee610b0167501fe5652f1dbea313",
+  ".claude/skills/ask-matt/SKILL.md": "f4c40d2ef31899a414ae75e7814417f0d14684036a84127fc2e253996f9bf7c7",
+  ".claude/miji/staging/merge-implement/edits/.claude/skills/ask-matt/SKILL.md": "e159e299f4869c7414f27777fdaaf6d13459452ae58f12c4648028315c17f9b2",
+  ".claude/skills/openspec/SKILL.md": "c8489ede45f4ec10cb95b667c11af1bc7183e9a2e9a1bedda535a72fd9c288c4",
+  ".claude/miji/staging/merge-implement/edits/.claude/skills/openspec/SKILL.md": "8c1deb5fce53f5afe0f3a2511bee59ec9f3ce9bbbc3374c83d44210ae952ea42",
+  ".claude/skills/openspec-onboard/SKILL.md": "5c0259c151635abd3add48e7ca6ba61d498ec0452e9235b1e66115441df0182a",
+  ".claude/miji/staging/merge-implement/edits/.claude/skills/openspec-onboard/SKILL.md": "10e0c081094ca5a96ac8a457ee893d7335992a9c7f74e5a5ab28249a1da18bef"
+ },
+ "diffs": [
+  [
+   ".claude/skills/implement/SKILL.md",
+   ".claude/miji/staging/merge-implement/fa-implement/SKILL.md"
+  ],
+  [
+   ".claude/skills/implement/agents/openai.yaml",
+   ".claude/miji/staging/merge-implement/fa-implement/agents/openai.yaml"
+  ],
+  [
+   ".claude/skills/ask-matt/SKILL.md",
+   ".claude/miji/staging/merge-implement/edits/.claude/skills/ask-matt/SKILL.md"
+  ],
+  [
+   ".claude/skills/openspec/SKILL.md",
+   ".claude/miji/staging/merge-implement/edits/.claude/skills/openspec/SKILL.md"
+  ],
+  [
+   ".claude/skills/openspec-onboard/SKILL.md",
+   ".claude/miji/staging/merge-implement/edits/.claude/skills/openspec-onboard/SKILL.md"
+  ]
+ ],
+ "title": "Exact changes: fa-implement",
+ "built": "2026-12-03T04:30:44Z",
+ "served_at": "2026-12-03T04:30:44.669970Z",
+ "answered_at": "2026-12-03T04:30:45.982507Z"
+}

@@ -1,0 +1,73 @@
+{
+ "format": 1,
+ "entry": "20261203T045120Z-adopt-codebase-design-710d5c13",
+ "id": "adopt-codebase-design",
+ "kind": "adoption",
+ "state": "complete",
+ "previous": "20261203T045108Z-adopt-domain-modeling-d72167aa",
+ "started": "2026-12-03T04:51:20.191831+00:00",
+ "approval": {
+  "kind": "review",
+  "review": "adopt-codebase-design-diff",
+  "round": 1,
+  "nonce": "76408a62e5e31c45",
+  "recorded_from": "page",
+  "spec_review": "adopt-codebase-design-spec",
+  "spec_round": 1
+ },
+ "added": "fa-codebase-design",
+ "removed": [
+  "codebase-design"
+ ],
+ "inbox": [],
+ "restore_of": null,
+ "skills_before": {
+  "codebase-design": "61f4936a45f334e8"
+ },
+ "symlink_targets": {},
+ "skills_after": {
+  "fa-codebase-design": "fe82b3dbe1b6c396"
+ },
+ "edits": [
+  {
+   "path": ".claude/skills/ask-matt/SKILL.md",
+   "before_sha": "6e40476207afd4579c5c8b6d7090581a2c488c758e70b1578d56272230635db2",
+   "after_sha": "1ff315a929532e13c291de5a95b7faff8d7ef4951fda10b1c8303982e8c96827"
+  },
+  {
+   "path": ".claude/skills/improve-codebase-architecture/HTML-REPORT.md",
+   "before_sha": "581e8bb5a521e46bbda8ca7e19b15948bed882187108092ebb90c62513b77528",
+   "after_sha": "6b2a8c1938b16bea089af2ee247c98b75e0c69377cbe3cb53e9058bb52043a5a"
+  },
+  {
+   "path": ".claude/skills/improve-codebase-architecture/SKILL.md",
+   "before_sha": "18bb02aeff91227f7ee6ef95f80c918dd8e5f4e70dea923fa5cd00f0247a559e",
+   "after_sha": "5ea936816bccb710599e1c76117df47c3b74cb29f2191d8075c6b11b975e3420"
+  },
+  {
+   "path": ".claude/skills/tdd/SKILL.md",
+   "before_sha": "4d92d3bc89cdd3e2e2be7a85ebb4b66930088d639515aa3706fbc4e81f24415a",
+   "after_sha": "4f5b1deff332756d7a8b9e55c9f53e47452ea3fe1e52c74c110d30b757c420c4"
+  }
+ ],
+ "touched_before": {
+  "ask-matt": "0b19dd50f117e068",
+  "improve-codebase-architecture": "ee65b70654f34664",
+  "tdd": "aaed5857190bc808"
+ },
+ "flow_stage": "support",
+ "steps_done": [
+  "removed the old skills",
+  "placed the new skill",
+  "wrote the edits",
+  "kept the inbox items",
+  "kept the unit",
+  "kept the reviews"
+ ],
+ "completed": "2026-12-03T04:51:20.196349+00:00",
+ "touched_after": {
+  "ask-matt": "991c4e57ac8f63e5",
+  "improve-codebase-architecture": "5259b966ab26e3bc",
+  "tdd": "36a9b77f4e36862a"
+ }
+}

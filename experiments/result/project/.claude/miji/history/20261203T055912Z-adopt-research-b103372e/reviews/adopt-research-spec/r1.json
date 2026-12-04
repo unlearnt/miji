@@ -1,0 +1,13 @@
+{
+ "id": "adopt-research-spec",
+ "round": 1,
+ "nonce": "32ecb638c46f656c",
+ "files": {
+  ".claude/miji/staging/adopt-research/SPEC.md": "41bad33447b84b1176ef71f73b85943ad676ae159d798e409583efc06691a350"
+ },
+ "diffs": [],
+ "title": "Spec: research \u2192 fa-research",
+ "built": "2026-12-03T05:57:56Z",
+ "served_at": "2026-12-03T05:58:12.484087Z",
+ "answered_at": "2026-12-03T05:58:13.493343Z"
+}

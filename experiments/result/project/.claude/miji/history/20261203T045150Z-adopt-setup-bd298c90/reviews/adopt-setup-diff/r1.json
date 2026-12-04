@@ -1,0 +1,99 @@
+{
+ "id": "adopt-setup-diff",
+ "round": 1,
+ "nonce": "c407acc9fc304f12",
+ "files": {
+  ".claude/miji/staging/adopt-setup/CALLERS.md": "93c3d049994ba6727bcb06f5eb96c4b9999a2f6c1e5947180b3dc06d9a00432c",
+  ".claude/miji/staging/adopt-setup/UNIT.json": "de3a1b5d45c83f700f801804b01902c3c55b5e13e5014492b092433d49bb9209",
+  ".claude/skills/setup-matt-pocock-skills/SKILL.md": "cdd7bc760066bbbd0ae7beed4f27d26d5eda535413ef2d50b776e19e6d08b4fb",
+  ".claude/miji/staging/adopt-setup/fa-setup-matt-pocock-skills/SKILL.md": "52741b841a45914f986b2fc1d9c5b95d824cc5adcadfcade2d0a73aa0e77c3a8",
+  ".claude/skills/setup-matt-pocock-skills/agents/openai.yaml": "9527de0110541c45712319025155aeab8dc7d77c6ed6e5e83271bab1851ab939",
+  ".claude/miji/staging/adopt-setup/fa-setup-matt-pocock-skills/agents/openai.yaml": "9527de0110541c45712319025155aeab8dc7d77c6ed6e5e83271bab1851ab939",
+  ".claude/skills/setup-matt-pocock-skills/domain.md": "f0e7222c2042dff1f408d92f899c2d22a72fd3c702a662c424181e465142ff70",
+  ".claude/miji/staging/adopt-setup/fa-setup-matt-pocock-skills/references/domain.md": "f0e7222c2042dff1f408d92f899c2d22a72fd3c702a662c424181e465142ff70",
+  ".claude/skills/setup-matt-pocock-skills/issue-tracker-github.md": "e1e8bb49fbc9db7b4d469e5b92bc8cdac9fff16829cbbd5c2f6b59b97792de54",
+  ".claude/miji/staging/adopt-setup/fa-setup-matt-pocock-skills/references/issue-tracker-github.md": "e1e8bb49fbc9db7b4d469e5b92bc8cdac9fff16829cbbd5c2f6b59b97792de54",
+  ".claude/skills/setup-matt-pocock-skills/issue-tracker-gitlab.md": "947602d33a80f98f939fb990995b8f95a3459b114b919c4221d08bd75d7cffe0",
+  ".claude/miji/staging/adopt-setup/fa-setup-matt-pocock-skills/references/issue-tracker-gitlab.md": "947602d33a80f98f939fb990995b8f95a3459b114b919c4221d08bd75d7cffe0",
+  ".claude/skills/setup-matt-pocock-skills/issue-tracker-local.md": "7dcda20a2eb4bdc89b95d1143423c0691309921cadae3132e6424f371030506e",
+  ".claude/miji/staging/adopt-setup/fa-setup-matt-pocock-skills/references/issue-tracker-local.md": "7dcda20a2eb4bdc89b95d1143423c0691309921cadae3132e6424f371030506e",
+  ".claude/skills/setup-matt-pocock-skills/triage-labels.md": "ae512af838c78b8750471c42cd2b20fa32319553e61d84c9a23d171b40ce14aa",
+  ".claude/miji/staging/adopt-setup/fa-setup-matt-pocock-skills/references/triage-labels.md": "ae512af838c78b8750471c42cd2b20fa32319553e61d84c9a23d171b40ce14aa",
+  ".claude/skills/ask-matt/SKILL.md": "8773427be336069c2879b06c22f6310f0859a06d70e5ac02f72cd30978919be9",
+  ".claude/miji/staging/adopt-setup/edits/.claude/skills/ask-matt/SKILL.md": "99d3ad709e1c4a9a76712d2c49fded96eee296d8f76b3fdd5c15b2a117e3d465",
+  ".claude/skills/fa-code-review/SKILL.md": "a1ebf4b40189d871df720dd49ff3ec507e76525f5a291a584ba233cd9febc68a",
+  ".claude/miji/staging/adopt-setup/edits/.claude/skills/fa-code-review/SKILL.md": "6fbfd878e6d4ace4ecad5dbb7e99289a0fa40f76adc1486d1d8e01a9b6fd1ca6",
+  ".claude/skills/fa-implement/references/parallel.md": "c90932e32f8f3d7580c2a1e226fd2e150c4cc808d47d6dad59cf79909a68abf1",
+  ".claude/miji/staging/adopt-setup/edits/.claude/skills/fa-implement/references/parallel.md": "ca1e876556fd4679f81e1542273156e84f8e0cbcb07223140c86fbbed145c563",
+  ".claude/skills/to-spec/SKILL.md": "dd4834b06a54964acb2ec6345a7ddc4c62470972d9ac045d27968d81848dca65",
+  ".claude/miji/staging/adopt-setup/edits/.claude/skills/to-spec/SKILL.md": "fdc6f96d434aa704a6a650ca6d8d18113162fa834cbfb9090aa305bca865a21c",
+  ".claude/skills/to-tickets/SKILL.md": "8f40b19f63ffd629d2e6eb1b499efa7b74e3f54807ea3e288d96d6ee676e83de",
+  ".claude/miji/staging/adopt-setup/edits/.claude/skills/to-tickets/SKILL.md": "ef0ce875f6cbdfc9005296217fe5c232a1d564857ee2b29fd2614353f9bac471",
+  ".claude/skills/triage/SKILL.md": "3c1758dfb3ea1a27c0042330756a538330fd0e7753c0820f7351b76c241edd44",
+  ".claude/miji/staging/adopt-setup/edits/.claude/skills/triage/SKILL.md": "76108903b2415689f26bb2dc8c639b1d54e7475f59ec0e7b0e5e0a30c41347df",
+  ".claude/skills/wayfinder/SKILL.md": "afbc498f1481c8b969b4a61ea2b5cdc3601b76d7dfea983b2a4877f754d13982",
+  ".claude/miji/staging/adopt-setup/edits/.claude/skills/wayfinder/SKILL.md": "ac349b179d31533ccba9bb51fcb7120e7e49dddebe4b45f52eb510e1207e683f"
+ },
+ "diffs": [
+  [
+   ".claude/skills/setup-matt-pocock-skills/SKILL.md",
+   ".claude/miji/staging/adopt-setup/fa-setup-matt-pocock-skills/SKILL.md"
+  ],
+  [
+   ".claude/skills/setup-matt-pocock-skills/agents/openai.yaml",
+   ".claude/miji/staging/adopt-setup/fa-setup-matt-pocock-skills/agents/openai.yaml"
+  ],
+  [
+   ".claude/skills/setup-matt-pocock-skills/domain.md",
+   ".claude/miji/staging/adopt-setup/fa-setup-matt-pocock-skills/references/domain.md"
+  ],
+  [
+   ".claude/skills/setup-matt-pocock-skills/issue-tracker-github.md",
+   ".claude/miji/staging/adopt-setup/fa-setup-matt-pocock-skills/references/issue-tracker-github.md"
+  ],
+  [
+   ".claude/skills/setup-matt-pocock-skills/issue-tracker-gitlab.md",
+   ".claude/miji/staging/adopt-setup/fa-setup-matt-pocock-skills/references/issue-tracker-gitlab.md"
+  ],
+  [
+   ".claude/skills/setup-matt-pocock-skills/issue-tracker-local.md",
+   ".claude/miji/staging/adopt-setup/fa-setup-matt-pocock-skills/references/issue-tracker-local.md"
+  ],
+  [
+   ".claude/skills/setup-matt-pocock-skills/triage-labels.md",
+   ".claude/miji/staging/adopt-setup/fa-setup-matt-pocock-skills/references/triage-labels.md"
+  ],
+  [
+   ".claude/skills/ask-matt/SKILL.md",
+   ".claude/miji/staging/adopt-setup/edits/.claude/skills/ask-matt/SKILL.md"
+  ],
+  [
+   ".claude/skills/fa-code-review/SKILL.md",
+   ".claude/miji/staging/adopt-setup/edits/.claude/skills/fa-code-review/SKILL.md"
+  ],
+  [
+   ".claude/skills/fa-implement/references/parallel.md",
+   ".claude/miji/staging/adopt-setup/edits/.claude/skills/fa-implement/references/parallel.md"
+  ],
+  [
+   ".claude/skills/to-spec/SKILL.md",
+   ".claude/miji/staging/adopt-setup/edits/.claude/skills/to-spec/SKILL.md"
+  ],
+  [
+   ".claude/skills/to-tickets/SKILL.md",
+   ".claude/miji/staging/adopt-setup/edits/.claude/skills/to-tickets/SKILL.md"
+  ],
+  [
+   ".claude/skills/triage/SKILL.md",
+   ".claude/miji/staging/adopt-setup/edits/.claude/skills/triage/SKILL.md"
+  ],
+  [
+   ".claude/skills/wayfinder/SKILL.md",
+   ".claude/miji/staging/adopt-setup/edits/.claude/skills/wayfinder/SKILL.md"
+  ]
+ ],
+ "title": "Exact changes: fa-setup-matt-pocock-skills",
+ "built": "2026-12-03T04:51:44Z",
+ "served_at": "2026-12-03T04:51:45.200772Z",
+ "answered_at": "2026-12-03T04:51:46.524996Z"
+}

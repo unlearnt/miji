@@ -1,0 +1,13 @@
+{
+ "id": "adopt-to-spec-spec",
+ "round": 1,
+ "nonce": "df8708af5ae3140e",
+ "files": {
+  ".claude/miji/staging/adopt-to-spec/SPEC.md": "740e4f48f258a7ae0eeb7d00d6a462e465ba0e4b9f42ec9464601c430d6e0373"
+ },
+ "diffs": [],
+ "title": "Spec: to-spec \u2192 fa-to-spec",
+ "built": "2026-12-03T04:49:26Z",
+ "served_at": "2026-12-03T04:50:00.912730Z",
+ "answered_at": "2026-12-03T04:50:01.997305Z"
+}

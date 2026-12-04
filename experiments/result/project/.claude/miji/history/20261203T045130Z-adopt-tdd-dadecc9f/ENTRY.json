@@ -1,0 +1,66 @@
+{
+ "format": 1,
+ "entry": "20261203T045130Z-adopt-tdd-dadecc9f",
+ "id": "adopt-tdd",
+ "kind": "adoption",
+ "state": "complete",
+ "previous": "20261203T045120Z-adopt-codebase-design-710d5c13",
+ "started": "2026-12-03T04:51:30.627905+00:00",
+ "approval": {
+  "kind": "review",
+  "review": "adopt-tdd-diff",
+  "round": 1,
+  "nonce": "8933365d8459cec2",
+  "recorded_from": "page",
+  "spec_review": "adopt-tdd-spec",
+  "spec_round": 1
+ },
+ "added": "fa-tdd",
+ "removed": [
+  "tdd"
+ ],
+ "inbox": [],
+ "restore_of": null,
+ "skills_before": {
+  "tdd": "36a9b77f4e36862a"
+ },
+ "symlink_targets": {},
+ "skills_after": {
+  "fa-tdd": "137d442f9059d8e1"
+ },
+ "edits": [
+  {
+   "path": ".claude/skills/ask-matt/SKILL.md",
+   "before_sha": "1ff315a929532e13c291de5a95b7faff8d7ef4951fda10b1c8303982e8c96827",
+   "after_sha": "ebf3113a6097967125a25d323d428d27e231a4bc5b68bcc51dd1bfb9d495c329"
+  },
+  {
+   "path": ".claude/skills/fa-implement/SKILL.md",
+   "before_sha": "09fef5da5d8ed9fbf01e111288f337aadfbfab821b2cb4ed247881d0fa582215",
+   "after_sha": "736d8a578bab36a76b390217f85e986203668861d9c40b310a6fbbe4b059a3f2"
+  },
+  {
+   "path": ".claude/skills/fa-implement/references/parallel.md",
+   "before_sha": "bbcb8163d97ac0f6a62771b398b38fdddd68ba3f48d34290d823a2bc1f46e6ff",
+   "after_sha": "f3dc29dfd00d3a83364755761ae9fe478a54d7b0e28df1cc371e1ea9a556d4f3"
+  }
+ ],
+ "touched_before": {
+  "ask-matt": "991c4e57ac8f63e5",
+  "fa-implement": "ba21beae41345733"
+ },
+ "flow_stage": "build",
+ "steps_done": [
+  "removed the old skills",
+  "placed the new skill",
+  "wrote the edits",
+  "kept the inbox items",
+  "kept the unit",
+  "kept the reviews"
+ ],
+ "completed": "2026-12-03T04:51:30.631639+00:00",
+ "touched_after": {
+  "ask-matt": "351eee729b51f2e2",
+  "fa-implement": "7e728ceb57c30b64"
+ }
+}

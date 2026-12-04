@@ -1,0 +1,6 @@
+{
+ "kind": "archive",
+ "remove": [
+  "grill-me"
+ ]
+}

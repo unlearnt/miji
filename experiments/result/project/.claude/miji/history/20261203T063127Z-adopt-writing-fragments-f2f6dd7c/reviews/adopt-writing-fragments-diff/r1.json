@@ -1,0 +1,27 @@
+{
+ "id": "adopt-writing-fragments-diff",
+ "round": 1,
+ "nonce": "93d93eabf88c3ea7",
+ "files": {
+  ".claude/miji/staging/adopt-writing-fragments/CALLERS.md": "93c3d049994ba6727bcb06f5eb96c4b9999a2f6c1e5947180b3dc06d9a00432c",
+  ".claude/miji/staging/adopt-writing-fragments/UNIT.json": "d7fc059d3735311a23ac20689553b6a72fa5d5acf5b4b32b90c6dc157e37533f",
+  ".claude/skills/writing-fragments/SKILL.md": "efb62d1e4ece27e9cf0eea1f37463f0bfa4413a09299fcc595b67221a62295ac",
+  ".claude/miji/staging/adopt-writing-fragments/fa-writing-fragments/SKILL.md": "93da205fc5355c6d9cc1e28048bd38e48d0a80189bdfad08619750fd9d672361",
+  ".claude/skills/writing-fragments/agents/openai.yaml": "81167f25ee8ea1bb4b4958f12b6702ea972ad31b05e03ec91e39fa4bae0c2641",
+  ".claude/miji/staging/adopt-writing-fragments/fa-writing-fragments/agents/openai.yaml": "81167f25ee8ea1bb4b4958f12b6702ea972ad31b05e03ec91e39fa4bae0c2641"
+ },
+ "diffs": [
+  [
+   ".claude/skills/writing-fragments/SKILL.md",
+   ".claude/miji/staging/adopt-writing-fragments/fa-writing-fragments/SKILL.md"
+  ],
+  [
+   ".claude/skills/writing-fragments/agents/openai.yaml",
+   ".claude/miji/staging/adopt-writing-fragments/fa-writing-fragments/agents/openai.yaml"
+  ]
+ ],
+ "title": "Exact changes: fa-writing-fragments",
+ "built": "2026-12-03T06:31:21Z",
+ "served_at": "2026-12-03T06:31:21.662226Z",
+ "answered_at": "2026-12-03T06:31:22.725461Z"
+}

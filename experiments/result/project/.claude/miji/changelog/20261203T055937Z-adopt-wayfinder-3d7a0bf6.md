@@ -1,0 +1,11 @@
+# 20261203T055937Z-adopt-wayfinder-3d7a0bf6 · adoption: wayfinder → fa-wayfinder
+Type: adoption
+Skills: wayfinder → fa-wayfinder
+## What changed
+Joined the manual; calls to it renamed. Details in the spec.
+## Why (decisions the person made)
+Part of adopting the remaining flow skills. Spec: [../history/20261203T055937Z-adopt-wayfinder-3d7a0bf6/unit/SPEC.md](../history/20261203T055937Z-adopt-wayfinder-3d7a0bf6/unit/SPEC.md).
+## Review
+Spec approved in round 1, diff approved in round 1. Record: history/20261203T055937Z-adopt-wayfinder-3d7a0bf6/ENTRY.json.
+## Restoring
+The earlier version is in history/20261203T055937Z-adopt-wayfinder-3d7a0bf6/before/. To get it back, stage a restore unit from this entry.

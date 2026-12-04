@@ -1,0 +1,61 @@
+{
+ "format": 1,
+ "entry": "20261203T043127Z-archive-openspec-6ad4c5ba",
+ "id": "archive-openspec",
+ "kind": "archive",
+ "state": "complete",
+ "previous": "20261203T043107Z-merge-implement-ab09fc22",
+ "started": "2026-12-03T04:31:27.833474+00:00",
+ "approval": {
+  "kind": "review",
+  "review": "archive-openspec",
+  "round": 1,
+  "nonce": "3ca2057a69b3d46d",
+  "recorded_from": "page"
+ },
+ "added": null,
+ "removed": [
+  "openspec",
+  "openspec-archive-change",
+  "openspec-bulk-archive-change",
+  "openspec-continue-change",
+  "openspec-explore",
+  "openspec-ff-change",
+  "openspec-new-change",
+  "openspec-onboard",
+  "openspec-propose",
+  "openspec-sync-specs",
+  "openspec-update-change",
+  "openspec-verify-change"
+ ],
+ "inbox": [],
+ "restore_of": null,
+ "skills_before": {
+  "openspec": "b9adca8f8a9f1a5a",
+  "openspec-archive-change": "590885ec6a9ec09e",
+  "openspec-bulk-archive-change": "f22156c727162678",
+  "openspec-continue-change": "1c85231a17ef9d1c",
+  "openspec-explore": "1aa6a9e7c566f195",
+  "openspec-ff-change": "4542163769621058",
+  "openspec-new-change": "cf8c2f956495d140",
+  "openspec-onboard": "b352a1df899e5b80",
+  "openspec-propose": "0149561b9994b7a3",
+  "openspec-sync-specs": "26bdbb478c79eeff",
+  "openspec-update-change": "d6fba94c20a7a0e5",
+  "openspec-verify-change": "c83fda221bd99f85"
+ },
+ "symlink_targets": {},
+ "skills_after": {},
+ "edits": [],
+ "touched_before": {},
+ "steps_done": [
+  "removed the old skills",
+  "placed the new skill",
+  "wrote the edits",
+  "kept the inbox items",
+  "kept the unit",
+  "kept the reviews"
+ ],
+ "completed": "2026-12-03T04:31:27.838332+00:00",
+ "touched_after": {}
+}

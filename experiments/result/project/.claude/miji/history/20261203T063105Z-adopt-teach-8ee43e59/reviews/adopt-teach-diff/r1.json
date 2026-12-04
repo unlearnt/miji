@@ -1,0 +1,57 @@
+{
+ "id": "adopt-teach-diff",
+ "round": 1,
+ "nonce": "8fd36c08d477a854",
+ "files": {
+  ".claude/miji/staging/adopt-teach/CALLERS.md": "93c3d049994ba6727bcb06f5eb96c4b9999a2f6c1e5947180b3dc06d9a00432c",
+  ".claude/miji/staging/adopt-teach/UNIT.json": "13d32a286dc02a77817514d2c1c0f06d3f75ba993b448a359fe36a86ede07877",
+  ".claude/skills/teach/GLOSSARY-FORMAT.md": "9b99859ec28437668130d8f2ce5a342938970f8a1ed4fd38c3eab4f4b5fff210",
+  ".claude/miji/staging/adopt-teach/fa-teach/references/GLOSSARY-FORMAT.md": "9b99859ec28437668130d8f2ce5a342938970f8a1ed4fd38c3eab4f4b5fff210",
+  ".claude/skills/teach/LEARNING-RECORD-FORMAT.md": "701fa34b6748aa89e6c960ffb815257f481a7d77fb2900f9028f7edf3fdd6052",
+  ".claude/miji/staging/adopt-teach/fa-teach/references/LEARNING-RECORD-FORMAT.md": "701fa34b6748aa89e6c960ffb815257f481a7d77fb2900f9028f7edf3fdd6052",
+  ".claude/skills/teach/MISSION-FORMAT.md": "8cacbb3c0644d3ae0ea4965564797099401a6930a23f7cf462918576587f2418",
+  ".claude/miji/staging/adopt-teach/fa-teach/references/MISSION-FORMAT.md": "8cacbb3c0644d3ae0ea4965564797099401a6930a23f7cf462918576587f2418",
+  ".claude/skills/teach/RESOURCES-FORMAT.md": "e9cacf34026e11a8d1c8f9de88abe5bcbf654f4ebdb25cae8c0de0d5f48f44ec",
+  ".claude/miji/staging/adopt-teach/fa-teach/references/RESOURCES-FORMAT.md": "3e8feb51de117f0c8b51d5f85940a2a0e8242eaeefd8456b90665137fb6ead97",
+  ".claude/skills/teach/SKILL.md": "d2dc3a0c1cf2a3d4420c3f10220be7e4c6077e0626b96f1c624dbe96b11de998",
+  ".claude/miji/staging/adopt-teach/fa-teach/SKILL.md": "2ced918a5df565c1490516bb53245e506e3b54364883643428341a7429a483ce",
+  ".claude/skills/teach/agents/openai.yaml": "5856f3ae8aec742f1499c640aecdd5f1d6af5fa210a7c6ec794de8263a6f733f",
+  ".claude/miji/staging/adopt-teach/fa-teach/agents/openai.yaml": "5856f3ae8aec742f1499c640aecdd5f1d6af5fa210a7c6ec794de8263a6f733f",
+  ".claude/skills/ask-matt/SKILL.md": "d5a9a0481cfa5e0433657765243e14f0b1a0dfad9f5d166ecab4839f6b68ec3d",
+  ".claude/miji/staging/adopt-teach/edits/.claude/skills/ask-matt/SKILL.md": "7b85e7ec124d2c526dc9c73eb7c10775fbb40a23d27c4995dd1704cf39447d86"
+ },
+ "diffs": [
+  [
+   ".claude/skills/teach/GLOSSARY-FORMAT.md",
+   ".claude/miji/staging/adopt-teach/fa-teach/references/GLOSSARY-FORMAT.md"
+  ],
+  [
+   ".claude/skills/teach/LEARNING-RECORD-FORMAT.md",
+   ".claude/miji/staging/adopt-teach/fa-teach/references/LEARNING-RECORD-FORMAT.md"
+  ],
+  [
+   ".claude/skills/teach/MISSION-FORMAT.md",
+   ".claude/miji/staging/adopt-teach/fa-teach/references/MISSION-FORMAT.md"
+  ],
+  [
+   ".claude/skills/teach/RESOURCES-FORMAT.md",
+   ".claude/miji/staging/adopt-teach/fa-teach/references/RESOURCES-FORMAT.md"
+  ],
+  [
+   ".claude/skills/teach/SKILL.md",
+   ".claude/miji/staging/adopt-teach/fa-teach/SKILL.md"
+  ],
+  [
+   ".claude/skills/teach/agents/openai.yaml",
+   ".claude/miji/staging/adopt-teach/fa-teach/agents/openai.yaml"
+  ],
+  [
+   ".claude/skills/ask-matt/SKILL.md",
+   ".claude/miji/staging/adopt-teach/edits/.claude/skills/ask-matt/SKILL.md"
+  ]
+ ],
+ "title": "Exact changes: fa-teach",
+ "built": "2026-12-03T06:30:58Z",
+ "served_at": "2026-12-03T06:30:58.646950Z",
+ "answered_at": "2026-12-03T06:31:00.204717Z"
+}

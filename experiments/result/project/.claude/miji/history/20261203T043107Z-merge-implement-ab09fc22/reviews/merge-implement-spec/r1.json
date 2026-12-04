@@ -1,0 +1,13 @@
+{
+ "id": "merge-implement-spec",
+ "round": 1,
+ "nonce": "e1902ac75ef9ba12",
+ "files": {
+  ".claude/miji/staging/merge-implement/SPEC.md": "5fcc1ac2c74d83a515b54eba283d602a6c2036955b2e2e61ebc9070840760d1c"
+ },
+ "diffs": [],
+ "title": "Spec: fa-implement with OpenSpec's scope pause",
+ "built": "2026-12-03T04:30:33Z",
+ "served_at": "2026-12-03T04:30:33.769161Z",
+ "answered_at": "2026-12-03T04:30:36.685989Z"
+}

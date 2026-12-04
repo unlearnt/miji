@@ -1,0 +1,9 @@
+{
+ "kind": "adoption",
+ "remove": [
+  "wayfinder"
+ ],
+ "keeps_two": {
+  "explore": "The two grilling skills question the idea, with or without notes; prototype tries it out; research finds facts; wayfinder maps work too big for one session."
+ }
+}

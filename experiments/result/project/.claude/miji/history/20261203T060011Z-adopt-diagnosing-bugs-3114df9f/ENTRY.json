@@ -1,0 +1,54 @@
+{
+ "format": 1,
+ "entry": "20261203T060011Z-adopt-diagnosing-bugs-3114df9f",
+ "id": "adopt-diagnosing-bugs",
+ "kind": "adoption",
+ "state": "complete",
+ "previous": "20261203T060001Z-adopt-triage-6a98ab00",
+ "started": "2026-12-03T06:00:11.598907+00:00",
+ "approval": {
+  "kind": "review",
+  "review": "adopt-diagnosing-bugs-diff",
+  "round": 1,
+  "nonce": "f9ab09677c46773f",
+  "recorded_from": "page",
+  "spec_review": "adopt-diagnosing-bugs-spec",
+  "spec_round": 1
+ },
+ "added": "fa-diagnosing-bugs",
+ "removed": [
+  "diagnosing-bugs"
+ ],
+ "inbox": [],
+ "restore_of": null,
+ "skills_before": {
+  "diagnosing-bugs": "29faf0d352422aa5"
+ },
+ "symlink_targets": {},
+ "skills_after": {
+  "fa-diagnosing-bugs": "2e1eb534a7f12473"
+ },
+ "edits": [
+  {
+   "path": ".claude/skills/ask-matt/SKILL.md",
+   "before_sha": "190472f6d803045ceab9b7ac37ce808718725852576686ccd975219d36229c3a",
+   "after_sha": "79986168da6fb6d034dcc115fee1738d87d89eb47249d78c77f2e124d0132975"
+  }
+ ],
+ "touched_before": {
+  "ask-matt": "b89d77ee2d55337f"
+ },
+ "flow_stage": "build",
+ "steps_done": [
+  "removed the old skills",
+  "placed the new skill",
+  "wrote the edits",
+  "kept the inbox items",
+  "kept the unit",
+  "kept the reviews"
+ ],
+ "completed": "2026-12-03T06:00:11.601913+00:00",
+ "touched_after": {
+  "ask-matt": "27441f21272795d1"
+ }
+}

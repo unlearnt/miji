@@ -1,0 +1,54 @@
+{
+ "format": 1,
+ "entry": "20261203T060024Z-adopt-retro-d4abe4e5",
+ "id": "adopt-retro",
+ "kind": "adoption",
+ "state": "complete",
+ "previous": "20261203T060011Z-adopt-diagnosing-bugs-3114df9f",
+ "started": "2026-12-03T06:00:24.406502+00:00",
+ "approval": {
+  "kind": "review",
+  "review": "adopt-retro-diff",
+  "round": 1,
+  "nonce": "365d7c4fe07aae72",
+  "recorded_from": "page",
+  "spec_review": "adopt-retro-spec",
+  "spec_round": 1
+ },
+ "added": "fa-retro",
+ "removed": [
+  "retro"
+ ],
+ "inbox": [],
+ "restore_of": null,
+ "skills_before": {
+  "retro": "8728b937ce76ca5e"
+ },
+ "symlink_targets": {},
+ "skills_after": {
+  "fa-retro": "17fe1fc26e8b0c2d"
+ },
+ "edits": [
+  {
+   "path": ".claude/skills/ask-matt/SKILL.md",
+   "before_sha": "79986168da6fb6d034dcc115fee1738d87d89eb47249d78c77f2e124d0132975",
+   "after_sha": "8acffdd2e09b4a281461babce4c4335137128a450b9f588c41d5061557d422e4"
+  }
+ ],
+ "touched_before": {
+  "ask-matt": "27441f21272795d1"
+ },
+ "flow_stage": "wrap",
+ "steps_done": [
+  "removed the old skills",
+  "placed the new skill",
+  "wrote the edits",
+  "kept the inbox items",
+  "kept the unit",
+  "kept the reviews"
+ ],
+ "completed": "2026-12-03T06:00:24.409861+00:00",
+ "touched_after": {
+  "ask-matt": "0f3e7045d648fa91"
+ }
+}

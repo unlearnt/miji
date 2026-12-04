@@ -1,0 +1,12 @@
+{
+ "name": "fa-grill-with-docs",
+ "source": ".claude/skills/grill-with-docs",
+ "copy_digest": "0b69a047f558fc75",
+ "mapping": {
+  "grill-with-docs": "fa-grill-with-docs"
+ },
+ "since": [
+  "20261203T041730Z-archive-grill-me-21d04b2d",
+  "20261203T042342Z-adopt-grilling-83e965bb"
+ ]
+}

@@ -1,0 +1,88 @@
+{
+ "members": {
+  "fa-pr": {
+   "closest": [
+    {
+     "skill": "code-review",
+     "verdict": "distinct",
+     "evidence": "fa-pr writes a PR body; code-review reviews a diff"
+    },
+    {
+     "skill": "diagnosing-bugs",
+     "verdict": "distinct",
+     "evidence": "fa-pr describes a change; diagnosing-bugs finds a bug's cause"
+    }
+   ]
+  },
+  "fa-handoff": {
+   "closest": [
+    {
+     "skill": "retro",
+     "verdict": "distinct",
+     "evidence": "fa-handoff writes a summary for the next agent; retro suggests improvements from a session"
+    },
+    {
+     "skill": "fa-implement",
+     "verdict": "distinct",
+     "evidence": "fa-handoff summarises the conversation; fa-implement builds a spec or tickets"
+    }
+   ]
+  },
+  "fa-wait-what": {
+   "closest": [
+    {
+     "skill": "teach",
+     "verdict": "distinct",
+     "evidence": "fa-wait-what re-explains the last message; teach runs lessons across sessions"
+    },
+    {
+     "skill": "fa-grilling",
+     "verdict": "distinct",
+     "evidence": "fa-wait-what explains; fa-grilling asks the user questions"
+    }
+   ]
+  },
+  "fa-to-questionnaire": {
+   "closest": [
+    {
+     "skill": "fa-grilling",
+     "verdict": "distinct",
+     "evidence": "fa-to-questionnaire writes questions for someone else; fa-grilling interviews the user about a plan"
+    },
+    {
+     "skill": "to-spec",
+     "verdict": "distinct",
+     "evidence": "fa-to-questionnaire gathers missing facts from another person; to-spec writes up what is already known"
+    }
+   ]
+  },
+  "fa-writing-for-agents": {
+   "closest": [
+    {
+     "skill": "writing-shape",
+     "verdict": "distinct",
+     "evidence": "fa-writing-for-agents covers documents an agent reads; writing-shape builds an article"
+    },
+    {
+     "skill": "retro",
+     "verdict": "distinct",
+     "evidence": "fa-writing-for-agents guides writing; retro reviews a session and proposes changes"
+    }
+   ]
+  },
+  "fa-perfect-docs": {
+   "closest": [
+    {
+     "skill": "domain-modeling",
+     "verdict": "distinct",
+     "evidence": "fa-perfect-docs sets the target for a library docs site; domain-modeling keeps a glossary and decision records"
+    },
+    {
+     "skill": "writing-shape",
+     "verdict": "distinct",
+     "evidence": "fa-perfect-docs structures a docs site; writing-shape shapes one article from raw notes"
+    }
+   ]
+  }
+ }
+}

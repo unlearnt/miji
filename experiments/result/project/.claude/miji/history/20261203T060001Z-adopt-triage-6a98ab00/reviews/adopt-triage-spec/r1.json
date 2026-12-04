@@ -1,0 +1,13 @@
+{
+ "id": "adopt-triage-spec",
+ "round": 1,
+ "nonce": "4207f5a6a1c5d9e2",
+ "files": {
+  ".claude/miji/staging/adopt-triage/SPEC.md": "3f054c29296f8d43499040a75f58de66536374c5ad60917f41d966a1d37d1007"
+ },
+ "diffs": [],
+ "title": "Spec: triage \u2192 fa-triage",
+ "built": "2026-12-03T05:57:56Z",
+ "served_at": "2026-12-03T05:58:20.083768Z",
+ "answered_at": "2026-12-03T05:58:21.093725Z"
+}

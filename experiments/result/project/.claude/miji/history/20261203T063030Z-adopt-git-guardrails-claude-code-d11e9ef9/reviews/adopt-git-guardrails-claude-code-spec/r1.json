@@ -1,0 +1,13 @@
+{
+ "id": "adopt-git-guardrails-claude-code-spec",
+ "round": 1,
+ "nonce": "f4019e73f4baf191",
+ "files": {
+  ".claude/miji/staging/adopt-git-guardrails-claude-code/SPEC.md": "4c96f1a2a9166d60fc958ae8caa0571b3ea181f26f9143cb3a1c1fbfb66d93a7"
+ },
+ "diffs": [],
+ "title": "Spec: git-guardrails-claude-code \u2192 fa-git-guardrails-claude-code",
+ "built": "2026-12-03T06:26:28Z",
+ "served_at": "2026-12-03T06:29:22.982442Z",
+ "answered_at": "2026-12-03T06:29:24.154764Z"
+}

@@ -1,0 +1,7 @@
+{
+ "kind": "merge",
+ "remove": [
+  "writing-shape",
+  "writing-beats"
+ ]
+}

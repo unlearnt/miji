@@ -1,0 +1,64 @@
+{
+ "id": "adopt-triage-diff",
+ "round": 1,
+ "nonce": "4b88bd92e3a0688d",
+ "files": {
+  ".claude/miji/staging/adopt-triage/CALLERS.md": "93c3d049994ba6727bcb06f5eb96c4b9999a2f6c1e5947180b3dc06d9a00432c",
+  ".claude/miji/staging/adopt-triage/ADDED.md": "c4fdc32f2532bd42054cedabb060f11a9905841310dc0ee5cd7563cb996d8720",
+  ".claude/miji/staging/adopt-triage/UNIT.json": "06848a6104bb6428f39d79684257cb8e3b69ab90a4e06adbdf529f13297b25b5",
+  ".claude/skills/triage/AGENT-BRIEF.md": "7f5f87fed3033df1b06e083c480f3e847b1fbb0647746b8a4c6a50f9f26ef44f",
+  ".claude/miji/staging/adopt-triage/fa-triage/references/AGENT-BRIEF.md": "e586fa9f5af7accf9f81ea18736c6d983a390891a3ac9ade8376619c5c77fa02",
+  ".claude/skills/triage/OUT-OF-SCOPE.md": "1fbf9b432130c6380aa65813b55553cfda150309b27c595e183f8e335b8a190d",
+  ".claude/miji/staging/adopt-triage/fa-triage/references/OUT-OF-SCOPE.md": "1fbf9b432130c6380aa65813b55553cfda150309b27c595e183f8e335b8a190d",
+  ".claude/skills/triage/SKILL.md": "76108903b2415689f26bb2dc8c639b1d54e7475f59ec0e7b0e5e0a30c41347df",
+  ".claude/miji/staging/adopt-triage/fa-triage/SKILL.md": "f1d3ba986c901a737a886ab17dbca98c2aa2e3bc7d4dd28ec568ffbd54a0c3ba",
+  ".claude/skills/triage/agents/openai.yaml": "2e683717720cf456d165d0bb1a68bb600d0b6a8ccb61841c172e50d26f95351c",
+  ".claude/miji/staging/adopt-triage/fa-triage/agents/openai.yaml": "2e683717720cf456d165d0bb1a68bb600d0b6a8ccb61841c172e50d26f95351c",
+  ".claude/skills/ask-matt/SKILL.md": "5dcd644555d79a5f017ce56337c0c22c58c473058d2c5fa68e22c02be7d238b7",
+  ".claude/miji/staging/adopt-triage/edits/.claude/skills/ask-matt/SKILL.md": "190472f6d803045ceab9b7ac37ce808718725852576686ccd975219d36229c3a",
+  ".claude/skills/fa-setup-matt-pocock-skills/SKILL.md": "a64c3875d2d6deb5cfd8d855309f0a7736b14a57a834da99f7d9f94026931fc5",
+  ".claude/miji/staging/adopt-triage/edits/.claude/skills/fa-setup-matt-pocock-skills/SKILL.md": "732e2285f29698e0566c1d93579f0a926b4a99070b0c73b41f895b4925f99040",
+  ".claude/skills/fa-setup-matt-pocock-skills/references/issue-tracker-github.md": "e27cee83097562ff6f83399ff9bb62691b4f0d3ebb4b07dfdcfc2ddfc3b5f6b2",
+  ".claude/miji/staging/adopt-triage/edits/.claude/skills/fa-setup-matt-pocock-skills/references/issue-tracker-github.md": "869820538f1f50bd5af56a16ce546ba2b2059fc0921c8cce61c5e2e964512e40",
+  ".claude/skills/fa-setup-matt-pocock-skills/references/issue-tracker-gitlab.md": "77f4d6cefdf4b82069ca3f9e1859c3a34baf85665bf70518ad09a6edf9acef87",
+  ".claude/miji/staging/adopt-triage/edits/.claude/skills/fa-setup-matt-pocock-skills/references/issue-tracker-gitlab.md": "30fd1e80569a785425abd4f7b178af7a4b817b2d6f52febea06dbee9e91cbcfd"
+ },
+ "diffs": [
+  [
+   ".claude/skills/triage/AGENT-BRIEF.md",
+   ".claude/miji/staging/adopt-triage/fa-triage/references/AGENT-BRIEF.md"
+  ],
+  [
+   ".claude/skills/triage/OUT-OF-SCOPE.md",
+   ".claude/miji/staging/adopt-triage/fa-triage/references/OUT-OF-SCOPE.md"
+  ],
+  [
+   ".claude/skills/triage/SKILL.md",
+   ".claude/miji/staging/adopt-triage/fa-triage/SKILL.md"
+  ],
+  [
+   ".claude/skills/triage/agents/openai.yaml",
+   ".claude/miji/staging/adopt-triage/fa-triage/agents/openai.yaml"
+  ],
+  [
+   ".claude/skills/ask-matt/SKILL.md",
+   ".claude/miji/staging/adopt-triage/edits/.claude/skills/ask-matt/SKILL.md"
+  ],
+  [
+   ".claude/skills/fa-setup-matt-pocock-skills/SKILL.md",
+   ".claude/miji/staging/adopt-triage/edits/.claude/skills/fa-setup-matt-pocock-skills/SKILL.md"
+  ],
+  [
+   ".claude/skills/fa-setup-matt-pocock-skills/references/issue-tracker-github.md",
+   ".claude/miji/staging/adopt-triage/edits/.claude/skills/fa-setup-matt-pocock-skills/references/issue-tracker-github.md"
+  ],
+  [
+   ".claude/skills/fa-setup-matt-pocock-skills/references/issue-tracker-gitlab.md",
+   ".claude/miji/staging/adopt-triage/edits/.claude/skills/fa-setup-matt-pocock-skills/references/issue-tracker-gitlab.md"
+  ]
+ ],
+ "title": "Exact changes: fa-triage",
+ "built": "2026-12-03T05:59:53Z",
+ "served_at": "2026-12-03T05:59:53.575130Z",
+ "answered_at": "2026-12-03T05:59:55.691172Z"
+}

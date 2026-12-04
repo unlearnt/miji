@@ -1,0 +1,7 @@
+{
+ "kind": "adoption",
+ "remove": [
+  "pr"
+ ],
+ "batch": "fam-side"
+}

@@ -1,0 +1,9 @@
+{
+ "kind": "adoption",
+ "remove": [
+  "code-review"
+ ],
+ "keeps_two": {
+  "ship": "One reviews the changes; the other writes the pull request description."
+ }
+}

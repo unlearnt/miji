@@ -1,0 +1,129 @@
+{
+ "places": {
+  "fa-grilling": "explore",
+  "fa-grill-with-docs": "explore",
+  "fa-implement": "build",
+  "fa-pr": "ship",
+  "fa-handoff": "wrap",
+  "fa-wait-what": "support",
+  "fa-to-questionnaire": "support",
+  "fa-writing-for-agents": "support",
+  "fa-perfect-docs": "support",
+  "fa-writing-shape": "support",
+  "fa-domain-modeling": "support",
+  "fa-codebase-design": "support",
+  "fa-tdd": "build",
+  "fa-code-review": "ship",
+  "fa-setup-matt-pocock-skills": "support",
+  "fa-to-spec": "plan",
+  "fa-to-tickets": "plan",
+  "fa-loop-me": "support",
+  "fa-research": "explore",
+  "fa-prototype": "explore",
+  "fa-wayfinder": "explore",
+  "fa-triage": "plan",
+  "fa-diagnosing-bugs": "build",
+  "fa-retro": "wrap",
+  "fa-git-guardrails-claude-code": "support",
+  "fa-improve-codebase-architecture": "support",
+  "fa-software-factory": "support",
+  "fa-teach": "support",
+  "fa-wizard": "support",
+  "fa-writing-fragments": "support",
+  "fa-ask-matt": "support"
+ },
+ "keep_two": {
+  "explore": {
+   "reason": "The two grilling skills question the idea, with or without notes; prototype tries it out; research finds facts; wayfinder maps work too big for one session.",
+   "skills": [
+    "fa-grill-with-docs",
+    "fa-grilling",
+    "fa-prototype",
+    "fa-research",
+    "fa-wayfinder"
+   ]
+  },
+  "build": {
+   "reason": "One builds, one is the test-first method, and one tracks down hard bugs.",
+   "skills": [
+    "fa-diagnosing-bugs",
+    "fa-implement",
+    "fa-tdd"
+   ]
+  },
+  "ship": {
+   "reason": "One reviews the changes; the other writes the pull request description.",
+   "skills": [
+    "fa-code-review",
+    "fa-pr"
+   ]
+  },
+  "plan": {
+   "reason": "One writes the spec, one splits it into tickets, and triage sorts incoming issues.",
+   "skills": [
+    "fa-to-spec",
+    "fa-to-tickets",
+    "fa-triage"
+   ]
+  },
+  "wrap": {
+   "reason": "One passes work on; the other reviews how the session went.",
+   "skills": [
+    "fa-handoff",
+    "fa-retro"
+   ]
+  }
+ },
+ "format": 1,
+ "confirmed": {
+  "question": "Do these stages fit?",
+  "answer": "sure"
+ },
+ "stages": [
+  {
+   "id": "explore",
+   "name": "Explore",
+   "does": "Question the idea, research it, prototype it",
+   "confirmed": {
+    "question": "Do these stages fit?",
+    "answer": "sure"
+   }
+  },
+  {
+   "id": "plan",
+   "name": "Plan",
+   "does": "Agree what to build, written up as a spec and tasks",
+   "confirmed": {
+    "question": "Do these stages fit?",
+    "answer": "sure"
+   }
+  },
+  {
+   "id": "build",
+   "name": "Build",
+   "does": "Implement, test and debug",
+   "confirmed": {
+    "question": "Do these stages fit?",
+    "answer": "sure"
+   }
+  },
+  {
+   "id": "ship",
+   "name": "Review and ship",
+   "does": "Check the work against the spec and standards, then open the PR",
+   "confirmed": {
+    "question": "Do these stages fit?",
+    "answer": "sure"
+   }
+  },
+  {
+   "id": "wrap",
+   "name": "Wrap up",
+   "does": "Archive the change, hand off, note what was learned",
+   "confirmed": {
+    "question": "Do these stages fit?",
+    "answer": "sure"
+   }
+  }
+ ]
+}

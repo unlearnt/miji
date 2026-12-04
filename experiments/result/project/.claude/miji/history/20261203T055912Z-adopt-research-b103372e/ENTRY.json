@@ -1,0 +1,61 @@
+{
+ "format": 1,
+ "entry": "20261203T055912Z-adopt-research-b103372e",
+ "id": "adopt-research",
+ "kind": "adoption",
+ "state": "complete",
+ "previous": "20261203T055859Z-adopt-loop-me-e9880ace",
+ "started": "2026-12-03T05:59:12.949809+00:00",
+ "approval": {
+  "kind": "review",
+  "review": "adopt-research-diff",
+  "round": 1,
+  "nonce": "f93db4c247832236",
+  "recorded_from": "page",
+  "spec_review": "adopt-research-spec",
+  "spec_round": 1
+ },
+ "added": "fa-research",
+ "removed": [
+  "research"
+ ],
+ "inbox": [],
+ "restore_of": null,
+ "skills_before": {
+  "research": "f2d6425b15cf3100"
+ },
+ "symlink_targets": {},
+ "skills_after": {
+  "fa-research": "04835f42b7ef8003"
+ },
+ "edits": [
+  {
+   "path": ".claude/skills/ask-matt/SKILL.md",
+   "before_sha": "4c36b03587d1639fb03cca2f8bdf1a4d663f9d05cd0c9a869a26ead518d8205c",
+   "after_sha": "38d6b2e76b57ba2d1704206ed99cb848898cf19ae68bf77211ee0fda5ff5d4d2"
+  },
+  {
+   "path": ".claude/skills/wayfinder/SKILL.md",
+   "before_sha": "ac349b179d31533ccba9bb51fcb7120e7e49dddebe4b45f52eb510e1207e683f",
+   "after_sha": "56791857d63262b7c4c6763836fecb32db7b45a439bd02531f47a848a0c6eeb2"
+  }
+ ],
+ "touched_before": {
+  "ask-matt": "86a07d9ba08eff61",
+  "wayfinder": "8dcd097475f48f7a"
+ },
+ "flow_stage": "explore",
+ "steps_done": [
+  "removed the old skills",
+  "placed the new skill",
+  "wrote the edits",
+  "kept the inbox items",
+  "kept the unit",
+  "kept the reviews"
+ ],
+ "completed": "2026-12-03T05:59:12.953697+00:00",
+ "touched_after": {
+  "ask-matt": "13b95028287ef240",
+  "wayfinder": "1a32ee802fad07cc"
+ }
+}

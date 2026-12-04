@@ -1,0 +1,70 @@
+{
+ "format": 1,
+ "entry": "20261203T043107Z-merge-implement-ab09fc22",
+ "id": "merge-implement",
+ "kind": "merge",
+ "state": "complete",
+ "previous": "20261203T042434Z-adopt-grill-with-docs-634d0b79",
+ "started": "2026-12-03T04:31:07.126722+00:00",
+ "approval": {
+  "kind": "review",
+  "review": "merge-implement-diff",
+  "round": 1,
+  "nonce": "78a8ce129e3c8119",
+  "recorded_from": "page",
+  "spec_review": "merge-implement-spec",
+  "spec_round": 1
+ },
+ "added": "fa-implement",
+ "removed": [
+  "implement",
+  "openspec-apply-change"
+ ],
+ "inbox": [],
+ "restore_of": null,
+ "skills_before": {
+  "implement": "9b316af717eb586a",
+  "openspec-apply-change": "e88334249cb1f9fe"
+ },
+ "symlink_targets": {},
+ "skills_after": {
+  "fa-implement": "8c83e0c53fca589f"
+ },
+ "edits": [
+  {
+   "path": ".claude/skills/ask-matt/SKILL.md",
+   "before_sha": "f4c40d2ef31899a414ae75e7814417f0d14684036a84127fc2e253996f9bf7c7",
+   "after_sha": "e159e299f4869c7414f27777fdaaf6d13459452ae58f12c4648028315c17f9b2"
+  },
+  {
+   "path": ".claude/skills/openspec/SKILL.md",
+   "before_sha": "c8489ede45f4ec10cb95b667c11af1bc7183e9a2e9a1bedda535a72fd9c288c4",
+   "after_sha": "8c1deb5fce53f5afe0f3a2511bee59ec9f3ce9bbbc3374c83d44210ae952ea42"
+  },
+  {
+   "path": ".claude/skills/openspec-onboard/SKILL.md",
+   "before_sha": "5c0259c151635abd3add48e7ca6ba61d498ec0452e9235b1e66115441df0182a",
+   "after_sha": "10e0c081094ca5a96ac8a457ee893d7335992a9c7f74e5a5ab28249a1da18bef"
+  }
+ ],
+ "touched_before": {
+  "ask-matt": "163d68694e7f17f6",
+  "openspec": "50a2bde89c04e074",
+  "openspec-onboard": "854e475512f215bb"
+ },
+ "flow_stage": "build",
+ "steps_done": [
+  "removed the old skills",
+  "placed the new skill",
+  "wrote the edits",
+  "kept the inbox items",
+  "kept the unit",
+  "kept the reviews"
+ ],
+ "completed": "2026-12-03T04:31:07.130730+00:00",
+ "touched_after": {
+  "ask-matt": "e5ee0326031c232e",
+  "openspec": "b9adca8f8a9f1a5a",
+  "openspec-onboard": "b352a1df899e5b80"
+ }
+}

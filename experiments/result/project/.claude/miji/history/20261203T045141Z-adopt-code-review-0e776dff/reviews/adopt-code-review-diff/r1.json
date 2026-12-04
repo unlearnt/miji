@@ -1,0 +1,51 @@
+{
+ "id": "adopt-code-review-diff",
+ "round": 1,
+ "nonce": "a3deb988a4c31db1",
+ "files": {
+  ".claude/miji/staging/adopt-code-review/CALLERS.md": "93c3d049994ba6727bcb06f5eb96c4b9999a2f6c1e5947180b3dc06d9a00432c",
+  ".claude/miji/staging/adopt-code-review/UNIT.json": "2527eb187eec13307636fac8d12014ac2550d79385f0088533a9489cfa90e167",
+  ".claude/skills/code-review/SKILL.md": "f8be62ac7559dcf5ff05d4ee21fffb95de1cd8dbeaf85460a3ce63f1a479ffc6",
+  ".claude/miji/staging/adopt-code-review/fa-code-review/SKILL.md": "b4fbb0165060a83a67c56888109a6f5782980938bf8eae0a475dc0fc770f4c1f",
+  ".claude/skills/code-review/agents/openai.yaml": "8229ca854e11dc8e6aef2131ee03f31fb1561cf905fab9ccc325180cf3331352",
+  ".claude/miji/staging/adopt-code-review/fa-code-review/agents/openai.yaml": "8229ca854e11dc8e6aef2131ee03f31fb1561cf905fab9ccc325180cf3331352",
+  ".claude/skills/ask-matt/SKILL.md": "ebf3113a6097967125a25d323d428d27e231a4bc5b68bcc51dd1bfb9d495c329",
+  ".claude/miji/staging/adopt-code-review/edits/.claude/skills/ask-matt/SKILL.md": "8773427be336069c2879b06c22f6310f0859a06d70e5ac02f72cd30978919be9",
+  ".claude/skills/fa-implement/SKILL.md": "736d8a578bab36a76b390217f85e986203668861d9c40b310a6fbbe4b059a3f2",
+  ".claude/miji/staging/adopt-code-review/edits/.claude/skills/fa-implement/SKILL.md": "6d5aafb2737051894bb290f2ce061c16343ec5239362eaebb2068c9aeb0ef2b7",
+  ".claude/skills/fa-implement/references/parallel.md": "f3dc29dfd00d3a83364755761ae9fe478a54d7b0e28df1cc371e1ea9a556d4f3",
+  ".claude/miji/staging/adopt-code-review/edits/.claude/skills/fa-implement/references/parallel.md": "c90932e32f8f3d7580c2a1e226fd2e150c4cc808d47d6dad59cf79909a68abf1",
+  ".claude/skills/fa-tdd/SKILL.md": "5f0236468b0023daa5b52fdc3ee811f8b78aae4191c8a9ba5ce3604b690d6e86",
+  ".claude/miji/staging/adopt-code-review/edits/.claude/skills/fa-tdd/SKILL.md": "06e9c5f9af45cb24a42a3bd27ea4f05769698552c2d7d4ebdbec36542511a48e"
+ },
+ "diffs": [
+  [
+   ".claude/skills/code-review/SKILL.md",
+   ".claude/miji/staging/adopt-code-review/fa-code-review/SKILL.md"
+  ],
+  [
+   ".claude/skills/code-review/agents/openai.yaml",
+   ".claude/miji/staging/adopt-code-review/fa-code-review/agents/openai.yaml"
+  ],
+  [
+   ".claude/skills/ask-matt/SKILL.md",
+   ".claude/miji/staging/adopt-code-review/edits/.claude/skills/ask-matt/SKILL.md"
+  ],
+  [
+   ".claude/skills/fa-implement/SKILL.md",
+   ".claude/miji/staging/adopt-code-review/edits/.claude/skills/fa-implement/SKILL.md"
+  ],
+  [
+   ".claude/skills/fa-implement/references/parallel.md",
+   ".claude/miji/staging/adopt-code-review/edits/.claude/skills/fa-implement/references/parallel.md"
+  ],
+  [
+   ".claude/skills/fa-tdd/SKILL.md",
+   ".claude/miji/staging/adopt-code-review/edits/.claude/skills/fa-tdd/SKILL.md"
+  ]
+ ],
+ "title": "Exact changes: fa-code-review",
+ "built": "2026-12-03T04:51:34Z",
+ "served_at": "2026-12-03T04:51:34.688886Z",
+ "answered_at": "2026-12-03T04:51:36.596706Z"
+}

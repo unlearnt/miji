@@ -1,0 +1,7 @@
+{
+ "kind": "adoption",
+ "remove": [
+  "handoff"
+ ],
+ "batch": "fam-side"
+}

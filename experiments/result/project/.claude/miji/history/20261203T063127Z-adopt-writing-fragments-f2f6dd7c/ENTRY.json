@@ -1,0 +1,44 @@
+{
+ "format": 1,
+ "entry": "20261203T063127Z-adopt-writing-fragments-f2f6dd7c",
+ "id": "adopt-writing-fragments",
+ "kind": "adoption",
+ "state": "complete",
+ "previous": "20261203T063117Z-adopt-wizard-89b93669",
+ "started": "2026-12-03T06:31:27.949572+00:00",
+ "approval": {
+  "kind": "review",
+  "review": "adopt-writing-fragments-diff",
+  "round": 1,
+  "nonce": "93d93eabf88c3ea7",
+  "recorded_from": "page",
+  "spec_review": "adopt-writing-fragments-spec",
+  "spec_round": 1
+ },
+ "added": "fa-writing-fragments",
+ "removed": [
+  "writing-fragments"
+ ],
+ "inbox": [],
+ "restore_of": null,
+ "skills_before": {
+  "writing-fragments": "8e1db53eb63bb885"
+ },
+ "symlink_targets": {},
+ "skills_after": {
+  "fa-writing-fragments": "1519476ddb28e9c7"
+ },
+ "edits": [],
+ "touched_before": {},
+ "flow_stage": "support",
+ "steps_done": [
+  "removed the old skills",
+  "placed the new skill",
+  "wrote the edits",
+  "kept the inbox items",
+  "kept the unit",
+  "kept the reviews"
+ ],
+ "completed": "2026-12-03T06:31:27.951956+00:00",
+ "touched_after": {}
+}

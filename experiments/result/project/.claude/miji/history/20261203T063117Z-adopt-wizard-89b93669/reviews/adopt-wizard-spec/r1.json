@@ -1,0 +1,13 @@
+{
+ "id": "adopt-wizard-spec",
+ "round": 1,
+ "nonce": "7a94349401a07d10",
+ "files": {
+  ".claude/miji/staging/adopt-wizard/SPEC.md": "25444ac50cf8d6f2984639fc8d617c9fcf7d69012df81f2f87fa15b1dace01a3"
+ },
+ "diffs": [],
+ "title": "Spec: wizard \u2192 fa-wizard",
+ "built": "2026-12-03T06:26:28Z",
+ "served_at": "2026-12-03T06:29:49.642740Z",
+ "answered_at": "2026-12-03T06:29:50.506321Z"
+}

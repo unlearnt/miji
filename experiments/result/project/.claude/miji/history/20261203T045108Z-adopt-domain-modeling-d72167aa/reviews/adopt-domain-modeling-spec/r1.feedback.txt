@@ -1,0 +1,2 @@
+MIJI REVIEW adopt-domain-modeling-spec round 1 nonce db3e6b623f37369a
+DECISION: approved

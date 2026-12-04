@@ -1,0 +1,13 @@
+{
+ "id": "adopt-to-tickets-spec",
+ "round": 1,
+ "nonce": "397d3c0c5de539dc",
+ "files": {
+  ".claude/miji/staging/adopt-to-tickets/SPEC.md": "530e57f1b7f65030648ece23c36b6bf311f9fcd37c6e65ccde5ad6caae96e9c5"
+ },
+ "diffs": [],
+ "title": "Spec: to-tickets \u2192 fa-to-tickets",
+ "built": "2026-12-03T04:49:26Z",
+ "served_at": "2026-12-03T04:50:05.778670Z",
+ "answered_at": "2026-12-03T04:50:06.867286Z"
+}

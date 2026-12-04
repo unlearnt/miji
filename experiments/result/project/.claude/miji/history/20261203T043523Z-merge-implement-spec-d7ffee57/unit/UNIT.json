@@ -1,0 +1,7 @@
+{
+ "kind": "merge",
+ "remove": [
+  "fa-implement",
+  "implement-spec"
+ ]
+}

@@ -1,0 +1,7 @@
+{
+ "kind": "adoption",
+ "remove": [
+  "to-questionnaire"
+ ],
+ "batch": "fam-side"
+}

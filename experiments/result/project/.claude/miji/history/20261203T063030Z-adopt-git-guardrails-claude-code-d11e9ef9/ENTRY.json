@@ -1,0 +1,44 @@
+{
+ "format": 1,
+ "entry": "20261203T063030Z-adopt-git-guardrails-claude-code-d11e9ef9",
+ "id": "adopt-git-guardrails-claude-code",
+ "kind": "adoption",
+ "state": "complete",
+ "previous": "20261203T060024Z-adopt-retro-d4abe4e5",
+ "started": "2026-12-03T06:30:30.909939+00:00",
+ "approval": {
+  "kind": "review",
+  "review": "adopt-git-guardrails-claude-code-diff",
+  "round": 1,
+  "nonce": "70c57bf4f72de426",
+  "recorded_from": "page",
+  "spec_review": "adopt-git-guardrails-claude-code-spec",
+  "spec_round": 1
+ },
+ "added": "fa-git-guardrails-claude-code",
+ "removed": [
+  "git-guardrails-claude-code"
+ ],
+ "inbox": [],
+ "restore_of": null,
+ "skills_before": {
+  "git-guardrails-claude-code": "8d9c6499217ae7ce"
+ },
+ "symlink_targets": {},
+ "skills_after": {
+  "fa-git-guardrails-claude-code": "6eb5d41f0c3944cf"
+ },
+ "edits": [],
+ "touched_before": {},
+ "flow_stage": "support",
+ "steps_done": [
+  "removed the old skills",
+  "placed the new skill",
+  "wrote the edits",
+  "kept the inbox items",
+  "kept the unit",
+  "kept the reviews"
+ ],
+ "completed": "2026-12-03T06:30:30.912517+00:00",
+ "touched_after": {}
+}

@@ -1,0 +1,2 @@
+MIJI REVIEW adopt-software-factory-spec round 1 nonce 9549d99ecdef5a57
+DECISION: approved

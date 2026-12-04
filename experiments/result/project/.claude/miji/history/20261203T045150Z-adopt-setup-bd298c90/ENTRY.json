@@ -1,0 +1,96 @@
+{
+ "format": 1,
+ "entry": "20261203T045150Z-adopt-setup-bd298c90",
+ "id": "adopt-setup",
+ "kind": "adoption",
+ "state": "complete",
+ "previous": "20261203T045141Z-adopt-code-review-0e776dff",
+ "started": "2026-12-03T04:51:50.904677+00:00",
+ "approval": {
+  "kind": "review",
+  "review": "adopt-setup-diff",
+  "round": 1,
+  "nonce": "c407acc9fc304f12",
+  "recorded_from": "page",
+  "spec_review": "adopt-setup-spec",
+  "spec_round": 1
+ },
+ "added": "fa-setup-matt-pocock-skills",
+ "removed": [
+  "setup-matt-pocock-skills"
+ ],
+ "inbox": [],
+ "restore_of": null,
+ "skills_before": {
+  "setup-matt-pocock-skills": "e7f0cf2187e1782b"
+ },
+ "symlink_targets": {},
+ "skills_after": {
+  "fa-setup-matt-pocock-skills": "d82e84d65ed64419"
+ },
+ "edits": [
+  {
+   "path": ".claude/skills/ask-matt/SKILL.md",
+   "before_sha": "8773427be336069c2879b06c22f6310f0859a06d70e5ac02f72cd30978919be9",
+   "after_sha": "99d3ad709e1c4a9a76712d2c49fded96eee296d8f76b3fdd5c15b2a117e3d465"
+  },
+  {
+   "path": ".claude/skills/fa-code-review/SKILL.md",
+   "before_sha": "a1ebf4b40189d871df720dd49ff3ec507e76525f5a291a584ba233cd9febc68a",
+   "after_sha": "6fbfd878e6d4ace4ecad5dbb7e99289a0fa40f76adc1486d1d8e01a9b6fd1ca6"
+  },
+  {
+   "path": ".claude/skills/fa-implement/references/parallel.md",
+   "before_sha": "c90932e32f8f3d7580c2a1e226fd2e150c4cc808d47d6dad59cf79909a68abf1",
+   "after_sha": "ca1e876556fd4679f81e1542273156e84f8e0cbcb07223140c86fbbed145c563"
+  },
+  {
+   "path": ".claude/skills/to-spec/SKILL.md",
+   "before_sha": "dd4834b06a54964acb2ec6345a7ddc4c62470972d9ac045d27968d81848dca65",
+   "after_sha": "fdc6f96d434aa704a6a650ca6d8d18113162fa834cbfb9090aa305bca865a21c"
+  },
+  {
+   "path": ".claude/skills/to-tickets/SKILL.md",
+   "before_sha": "8f40b19f63ffd629d2e6eb1b499efa7b74e3f54807ea3e288d96d6ee676e83de",
+   "after_sha": "ef0ce875f6cbdfc9005296217fe5c232a1d564857ee2b29fd2614353f9bac471"
+  },
+  {
+   "path": ".claude/skills/triage/SKILL.md",
+   "before_sha": "3c1758dfb3ea1a27c0042330756a538330fd0e7753c0820f7351b76c241edd44",
+   "after_sha": "76108903b2415689f26bb2dc8c639b1d54e7475f59ec0e7b0e5e0a30c41347df"
+  },
+  {
+   "path": ".claude/skills/wayfinder/SKILL.md",
+   "before_sha": "afbc498f1481c8b969b4a61ea2b5cdc3601b76d7dfea983b2a4877f754d13982",
+   "after_sha": "ac349b179d31533ccba9bb51fcb7120e7e49dddebe4b45f52eb510e1207e683f"
+  }
+ ],
+ "touched_before": {
+  "ask-matt": "485c59046b6a9bc3",
+  "fa-code-review": "af61e30e68c440b0",
+  "fa-implement": "14ad25209de4269c",
+  "to-spec": "f525dab8b9bd3961",
+  "to-tickets": "3ebd42526b5975f9",
+  "triage": "28f009b9fde3f56a",
+  "wayfinder": "5e1d31d42f7069b1"
+ },
+ "flow_stage": "support",
+ "steps_done": [
+  "removed the old skills",
+  "placed the new skill",
+  "wrote the edits",
+  "kept the inbox items",
+  "kept the unit",
+  "kept the reviews"
+ ],
+ "completed": "2026-12-03T04:51:50.911291+00:00",
+ "touched_after": {
+  "ask-matt": "d7a6877e503c1d17",
+  "fa-code-review": "b8b1a7eac4f12ab0",
+  "fa-implement": "99a34de1e8154f80",
+  "to-spec": "295d9da3e7916741",
+  "to-tickets": "66bfa72a48e67e91",
+  "triage": "bf109608dc7022fc",
+  "wayfinder": "8dcd097475f48f7a"
+ }
+}

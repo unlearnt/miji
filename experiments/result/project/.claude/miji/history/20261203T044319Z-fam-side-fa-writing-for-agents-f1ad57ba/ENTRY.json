@@ -1,0 +1,57 @@
+{
+ "format": 1,
+ "entry": "20261203T044319Z-fam-side-fa-writing-for-agents-f1ad57ba",
+ "id": "fam-side-fa-writing-for-agents",
+ "kind": "adoption",
+ "state": "complete",
+ "previous": "20261203T044319Z-fam-side-fa-to-questionnaire-b7b22c33",
+ "started": "2026-12-03T04:43:19.754556+00:00",
+ "approval": {
+  "kind": "batch",
+  "batch": "fam-side",
+  "review": "fam-side-diff",
+  "round": 1,
+  "nonce": "5084675deb1a1b69",
+  "recorded_from": "page",
+  "spec": "none: a family only renamed, nothing written",
+  "overlap": [
+   {
+    "skill": "writing-shape",
+    "verdict": "distinct",
+    "evidence": "fa-writing-for-agents covers documents an agent reads; writing-shape builds an article"
+   },
+   {
+    "skill": "retro",
+    "verdict": "distinct",
+    "evidence": "fa-writing-for-agents guides writing; retro reviews a session and proposes changes"
+   }
+  ]
+ },
+ "added": "fa-writing-for-agents",
+ "removed": [
+  "writing-for-agents"
+ ],
+ "inbox": [],
+ "restore_of": null,
+ "skills_before": {
+  "writing-for-agents": "dc53f07d1f662137"
+ },
+ "symlink_targets": {},
+ "skills_after": {
+  "fa-writing-for-agents": "716e534c7ff6963d"
+ },
+ "edits": [],
+ "touched_before": {},
+ "batch": "fam-side",
+ "flow_stage": "support",
+ "steps_done": [
+  "removed the old skills",
+  "placed the new skill",
+  "wrote the edits",
+  "kept the inbox items",
+  "kept the unit",
+  "kept the reviews"
+ ],
+ "completed": "2026-12-03T04:43:19.757924+00:00",
+ "touched_after": {}
+}

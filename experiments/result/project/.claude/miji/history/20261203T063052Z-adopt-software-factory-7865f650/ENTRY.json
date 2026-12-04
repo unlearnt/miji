@@ -1,0 +1,44 @@
+{
+ "format": 1,
+ "entry": "20261203T063052Z-adopt-software-factory-7865f650",
+ "id": "adopt-software-factory",
+ "kind": "adoption",
+ "state": "complete",
+ "previous": "20261203T063041Z-adopt-improve-codebase-architecture-4a025dee",
+ "started": "2026-12-03T06:30:52.058533+00:00",
+ "approval": {
+  "kind": "review",
+  "review": "adopt-software-factory-diff",
+  "round": 1,
+  "nonce": "48a1d26c609515eb",
+  "recorded_from": "page",
+  "spec_review": "adopt-software-factory-spec",
+  "spec_round": 1
+ },
+ "added": "fa-software-factory",
+ "removed": [
+  "software-factory"
+ ],
+ "inbox": [],
+ "restore_of": null,
+ "skills_before": {
+  "software-factory": "bcb117a08fb72922"
+ },
+ "symlink_targets": {},
+ "skills_after": {
+  "fa-software-factory": "26cd94fdc379f30e"
+ },
+ "edits": [],
+ "touched_before": {},
+ "flow_stage": "support",
+ "steps_done": [
+  "removed the old skills",
+  "placed the new skill",
+  "wrote the edits",
+  "kept the inbox items",
+  "kept the unit",
+  "kept the reviews"
+ ],
+ "completed": "2026-12-03T06:30:52.061437+00:00",
+ "touched_after": {}
+}

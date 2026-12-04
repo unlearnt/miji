@@ -1,0 +1,11 @@
+{
+ "name": "fa-grilling",
+ "source": ".claude/skills/grilling",
+ "copy_digest": "ed0e032b9aaf2106",
+ "mapping": {
+  "grilling": "fa-grilling"
+ },
+ "since": [
+  "20261203T041730Z-archive-grill-me-21d04b2d"
+ ]
+}

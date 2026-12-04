@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>miji: decisions waiting</title>
+<style>
+body{font:14px/1.5 system-ui,sans-serif;margin:24px auto;max-width:980px;padding:0 16px;color:#1f2328;background:#fff}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:16px;margin:28px 0 4px}.sub{color:#57606a;margin:0 0 12px}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #d0d7de;vertical-align:top}
+th{font-weight:600;color:#57606a}td.state{white-space:nowrap}.done{color:#1a7f37;font-weight:600}
+button{font:inherit;padding:6px 12px;border:1px solid #d0d7de;border-radius:6px;background:#f6f8fa;cursor:pointer}
+#msg{color:#57606a;margin-left:8px}
+@media (prefers-color-scheme:dark){body{background:#0d1117;color:#e6edf3}.sub,th,#msg{color:#8d96a0}
+ th,td{border-color:#30363d}button{background:#21262d;color:#e6edf3;border-color:#30363d}a{color:#4493f8}}
+</style></head><body>
+<h1>Decisions waiting for you</h1>
+<p class="sub" id="sub"></p>
+<table><thead><tr><th>Unit</th><th>Page</th><th>Kind</th><th>Round</th><th>Built (UTC)</th><th></th></tr></thead>
+<tbody id="rows"></tbody></table>
+<h2>Waiting on the agent</h2>
+<p class="sub">You asked for changes on these; the agent builds the next round.</p>
+<ul id="agent"></ul>
+<p><button id="stop" hidden>Stop for now</button><span id="msg"></span></p>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+/* Everything from the data is put on the page as text (textContent), never as markup. */
+const D=JSON.parse(document.getElementById('data').textContent);
+const $=s=>document.querySelector(s);
+const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
+const msg=t=>{$('#msg').textContent=t};
+const cells={};
+D.waiting.forEach(r=>{const tr=el('tr'),state=el('td',null,'state'),a=el('a','Open');a.href=r.link;state.append(a);
+ tr.append(el('td',r.unit),el('td',r.title),el('td',r.kind),el('td',String(r.round)),el('td',r.built),state);
+ cells[r.review]=state;$('#rows').append(tr)});
+if(!D.waiting.length){const tr=el('tr'),td=el('td','Nothing is waiting for you.');td.colSpan=6;tr.append(td);$('#rows').append(tr)}
+D.on_agent.forEach(u=>$('#agent').append(el('li',`${u.unit}: ${u.review}, round ${u.round}`)));
+(D.leftovers||[]).forEach(r=>$('#agent').append(el('li',`${r}: its unit was abandoned; the agent may remove this review`)));
+if(!D.on_agent.length)$('#agent').append(el('li','None.'));
+const left=()=>Object.values(cells).filter(c=>!c.dataset.done).length;
+const say=()=>{$('#sub').textContent=`${left()} of ${D.waiting.length} waiting. Each opens in this tab; come back here after answering.`};
+say();
+if(D.served){
+ $('#stop').hidden=false;
+ /* The index asks the server which rows have an answer, so it stays right without a reload. */
+ const update=()=>fetch('status').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(s=>{
+  for(const[k,v]of Object.entries(s)){const c=cells[k];if(c&&v!=='waiting'&&!c.dataset.done){c.dataset.done='1';
+   c.textContent='';c.append(el('span',v==='approved'?'Approved':'Changes requested','done'))}}
+  say();if(!left()){clearInterval(timer);msg('Every decision is in. You can close this tab.')}
+ }).catch(()=>{clearInterval(timer);msg('The agent is no longer waiting here. Calling miji again brings this page back.')});
+ const timer=setInterval(update,2000);update();
+ $('#stop').onclick=()=>{$('#stop').disabled=true;fetch('stop',{method:'POST'}).then(()=>{clearInterval(timer);
+  msg(`Stopped for now. ${left()} still waiting. Calling miji again brings this page back.`)})
+  .catch(()=>{$('#stop').disabled=false;msg('Could not reach the agent. Tell it in the chat that you are stopping.')})};
+} else {
+ $('#sub').textContent+=` Answers are copied for you to paste into the chat. This list was written at ${D.written||'an unknown time'} (UTC) and may be out of date; ask the agent for a fresh one.`;
+}
+</script></body></html>

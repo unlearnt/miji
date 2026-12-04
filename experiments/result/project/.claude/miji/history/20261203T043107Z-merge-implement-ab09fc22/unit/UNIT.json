@@ -1,0 +1,7 @@
+{
+ "kind": "merge",
+ "remove": [
+  "implement",
+  "openspec-apply-change"
+ ]
+}

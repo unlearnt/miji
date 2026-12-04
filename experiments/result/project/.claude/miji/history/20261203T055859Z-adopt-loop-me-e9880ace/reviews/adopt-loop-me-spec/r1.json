@@ -1,0 +1,13 @@
+{
+ "id": "adopt-loop-me-spec",
+ "round": 1,
+ "nonce": "5b392c4180780ada",
+ "files": {
+  ".claude/miji/staging/adopt-loop-me/SPEC.md": "81baa5a8b8cec58a1ad52a6b17581c28931f0cf637b31ddc791f5a82ca5193c2"
+ },
+ "diffs": [],
+ "title": "Spec: loop-me \u2192 fa-loop-me",
+ "built": "2026-12-03T05:57:55Z",
+ "served_at": "2026-12-03T05:58:05.554319Z",
+ "answered_at": "2026-12-03T05:58:06.494302Z"
+}

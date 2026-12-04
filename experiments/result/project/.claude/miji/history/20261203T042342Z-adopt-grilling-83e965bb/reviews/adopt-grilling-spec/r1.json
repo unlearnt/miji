@@ -1,0 +1,13 @@
+{
+ "id": "adopt-grilling-spec",
+ "round": 1,
+ "nonce": "28698290fdc9a16c",
+ "files": {
+  ".claude/miji/staging/adopt-grilling/SPEC.md": "1acf5bf7906cd6f7e462dfbb23a59d240819ecc0e6c686bf27bde4c786d8be90"
+ },
+ "diffs": [],
+ "title": "Spec: adopt grilling as fa-grilling",
+ "built": "2026-12-03T04:23:17Z",
+ "served_at": "2026-12-03T04:23:17.833699Z",
+ "answered_at": "2026-12-03T04:23:21.983521Z"
+}

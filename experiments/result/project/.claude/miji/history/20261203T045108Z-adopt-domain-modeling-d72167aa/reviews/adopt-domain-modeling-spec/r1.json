@@ -1,0 +1,13 @@
+{
+ "id": "adopt-domain-modeling-spec",
+ "round": 1,
+ "nonce": "db3e6b623f37369a",
+ "files": {
+  ".claude/miji/staging/adopt-domain-modeling/SPEC.md": "e4606ca5cf8dd8804cb8adf8152f403d72ac25557d52fb885455edea9a19ed51"
+ },
+ "diffs": [],
+ "title": "Spec: domain-modeling \u2192 fa-domain-modeling",
+ "built": "2026-12-03T04:49:25Z",
+ "served_at": "2026-12-03T04:49:46.817392Z",
+ "answered_at": "2026-12-03T04:49:47.776343Z"
+}

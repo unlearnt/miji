@@ -1,0 +1,40 @@
+{
+ "id": "adopt-to-spec-diff",
+ "round": 1,
+ "nonce": "42b6f1489a2091fc",
+ "files": {
+  ".claude/miji/staging/adopt-to-spec/CALLERS.md": "93c3d049994ba6727bcb06f5eb96c4b9999a2f6c1e5947180b3dc06d9a00432c",
+  ".claude/miji/staging/adopt-to-spec/ADDED.md": "fe4e949a99c6870d03dd07747b7d5f4dd8244f7cb858fe1c1d49e0d8cce784af",
+  ".claude/miji/staging/adopt-to-spec/UNIT.json": "d5e0355f9b1795f3648f8e3b8c9da8ba6bc6ff191a4757730d92606a7f3b87e0",
+  ".claude/skills/to-spec/SKILL.md": "fdc6f96d434aa704a6a650ca6d8d18113162fa834cbfb9090aa305bca865a21c",
+  ".claude/miji/staging/adopt-to-spec/fa-to-spec/SKILL.md": "035343aa2941014256c6efc5d9da8fd326747b742c79b4e59b7e3396b4fb39c6",
+  ".claude/skills/to-spec/agents/openai.yaml": "1c5b4d1e3d8e52287ef19cc2742fdbbfae1914ac75d33af3e4c8174f08cc55bb",
+  ".claude/miji/staging/adopt-to-spec/fa-to-spec/agents/openai.yaml": "1c5b4d1e3d8e52287ef19cc2742fdbbfae1914ac75d33af3e4c8174f08cc55bb",
+  ".claude/skills/ask-matt/SKILL.md": "99d3ad709e1c4a9a76712d2c49fded96eee296d8f76b3fdd5c15b2a117e3d465",
+  ".claude/miji/staging/adopt-to-spec/edits/.claude/skills/ask-matt/SKILL.md": "5b9dd3c6073c63c2200361d2b79748c61a025ffdca890a68c5195defbc3f8e71",
+  ".claude/skills/fa-setup-matt-pocock-skills/SKILL.md": "d4d31912be148e77eb77eab351b2d0173a1eddcb77be47f06128546e7c9dde75",
+  ".claude/miji/staging/adopt-to-spec/edits/.claude/skills/fa-setup-matt-pocock-skills/SKILL.md": "569ade08f0a5b4bae1f0eab73631188b372d56848e76afaaea899e705eb4bb89"
+ },
+ "diffs": [
+  [
+   ".claude/skills/to-spec/SKILL.md",
+   ".claude/miji/staging/adopt-to-spec/fa-to-spec/SKILL.md"
+  ],
+  [
+   ".claude/skills/to-spec/agents/openai.yaml",
+   ".claude/miji/staging/adopt-to-spec/fa-to-spec/agents/openai.yaml"
+  ],
+  [
+   ".claude/skills/ask-matt/SKILL.md",
+   ".claude/miji/staging/adopt-to-spec/edits/.claude/skills/ask-matt/SKILL.md"
+  ],
+  [
+   ".claude/skills/fa-setup-matt-pocock-skills/SKILL.md",
+   ".claude/miji/staging/adopt-to-spec/edits/.claude/skills/fa-setup-matt-pocock-skills/SKILL.md"
+  ]
+ ],
+ "title": "Exact changes: fa-to-spec",
+ "built": "2026-12-03T04:51:54Z",
+ "served_at": "2026-12-03T04:51:54.603019Z",
+ "answered_at": "2026-12-03T04:51:56.941041Z"
+}

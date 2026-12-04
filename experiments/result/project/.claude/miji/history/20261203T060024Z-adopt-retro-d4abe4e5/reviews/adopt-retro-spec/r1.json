@@ -1,0 +1,13 @@
+{
+ "id": "adopt-retro-spec",
+ "round": 1,
+ "nonce": "4c9fc96c1fbda767",
+ "files": {
+  ".claude/miji/staging/adopt-retro/SPEC.md": "39729fa2580d41df4f1a5c7e51f73c1c47a0921518120a7bfcd43223b7c17495"
+ },
+ "diffs": [],
+ "title": "Spec: retro \u2192 fa-retro",
+ "built": "2026-12-03T05:57:56Z",
+ "served_at": "2026-12-03T05:58:16.466455Z",
+ "answered_at": "2026-12-03T05:58:17.327514Z"
+}

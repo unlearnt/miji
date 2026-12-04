@@ -1,0 +1,42 @@
+{
+ "id": "merge-implement-spec-diff",
+ "round": 1,
+ "nonce": "f7c744f5b6b62fa4",
+ "files": {
+  ".claude/miji/staging/merge-implement-spec/CALLERS.md": "93c3d049994ba6727bcb06f5eb96c4b9999a2f6c1e5947180b3dc06d9a00432c",
+  ".claude/miji/staging/merge-implement-spec/UNIT.json": "b8511739ca72418927a56f64c7ecbd97efc81b03db8f19a7d507075cfb9ccc5b",
+  ".claude/skills/fa-implement/SKILL.md": "4f64eec73360d1444b0dc5dbbe1979aa7507398f4c3608f028fefaa1370b8cee",
+  ".claude/miji/staging/merge-implement-spec/fa-implement/SKILL.md": "09fef5da5d8ed9fbf01e111288f337aadfbfab821b2cb4ed247881d0fa582215",
+  ".claude/skills/fa-implement/agents/openai.yaml": "8970a8596ade0c28ab427f41a4ea242d6bdf6186c59ebf55e1238dbecaab79dc",
+  ".claude/miji/staging/merge-implement-spec/fa-implement/agents/openai.yaml": "8970a8596ade0c28ab427f41a4ea242d6bdf6186c59ebf55e1238dbecaab79dc",
+  ".claude/miji/staging/merge-implement-spec/fa-implement/references/parallel.md": "bbcb8163d97ac0f6a62771b398b38fdddd68ba3f48d34290d823a2bc1f46e6ff",
+  ".claude/skills/implement-spec/SKILL.md": "f3b9af0d186f95ab561eee477a61b275cdfe7a69c65204112864d4edd614b987",
+  ".claude/skills/implement-spec/agents/openai.yaml": "fd41efb42c60c96320d6531be7e4bf15cbf5518cd652d57dff27ccffa46988e9",
+  ".claude/skills/ask-matt/SKILL.md": "e159e299f4869c7414f27777fdaaf6d13459452ae58f12c4648028315c17f9b2",
+  ".claude/miji/staging/merge-implement-spec/edits/.claude/skills/ask-matt/SKILL.md": "7daa5798a88cbe8cf014c0f878615e31af39efb6628819baadcbdeb93fc9c47b",
+  ".claude/skills/chief-of-staff/SKILL.md": "fa96e4a6d9973bd7c1c8c10aeb0e07f9276e6a070e6479fb2ff5b15a5d6ff69c",
+  ".claude/miji/staging/merge-implement-spec/edits/.claude/skills/chief-of-staff/SKILL.md": "a458b519f81cd39e1795684a6e8a73060efc9d772b3a0477d3b9db290717e922"
+ },
+ "diffs": [
+  [
+   ".claude/skills/fa-implement/SKILL.md",
+   ".claude/miji/staging/merge-implement-spec/fa-implement/SKILL.md"
+  ],
+  [
+   ".claude/skills/fa-implement/agents/openai.yaml",
+   ".claude/miji/staging/merge-implement-spec/fa-implement/agents/openai.yaml"
+  ],
+  [
+   ".claude/skills/ask-matt/SKILL.md",
+   ".claude/miji/staging/merge-implement-spec/edits/.claude/skills/ask-matt/SKILL.md"
+  ],
+  [
+   ".claude/skills/chief-of-staff/SKILL.md",
+   ".claude/miji/staging/merge-implement-spec/edits/.claude/skills/chief-of-staff/SKILL.md"
+  ]
+ ],
+ "title": "Exact changes: fa-implement with parallel builds",
+ "built": "2026-12-03T04:35:09Z",
+ "served_at": "2026-12-03T04:35:10.086932Z",
+ "answered_at": "2026-12-03T04:35:11.501822Z"
+}

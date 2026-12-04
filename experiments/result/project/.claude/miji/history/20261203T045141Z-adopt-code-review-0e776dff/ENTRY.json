@@ -1,0 +1,73 @@
+{
+ "format": 1,
+ "entry": "20261203T045141Z-adopt-code-review-0e776dff",
+ "id": "adopt-code-review",
+ "kind": "adoption",
+ "state": "complete",
+ "previous": "20261203T045130Z-adopt-tdd-dadecc9f",
+ "started": "2026-12-03T04:51:41.062245+00:00",
+ "approval": {
+  "kind": "review",
+  "review": "adopt-code-review-diff",
+  "round": 1,
+  "nonce": "a3deb988a4c31db1",
+  "recorded_from": "page",
+  "spec_review": "adopt-code-review-spec",
+  "spec_round": 1
+ },
+ "added": "fa-code-review",
+ "removed": [
+  "code-review"
+ ],
+ "inbox": [],
+ "restore_of": null,
+ "skills_before": {
+  "code-review": "cd5bdf2afe1680d1"
+ },
+ "symlink_targets": {},
+ "skills_after": {
+  "fa-code-review": "af61e30e68c440b0"
+ },
+ "edits": [
+  {
+   "path": ".claude/skills/ask-matt/SKILL.md",
+   "before_sha": "ebf3113a6097967125a25d323d428d27e231a4bc5b68bcc51dd1bfb9d495c329",
+   "after_sha": "8773427be336069c2879b06c22f6310f0859a06d70e5ac02f72cd30978919be9"
+  },
+  {
+   "path": ".claude/skills/fa-implement/SKILL.md",
+   "before_sha": "736d8a578bab36a76b390217f85e986203668861d9c40b310a6fbbe4b059a3f2",
+   "after_sha": "6d5aafb2737051894bb290f2ce061c16343ec5239362eaebb2068c9aeb0ef2b7"
+  },
+  {
+   "path": ".claude/skills/fa-implement/references/parallel.md",
+   "before_sha": "f3dc29dfd00d3a83364755761ae9fe478a54d7b0e28df1cc371e1ea9a556d4f3",
+   "after_sha": "c90932e32f8f3d7580c2a1e226fd2e150c4cc808d47d6dad59cf79909a68abf1"
+  },
+  {
+   "path": ".claude/skills/fa-tdd/SKILL.md",
+   "before_sha": "5f0236468b0023daa5b52fdc3ee811f8b78aae4191c8a9ba5ce3604b690d6e86",
+   "after_sha": "06e9c5f9af45cb24a42a3bd27ea4f05769698552c2d7d4ebdbec36542511a48e"
+  }
+ ],
+ "touched_before": {
+  "ask-matt": "351eee729b51f2e2",
+  "fa-implement": "7e728ceb57c30b64",
+  "fa-tdd": "137d442f9059d8e1"
+ },
+ "flow_stage": "ship",
+ "steps_done": [
+  "removed the old skills",
+  "placed the new skill",
+  "wrote the edits",
+  "kept the inbox items",
+  "kept the unit",
+  "kept the reviews"
+ ],
+ "completed": "2026-12-03T04:51:41.067192+00:00",
+ "touched_after": {
+  "ask-matt": "485c59046b6a9bc3",
+  "fa-implement": "14ad25209de4269c",
+  "fa-tdd": "ab288024d2f6e871"
+ }
+}

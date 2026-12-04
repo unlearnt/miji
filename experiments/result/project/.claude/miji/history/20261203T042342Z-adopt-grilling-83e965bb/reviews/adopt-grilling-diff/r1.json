@@ -1,0 +1,64 @@
+{
+ "id": "adopt-grilling-diff",
+ "round": 1,
+ "nonce": "143bca6f4d8288c9",
+ "files": {
+  ".claude/miji/staging/adopt-grilling/CALLERS.md": "4816ff30e5694465a68bbe5097ae1a5d1aacd1e30e1dd98dcbe53220b9b97c10",
+  ".claude/miji/staging/adopt-grilling/ADDED.md": "b656efac76aa86802f64efbd669342509924155b54b88a119507df56b5e54a4f",
+  ".claude/miji/staging/adopt-grilling/UNIT.json": "a5b85b954c401a62e19a9a61e50387e74e813c292176d7bbe9e8b45767e14f08",
+  ".claude/skills/grilling/SKILL.md": "bebd5c5a6d4d326fecf414518a353b01f760b2fe54844bdecc13ff7d35d979e5",
+  ".claude/miji/staging/adopt-grilling/fa-grilling/SKILL.md": "86150244763f9d3fd7d49251402b2ccf350cd40c8fcf3a91b2dce6912a5019ad",
+  ".claude/skills/grilling/agents/openai.yaml": "1411d7df7d99b7e621a1ff8283c8133cc2464be63d064e52d8ce169c6800ee9b",
+  ".claude/miji/staging/adopt-grilling/fa-grilling/agents/openai.yaml": "1411d7df7d99b7e621a1ff8283c8133cc2464be63d064e52d8ce169c6800ee9b",
+  ".claude/skills/ask-matt/SKILL.md": "42f649716c213e41f6f148d5eccbe272ba41da094b08e6966fa06111f57e437e",
+  ".claude/miji/staging/adopt-grilling/edits/.claude/skills/ask-matt/SKILL.md": "0595d73ff8195b9ee0e6ee80c4fe2117bed5374835ec8ec0a015a6f176723efc",
+  ".claude/skills/grill-with-docs/SKILL.md": "f34698bd607aa6afba037ec3f8fde529e2d6bac40f507864f2157ea7112088ce",
+  ".claude/miji/staging/adopt-grilling/edits/.claude/skills/grill-with-docs/SKILL.md": "0afc27f09fead9ded5ddd85d9758401d7223c8c9370adee4c81f163890314a00",
+  ".claude/skills/improve-codebase-architecture/SKILL.md": "080ffa84998b20c641bb8a239f020fbd9f92c1a75cee6db72735749ca5310e74",
+  ".claude/miji/staging/adopt-grilling/edits/.claude/skills/improve-codebase-architecture/SKILL.md": "1d36da367e36b1e0ca2f7599ccd15334f7e358e37918aeaaf5a1bd281e071de7",
+  ".claude/skills/loop-me/SKILL.md": "395225dc8c9c9efe8d124ef0e1930491d89ce3b4fc1c3aad7cf89a2ef8d80db1",
+  ".claude/miji/staging/adopt-grilling/edits/.claude/skills/loop-me/SKILL.md": "b0b2b5587dfe6a56540ea46629b8610c51095a054c590f1e11809725de135bda",
+  ".claude/skills/triage/SKILL.md": "dd2f38c266cec44c51a903cc8cc764c9cb24b80778b5723b800f25cafd3b06b5",
+  ".claude/miji/staging/adopt-grilling/edits/.claude/skills/triage/SKILL.md": "46e6c3ab308bf22f928b43f9cb867d365d1ea6e2b9ddaf943843cb53c4f48da9",
+  ".claude/skills/wayfinder/SKILL.md": "40e46407a3230b2bf10aba54eb08d724e4267f82c7b1c1b754d8afb75597b823",
+  ".claude/miji/staging/adopt-grilling/edits/.claude/skills/wayfinder/SKILL.md": "bc11c6768afd8427828bfdbf7ef9b8228ee76cbb79303fe6456b397c0161f1cf"
+ },
+ "diffs": [
+  [
+   ".claude/skills/grilling/SKILL.md",
+   ".claude/miji/staging/adopt-grilling/fa-grilling/SKILL.md"
+  ],
+  [
+   ".claude/skills/grilling/agents/openai.yaml",
+   ".claude/miji/staging/adopt-grilling/fa-grilling/agents/openai.yaml"
+  ],
+  [
+   ".claude/skills/ask-matt/SKILL.md",
+   ".claude/miji/staging/adopt-grilling/edits/.claude/skills/ask-matt/SKILL.md"
+  ],
+  [
+   ".claude/skills/grill-with-docs/SKILL.md",
+   ".claude/miji/staging/adopt-grilling/edits/.claude/skills/grill-with-docs/SKILL.md"
+  ],
+  [
+   ".claude/skills/improve-codebase-architecture/SKILL.md",
+   ".claude/miji/staging/adopt-grilling/edits/.claude/skills/improve-codebase-architecture/SKILL.md"
+  ],
+  [
+   ".claude/skills/loop-me/SKILL.md",
+   ".claude/miji/staging/adopt-grilling/edits/.claude/skills/loop-me/SKILL.md"
+  ],
+  [
+   ".claude/skills/triage/SKILL.md",
+   ".claude/miji/staging/adopt-grilling/edits/.claude/skills/triage/SKILL.md"
+  ],
+  [
+   ".claude/skills/wayfinder/SKILL.md",
+   ".claude/miji/staging/adopt-grilling/edits/.claude/skills/wayfinder/SKILL.md"
+  ]
+ ],
+ "title": "Exact changes: fa-grilling",
+ "built": "2026-12-03T04:23:29Z",
+ "served_at": "2026-12-03T04:23:29.729520Z",
+ "answered_at": "2026-12-03T04:23:36.167065Z"
+}

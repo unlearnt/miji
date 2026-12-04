@@ -1,0 +1,37 @@
+# Changelog
+
+- [20261203T063141Z-adopt-ask-matt-45c1b9c7](20261203T063141Z-adopt-ask-matt-45c1b9c7.md) · adoption: ask-matt → fa-ask-matt
+- [20261203T063127Z-adopt-writing-fragments-f2f6dd7c](20261203T063127Z-adopt-writing-fragments-f2f6dd7c.md) · adoption: writing-fragments → fa-writing-fragments
+- [20261203T063117Z-adopt-wizard-89b93669](20261203T063117Z-adopt-wizard-89b93669.md) · adoption: wizard → fa-wizard
+- [20261203T063105Z-adopt-teach-8ee43e59](20261203T063105Z-adopt-teach-8ee43e59.md) · adoption: teach → fa-teach
+- [20261203T063052Z-adopt-software-factory-7865f650](20261203T063052Z-adopt-software-factory-7865f650.md) · adoption: software-factory → fa-software-factory
+- [20261203T063041Z-adopt-improve-codebase-architecture-4a025dee](20261203T063041Z-adopt-improve-codebase-architecture-4a025dee.md) · adoption: improve-codebase-architecture → fa-improve-codebase-architecture
+- [20261203T063030Z-adopt-git-guardrails-claude-code-d11e9ef9](20261203T063030Z-adopt-git-guardrails-claude-code-d11e9ef9.md) · adoption: git-guardrails-claude-code → fa-git-guardrails-claude-code
+- [20261203T060024Z-adopt-retro-d4abe4e5](20261203T060024Z-adopt-retro-d4abe4e5.md) · adoption: retro → fa-retro
+- [20261203T060011Z-adopt-diagnosing-bugs-3114df9f](20261203T060011Z-adopt-diagnosing-bugs-3114df9f.md) · adoption: diagnosing-bugs → fa-diagnosing-bugs
+- [20261203T060001Z-adopt-triage-6a98ab00](20261203T060001Z-adopt-triage-6a98ab00.md) · adoption: triage → fa-triage
+- [20261203T055937Z-adopt-wayfinder-3d7a0bf6](20261203T055937Z-adopt-wayfinder-3d7a0bf6.md) · adoption: wayfinder → fa-wayfinder
+- [20261203T055926Z-adopt-prototype-23802c29](20261203T055926Z-adopt-prototype-23802c29.md) · adoption: prototype → fa-prototype
+- [20261203T055912Z-adopt-research-b103372e](20261203T055912Z-adopt-research-b103372e.md) · adoption: research → fa-research
+- [20261203T055859Z-adopt-loop-me-e9880ace](20261203T055859Z-adopt-loop-me-e9880ace.md) · adoption: loop-me → fa-loop-me
+- [20261203T045214Z-adopt-to-tickets-11432f2b](20261203T045214Z-adopt-to-tickets-11432f2b.md) · adoption: to-tickets → fa-to-tickets
+- [20261203T045201Z-adopt-to-spec-eae67ed0](20261203T045201Z-adopt-to-spec-eae67ed0.md) · adoption: to-spec → fa-to-spec
+- [20261203T045150Z-adopt-setup-bd298c90](20261203T045150Z-adopt-setup-bd298c90.md) · adoption: setup-matt-pocock-skills → fa-setup-matt-pocock-skills
+- [20261203T045141Z-adopt-code-review-0e776dff](20261203T045141Z-adopt-code-review-0e776dff.md) · adoption: code-review → fa-code-review
+- [20261203T045130Z-adopt-tdd-dadecc9f](20261203T045130Z-adopt-tdd-dadecc9f.md) · adoption: tdd → fa-tdd
+- [20261203T045120Z-adopt-codebase-design-710d5c13](20261203T045120Z-adopt-codebase-design-710d5c13.md) · adoption: codebase-design → fa-codebase-design
+- [20261203T045108Z-adopt-domain-modeling-d72167aa](20261203T045108Z-adopt-domain-modeling-d72167aa.md) · adoption: domain-modeling → fa-domain-modeling
+- [20261203T044451Z-merge-writing-b5b7a267](20261203T044451Z-merge-writing-b5b7a267.md) · merge: writing-shape + writing-beats → fa-writing-shape
+- 20261203T044319Z-fam-side-fa-perfect-docs-3938ac74 · adoption: perfect-docs → fa-perfect-docs, approved on one family page
+- 20261203T044319Z-fam-side-fa-writing-for-agents-f1ad57ba · adoption: writing-for-agents → fa-writing-for-agents, approved on one family page
+- 20261203T044319Z-fam-side-fa-to-questionnaire-b7b22c33 · adoption: to-questionnaire → fa-to-questionnaire, approved on one family page
+- 20261203T044319Z-fam-side-fa-wait-what-fdc74e40 · adoption: wait-what → fa-wait-what, approved on one family page
+- 20261203T044319Z-fam-side-fa-handoff-562fe177 · adoption: handoff → fa-handoff, approved on one family page
+- 20261203T044319Z-fam-side-fa-pr-24fb4694 · adoption: pr → fa-pr, approved on one family page
+- [20261203T044252Z-archive-unfit-d65e3c72](20261203T044252Z-archive-unfit-d65e3c72.md) · archive: six pending skills
+- [20261203T043523Z-merge-implement-spec-d7ffee57](20261203T043523Z-merge-implement-spec-d7ffee57.md) · merge: implement-spec into fa-implement
+- [20261203T043127Z-archive-openspec-6ad4c5ba](20261203T043127Z-archive-openspec-6ad4c5ba.md) · archive: the remaining OpenSpec skills
+- [20261203T043107Z-merge-implement-ab09fc22](20261203T043107Z-merge-implement-ab09fc22.md) · merge: implement + openspec-apply-change → fa-implement
+- [20261203T042434Z-adopt-grill-with-docs-634d0b79](20261203T042434Z-adopt-grill-with-docs-634d0b79.md) · adoption: grill-with-docs → fa-grill-with-docs
+- [20261203T042342Z-adopt-grilling-83e965bb](20261203T042342Z-adopt-grilling-83e965bb.md) · adoption: grilling → fa-grilling
+- [20261203T041730Z-archive-grill-me-21d04b2d](20261203T041730Z-archive-grill-me-21d04b2d.md) · archive: grill-me

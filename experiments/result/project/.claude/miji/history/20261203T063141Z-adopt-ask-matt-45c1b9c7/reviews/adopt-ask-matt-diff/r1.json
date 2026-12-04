@@ -1,0 +1,33 @@
+{
+ "id": "adopt-ask-matt-diff",
+ "round": 1,
+ "nonce": "3a582feda6afff0e",
+ "files": {
+  ".claude/miji/staging/adopt-ask-matt/CALLERS.md": "93c3d049994ba6727bcb06f5eb96c4b9999a2f6c1e5947180b3dc06d9a00432c",
+  ".claude/miji/staging/adopt-ask-matt/UNIT.json": "fcf4cd5fd1b0b14d5013472c9f142fe7808dd36c38316c497a04fcdb90268456",
+  ".claude/skills/ask-matt/PHASE-BOUNDARIES.md": "f07f7ecfd824256a08a7f9e57f64265c0b269add4633585dcdfcf11b6a33ba6b",
+  ".claude/miji/staging/adopt-ask-matt/fa-ask-matt/references/PHASE-BOUNDARIES.md": "f07f7ecfd824256a08a7f9e57f64265c0b269add4633585dcdfcf11b6a33ba6b",
+  ".claude/skills/ask-matt/SKILL.md": "f22e449c539f16c390a57cfbba62d4273ad555c1a750d3134db5fa5a6a50a617",
+  ".claude/miji/staging/adopt-ask-matt/fa-ask-matt/SKILL.md": "373dde89045491b84cabb3560fbd4238da8d0044958908e603a1e79c77abd2fe",
+  ".claude/skills/ask-matt/agents/openai.yaml": "bdffbc5a0a99ed1b6ef3253d251d755fd18162b9845972e380007f844b09b05c",
+  ".claude/miji/staging/adopt-ask-matt/fa-ask-matt/agents/openai.yaml": "bdffbc5a0a99ed1b6ef3253d251d755fd18162b9845972e380007f844b09b05c"
+ },
+ "diffs": [
+  [
+   ".claude/skills/ask-matt/PHASE-BOUNDARIES.md",
+   ".claude/miji/staging/adopt-ask-matt/fa-ask-matt/references/PHASE-BOUNDARIES.md"
+  ],
+  [
+   ".claude/skills/ask-matt/SKILL.md",
+   ".claude/miji/staging/adopt-ask-matt/fa-ask-matt/SKILL.md"
+  ],
+  [
+   ".claude/skills/ask-matt/agents/openai.yaml",
+   ".claude/miji/staging/adopt-ask-matt/fa-ask-matt/agents/openai.yaml"
+  ]
+ ],
+ "title": "Exact changes: fa-ask-matt",
+ "built": "2026-12-03T06:31:31Z",
+ "served_at": "2026-12-03T06:31:32.231210Z",
+ "answered_at": "2026-12-03T06:31:33.487024Z"
+}

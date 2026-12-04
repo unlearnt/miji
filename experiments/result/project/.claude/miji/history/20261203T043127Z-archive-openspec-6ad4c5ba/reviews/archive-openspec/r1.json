@@ -1,0 +1,29 @@
+{
+ "id": "archive-openspec",
+ "round": 1,
+ "nonce": "3ca2057a69b3d46d",
+ "files": {
+  ".claude/miji/staging/archive-openspec/CALLERS.md": "93c3d049994ba6727bcb06f5eb96c4b9999a2f6c1e5947180b3dc06d9a00432c",
+  ".claude/miji/staging/archive-openspec/SPEC.md": "0323064ada1437de5d88f069cbd775f6d2ab8f7a6750f46e3f14eabcf776be93",
+  ".claude/miji/staging/archive-openspec/UNIT.json": "f8af47751f76be46a3395f08a3c2c8dc6a99371db3ef8ad0ccf6cb14db92fe5d",
+  ".claude/skills/openspec-archive-change/SKILL.md": "b302bb093bcf0a2cf50a1072e6ee05d070175142c9d002148dc945d0f45b16dc",
+  ".claude/skills/openspec-bulk-archive-change/SKILL.md": "69f2bbaf1bb1f9dd31dc3d8a90bea5593fb7bc9fce79a5d3ad826856be4e9c3a",
+  ".claude/skills/openspec-continue-change/SKILL.md": "ffe30d270abf04fed8ee572f965860a8c70787ffe4cf7085d290c40ceaaa8de6",
+  ".claude/skills/openspec-explore/SKILL.md": "9ca778e4401254183f0c6b0b9f0eb0d2f682e78ca751a22111075b7b02cfbc72",
+  ".claude/skills/openspec-ff-change/SKILL.md": "78f05800c0a15ac77d5c49c48ecdeaaa5d46870b4207ade35c39cc82b07a2766",
+  ".claude/skills/openspec-new-change/SKILL.md": "f1f2736eeb871b8f9c6b330a5411e60cbee617536836128aaaa19fdce229925f",
+  ".claude/skills/openspec-onboard/SKILL.md": "10e0c081094ca5a96ac8a457ee893d7335992a9c7f74e5a5ab28249a1da18bef",
+  ".claude/skills/openspec-propose/SKILL.md": "5848bcf7d8529bad80409fc2598ffade52cb7c60681edff5d225801d92829756",
+  ".claude/skills/openspec-sync-specs/SKILL.md": "d014f321b3da82b342eeda5b857ed07858d34b22cf83008a8d8fe643ebed5fb1",
+  ".claude/skills/openspec-update-change/SKILL.md": "ae8e0e0b7696ca970e4e9bd59974f0899e13db0143d7a62aad9652fa6badb9a1",
+  ".claude/skills/openspec-verify-change/SKILL.md": "20dfd264eb6d84781f438e102c86b03944c0912def868ccca4a827c18a993e5a",
+  ".claude/skills/openspec/SKILL.md": "8c1deb5fce53f5afe0f3a2511bee59ec9f3ce9bbbc3374c83d44210ae952ea42",
+  ".claude/skills/openspec/references/answers.md": "174dda7f6d39aba332e5bc3ef2b8b9ca6a6410f85890588d75e634d07bf99c28",
+  ".claude/skills/openspec/references/where-things-stand.md": "7abd5d2b62a3818a7a8e920d2207e609150564b7fd9c26043e922463380f8371"
+ },
+ "diffs": [],
+ "title": "Archive: the remaining OpenSpec skills",
+ "built": "2026-12-03T04:31:12Z",
+ "served_at": "2026-12-03T04:31:13.069879Z",
+ "answered_at": "2026-12-03T04:31:15.650173Z"
+}

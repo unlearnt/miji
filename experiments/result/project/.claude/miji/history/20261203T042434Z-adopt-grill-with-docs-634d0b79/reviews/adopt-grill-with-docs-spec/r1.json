@@ -1,0 +1,14 @@
+{
+ "id": "adopt-grill-with-docs-spec",
+ "round": 1,
+ "nonce": "61ef0dfa348a0089",
+ "files": {
+  ".claude/miji/staging/adopt-grill-with-docs/SPEC.md": "b8c7072ee10b457dec612e6aa99920760a1b7b505d7bddc203ec4c12fb751813",
+  ".claude/miji/staging/adopt-grill-with-docs/UNIT.json": "507676bc8e3ced6c8fe3d2cf3c939c69ba10395afd479087bf5dd69611ddc67d"
+ },
+ "diffs": [],
+ "title": "Spec: adopt grill-with-docs as fa-grill-with-docs",
+ "built": "2026-12-03T04:24:08Z",
+ "served_at": "2026-12-03T04:24:08.948745Z",
+ "answered_at": "2026-12-03T04:24:11.667198Z"
+}

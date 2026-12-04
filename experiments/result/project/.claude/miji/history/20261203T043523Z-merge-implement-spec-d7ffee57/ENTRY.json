@@ -1,0 +1,63 @@
+{
+ "format": 1,
+ "entry": "20261203T043523Z-merge-implement-spec-d7ffee57",
+ "id": "merge-implement-spec",
+ "kind": "merge",
+ "state": "complete",
+ "previous": "20261203T043127Z-archive-openspec-6ad4c5ba",
+ "started": "2026-12-03T04:35:23.751319+00:00",
+ "approval": {
+  "kind": "review",
+  "review": "merge-implement-spec-diff",
+  "round": 1,
+  "nonce": "f7c744f5b6b62fa4",
+  "recorded_from": "page",
+  "spec_review": "merge-implement-spec-spec",
+  "spec_round": 2
+ },
+ "added": "fa-implement",
+ "removed": [
+  "fa-implement",
+  "implement-spec"
+ ],
+ "inbox": [],
+ "restore_of": null,
+ "skills_before": {
+  "fa-implement": "8c83e0c53fca589f",
+  "implement-spec": "c50119e1da19b7e6"
+ },
+ "symlink_targets": {},
+ "skills_after": {
+  "fa-implement": "ba21beae41345733"
+ },
+ "edits": [
+  {
+   "path": ".claude/skills/ask-matt/SKILL.md",
+   "before_sha": "e159e299f4869c7414f27777fdaaf6d13459452ae58f12c4648028315c17f9b2",
+   "after_sha": "7daa5798a88cbe8cf014c0f878615e31af39efb6628819baadcbdeb93fc9c47b"
+  },
+  {
+   "path": ".claude/skills/chief-of-staff/SKILL.md",
+   "before_sha": "fa96e4a6d9973bd7c1c8c10aeb0e07f9276e6a070e6479fb2ff5b15a5d6ff69c",
+   "after_sha": "a458b519f81cd39e1795684a6e8a73060efc9d772b3a0477d3b9db290717e922"
+  }
+ ],
+ "touched_before": {
+  "ask-matt": "e5ee0326031c232e",
+  "chief-of-staff": "5708c324fbebb399"
+ },
+ "flow_stage": "build",
+ "steps_done": [
+  "removed the old skills",
+  "placed the new skill",
+  "wrote the edits",
+  "kept the inbox items",
+  "kept the unit",
+  "kept the reviews"
+ ],
+ "completed": "2026-12-03T04:35:23.754981+00:00",
+ "touched_after": {
+  "ask-matt": "a075cf3b3377e680",
+  "chief-of-staff": "b128473c884eabf4"
+ }
+}

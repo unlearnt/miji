@@ -1,0 +1,49 @@
+{
+ "format": 1,
+ "entry": "20261203T041730Z-archive-grill-me-21d04b2d",
+ "id": "archive-grill-me",
+ "kind": "archive",
+ "state": "complete",
+ "previous": null,
+ "started": "2026-12-03T04:17:30.813378+00:00",
+ "approval": {
+  "kind": "review",
+  "review": "archive-grill-me",
+  "round": 1,
+  "nonce": "b10889c0ced8d8b8",
+  "recorded_from": "page"
+ },
+ "added": null,
+ "removed": [
+  "grill-me"
+ ],
+ "inbox": [],
+ "restore_of": null,
+ "skills_before": {
+  "grill-me": "14c292fe16c0aed8"
+ },
+ "symlink_targets": {},
+ "skills_after": {},
+ "edits": [
+  {
+   "path": ".claude/skills/ask-matt/SKILL.md",
+   "before_sha": "1371f5ce005de0992a44b137748bfb960a56948aa9871b405fe9d90b24332e3c",
+   "after_sha": "0d13f43c283b2ffb9a61af6d248aaa5a126cee055ba98955daffccdb9f127b82"
+  }
+ ],
+ "touched_before": {
+  "ask-matt": "70c59ebfe4f83b84"
+ },
+ "steps_done": [
+  "removed the old skills",
+  "placed the new skill",
+  "wrote the edits",
+  "kept the inbox items",
+  "kept the unit",
+  "kept the reviews"
+ ],
+ "completed": "2026-12-03T04:17:30.815937+00:00",
+ "touched_after": {
+  "ask-matt": "c23bbb3f3a85de5b"
+ }
+}

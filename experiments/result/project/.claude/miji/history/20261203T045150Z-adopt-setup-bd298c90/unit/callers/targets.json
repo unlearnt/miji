@@ -1,0 +1,9 @@
+{
+ ".claude/skills/ask-matt/SKILL.md": "8773427be336069c2879b06c22f6310f0859a06d70e5ac02f72cd30978919be9",
+ ".claude/skills/fa-code-review/SKILL.md": "a1ebf4b40189d871df720dd49ff3ec507e76525f5a291a584ba233cd9febc68a",
+ ".claude/skills/fa-implement/references/parallel.md": "c90932e32f8f3d7580c2a1e226fd2e150c4cc808d47d6dad59cf79909a68abf1",
+ ".claude/skills/to-spec/SKILL.md": "dd4834b06a54964acb2ec6345a7ddc4c62470972d9ac045d27968d81848dca65",
+ ".claude/skills/to-tickets/SKILL.md": "8f40b19f63ffd629d2e6eb1b499efa7b74e3f54807ea3e288d96d6ee676e83de",
+ ".claude/skills/triage/SKILL.md": "3c1758dfb3ea1a27c0042330756a538330fd0e7753c0820f7351b76c241edd44",
+ ".claude/skills/wayfinder/SKILL.md": "afbc498f1481c8b969b4a61ea2b5cdc3601b76d7dfea983b2a4877f754d13982"
+}

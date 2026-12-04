@@ -1,0 +1,39 @@
+{
+ "id": "adopt-research-diff",
+ "round": 1,
+ "nonce": "f93db4c247832236",
+ "files": {
+  ".claude/miji/staging/adopt-research/CALLERS.md": "aa94d93dd7c8f8d23875688b77804c3983eed59c611d248d7d0a0f3161728ab1",
+  ".claude/miji/staging/adopt-research/UNIT.json": "d798438814bb36c25726ca80329bdfaabf892d756ea3cc238582067b86d60486",
+  ".claude/skills/research/SKILL.md": "fc701d84da2cc47dc7feaa0e0c0c11e94f87b2358843e5bca512d5a4eb4df10e",
+  ".claude/miji/staging/adopt-research/fa-research/SKILL.md": "bb1ac6e8c9f10a7e276f6779dab18c22b0b42c9d7fec5dd2550713c8e53e834a",
+  ".claude/skills/research/agents/openai.yaml": "9b4c470d63221c1f68f22df70b83e2f12401b317babe0d1b7b5f24a974474d0d",
+  ".claude/miji/staging/adopt-research/fa-research/agents/openai.yaml": "9b4c470d63221c1f68f22df70b83e2f12401b317babe0d1b7b5f24a974474d0d",
+  ".claude/skills/ask-matt/SKILL.md": "4c36b03587d1639fb03cca2f8bdf1a4d663f9d05cd0c9a869a26ead518d8205c",
+  ".claude/miji/staging/adopt-research/edits/.claude/skills/ask-matt/SKILL.md": "38d6b2e76b57ba2d1704206ed99cb848898cf19ae68bf77211ee0fda5ff5d4d2",
+  ".claude/skills/wayfinder/SKILL.md": "ac349b179d31533ccba9bb51fcb7120e7e49dddebe4b45f52eb510e1207e683f",
+  ".claude/miji/staging/adopt-research/edits/.claude/skills/wayfinder/SKILL.md": "56791857d63262b7c4c6763836fecb32db7b45a439bd02531f47a848a0c6eeb2"
+ },
+ "diffs": [
+  [
+   ".claude/skills/research/SKILL.md",
+   ".claude/miji/staging/adopt-research/fa-research/SKILL.md"
+  ],
+  [
+   ".claude/skills/research/agents/openai.yaml",
+   ".claude/miji/staging/adopt-research/fa-research/agents/openai.yaml"
+  ],
+  [
+   ".claude/skills/ask-matt/SKILL.md",
+   ".claude/miji/staging/adopt-research/edits/.claude/skills/ask-matt/SKILL.md"
+  ],
+  [
+   ".claude/skills/wayfinder/SKILL.md",
+   ".claude/miji/staging/adopt-research/edits/.claude/skills/wayfinder/SKILL.md"
+  ]
+ ],
+ "title": "Exact changes: fa-research",
+ "built": "2026-12-03T05:59:06Z",
+ "served_at": "2026-12-03T05:59:06.747250Z",
+ "answered_at": "2026-12-03T05:59:08.174419Z"
+}

@@ -1,0 +1,49 @@
+{
+ "format": 1,
+ "entry": "20261203T044252Z-archive-unfit-d65e3c72",
+ "id": "archive-unfit",
+ "kind": "archive",
+ "state": "complete",
+ "previous": "20261203T043523Z-merge-implement-spec-d7ffee57",
+ "started": "2026-12-03T04:42:52.993887+00:00",
+ "approval": {
+  "kind": "review",
+  "review": "archive-unfit",
+  "round": 1,
+  "nonce": "71061b6f1df25785",
+  "recorded_from": "page"
+ },
+ "added": null,
+ "removed": [
+  "claude-handoff",
+  "chief-of-staff",
+  "scaffold-exercises",
+  "migrate-to-shoehorn",
+  "setup-ts-deep-modules",
+  "setup-pre-commit"
+ ],
+ "inbox": [],
+ "restore_of": null,
+ "skills_before": {
+  "claude-handoff": "169fbd35f3cf8a44",
+  "chief-of-staff": "b128473c884eabf4",
+  "scaffold-exercises": "30b24d603cdb7e0c",
+  "migrate-to-shoehorn": "292b384215d803b5",
+  "setup-ts-deep-modules": "f5e00a15b6051b0b",
+  "setup-pre-commit": "3b77ee3d6c0d69ec"
+ },
+ "symlink_targets": {},
+ "skills_after": {},
+ "edits": [],
+ "touched_before": {},
+ "steps_done": [
+  "removed the old skills",
+  "placed the new skill",
+  "wrote the edits",
+  "kept the inbox items",
+  "kept the unit",
+  "kept the reviews"
+ ],
+ "completed": "2026-12-03T04:42:52.997797+00:00",
+ "touched_after": {}
+}
