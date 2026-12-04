@@ -22,7 +22,8 @@ skills/miji/scripts/            the tool the skills call (Python 3, standard lib
   reviews.py                    review pages, the pending-decisions page, feedback
   runner.py sessions.py results.py cases.py   test cases, test sessions, the results table (miji-refine)
   sources.py transfer.py shape.py             sources, originals, the standard shape, requires
-  catalog.py usage.py log_use.py              catalog facts, usage summary, the usage logger
+  catalog.py catalog_page.py catalog_notes.py catalog facts, the page written whole, the words kept for it
+  usage.py log_use.py                         usage summary, the usage logger
   consent.py observations.py                  the answer about logging; observations and what addresses them
   shown_results.py                            which results a diff page shows, and the copy kept of them
   targets.py target_links.py                  the tools the manual is served to; the links a linked target needs
@@ -56,11 +57,13 @@ experiments/                    trials of miji by hand
 
 A skill's text is what an agent will do in someone else's project, so a change to it needs a reason that can be checked. Name the problem the change fixes and where it was seen; so far every real one has come from trying miji on real skill sets (`experiments/`), and the change is tried there again. State a principle, not a special case for the example that showed the problem. A step that needs a shell command other than miji's own belongs in a script; the suite fails if skill text instructs one.
 
-How miji's own skills get before-and-after evidence the way a project's skills do is an open question. Scenarios with a scripted person were built for it and removed; see `docs/adr/0005`, "miji and its own skills".
+How miji's own skills get evidence beyond trials is an open question. Scenarios with a scripted person were built for it and removed as too costly and fitted to their author's idea of the job; see `docs/adr/0005`, "miji and its own skills", and `docs/adr/0008`.
 
 ## Review
 
-Each piece of work is reviewed by someone who did not write it. The reviewer runs the suite, tries to break what is new, and breaks the code on purpose to see whether the tests notice. Findings are fixed, and the fixes are reviewed.
+Each piece of work is reviewed by someone who did not write it. The reviewer runs the suite and tries to break what is new. Where the change touches the code that puts things live (`apply.py` and what it calls), the reviewer also breaks that code on purpose, a few places at a time in a throwaway copy, to see whether the tests notice.
+
+A review happens when every known finding is resolved, not between fix rounds: build, review, fix everything it found with a test that failed first, then review the result once. Findings at medium or above are fixed before a commit; lower ones are written down and fixed when cheap.
 
 ## Status
 

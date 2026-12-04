@@ -19,7 +19,10 @@ Not released. What miji does today:
 - Merges overlapping skills into one, accounting for every job and rule of each one absorbed.
 - Archives skills, notices a removed skill that came back, and repeats a standing answer for it when the person asked for that.
 - Adopts skills that name each other together, renamed in one batch.
-- Keeps a catalog the person can read, with each skill's origins, what it requires and the flow of stages.
+- Leaves nothing calling a name a unit takes away: every rename rewrites its callers where the name is certainly the skill, shows each rewritten line on the page, and lists the mentions it cannot be sure of for the agent. Renames in the history are applied to a skill when it is staged. Prompted by a trial, where an adopted skill kept calling names that no longer existed.
+- States the first overlap proposal as a guess, and gives a verdict only after following the calls between the skills. Prompted by a trial, where three skills that call each other were judged wrongly from their descriptions.
+- Writes the catalog itself, whole, after every unit, from the history and the skills folder, with each skill's origins, what it requires and the flow of stages; the agent supplies only the words for each skill. Prompted by a trial, where a hand-written entry still said a called skill was pending after it had been adopted.
+- Keeps no path on anyone's machine in anything committed: an origin outside the project is recorded by the kind of place and the folder's name, and a free-text origin holding such a path is refused.
 
 ### Bringing skills in
 
@@ -40,3 +43,4 @@ Not released. What miji does today:
 
 - Installs per project with `install.sh`, which records the installed version and the address it came from; `updates check --miji` says whether a newer release is out.
 - miji's own seven skills are never changed inside a project.
+- A review page built before this version that shows an executable file must be built again once, because the page record now also holds which shown files are executable.

@@ -43,6 +43,6 @@ A rewrite can drop an instruction by accident, so the person sees the transforme
 
 The untouched original of every version miji receives is kept in the history. When an update arrives miji can show exactly what the author changed between two originals, and the transform can be redone if the standard changes.
 
-Programs installed separately are not files miji can organize. The catalog lists them under "Requires": each program, which skills need it, and whether it is installed on this machine.
+Programs installed separately are not files miji can organize. The catalog lists them under "Requires": each program and which skills need it. Whether a program is installed on this machine is not on the page, because the page is committed and that answer differs from one machine to the next; `catalog-data` reports it (see 0009).
 
 A set of skills that an outside tool regenerates will have its transformed copies overwritten by that tool, which is a reason to leave such a set pending.

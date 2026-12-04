@@ -1,6 +1,6 @@
 # The approval check guards against agent mistakes, not a hostile agent
 
-Before anything goes live, miji checks that the person approved the exact version being applied: the approval is tied to one build of the review page, the files shown must be unchanged, and everything written or removed must have been on the page. This stops a careful agent from applying a stale or different version by mistake. It does not stop an agent that sets out to forge an approval, and we accept that, because the approval record is a file and the agent that runs miji can write files.
+Before anything goes live, miji checks that the person approved the exact version being applied: the approval is tied to one build of the review page, the files shown must be unchanged (in content, and in whether each is executable, which is the one permission git keeps), and everything written or removed must have been on the page. This stops a careful agent from applying a stale or different version by mistake. It does not stop an agent that sets out to forge an approval, and we accept that, because the approval record is a file and the agent that runs miji can write files.
 
 ## Considered Options
 

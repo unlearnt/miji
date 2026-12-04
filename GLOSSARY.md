@@ -33,7 +33,7 @@ One change taken through approval as a whole: an adoption, a merge, an improveme
 _Avoid_: change, task, job
 
 **Catalog**:
-The readable page that lists what is in the manual, what is pending, what was archived, and what each skill is for, written for the person rather than the agent. It is kept up to date after every unit.
+The readable page that lists what is in the manual, what is pending, what was archived, and what each skill is for, written for the person rather than the agent. miji writes it whole after every unit, from the history, the skills folder and the flow; the agent supplies only the words for each skill, kept in `catalog-notes.json`. An edit made to it by hand is overwritten.
 _Avoid_: index, inventory, registry
 
 **History**:
@@ -69,7 +69,7 @@ A unit that changes one skill in the manual, whatever prompts it: the person's r
 _Avoid_: fix, tuning, refinement (to refine is to measure, see Refine)
 
 **Refine** (精炼):
-Measuring a skill in test sessions: writing test cases for it, running them, and comparing a waiting change before and after. Done by `miji-refine`, only when the person asks. It never changes a skill, and its results are evidence for the person, never a decision about whether a change goes live.
+Measuring a skill in test sessions: writing test cases for it, running them, and comparing a waiting change before and after. Done by `miji-refine`, only when the person asks. It never changes a skill: a person who says "refine this skill" and means make it better is asking for an improvement. Its results are evidence for the person, never a decision about whether a change goes live.
 _Avoid_: gate, validation, quality check, tuning
 
 **Test case**:

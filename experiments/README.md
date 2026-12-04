@@ -10,7 +10,7 @@ claude            # or your agent tool
 
 Then call the miji skill (`/miji` in Claude Code, `@miji` in OpenCode).
 
-`run.sh` clones [Fission-AI/OpenSpec](https://github.com/Fission-AI/OpenSpec) and [mattpocock/skills](https://github.com/mattpocock/skills), copies every skill from both into a throwaway project, and installs the miji from this checkout into it. Nothing from those repositories is run, and none of it is stored in this repository: `experiments/run/` is ignored by git.
+`run.sh` clones [Fission-AI/OpenSpec](https://github.com/Fission-AI/OpenSpec) and [mattpocock/skills](https://github.com/mattpocock/skills), copies every skill from both into a throwaway project, and installs the miji from this checkout into it. Nothing from those repositories is run. `experiments/run/` is ignored by git; the one copy of their skills kept in this repository is one finished run in `result/`, with their licences.
 
 The project is its own git repository with one starting commit, so `git status` and `git diff` inside it show exactly what miji changed. To start over, delete `experiments/run/` and run the script again.
 
@@ -20,4 +20,6 @@ The trial project sits inside this repository, so an agent working in it could w
 
 ## Results
 
-None yet.
+What one finished run left behind is kept in `result/`, as a one-time copy to look through: 53 skills became 31 in the manual, with the catalog, the changelog and the full history. Its README says when it was run, on what, and what was wrong with it.
+
+That run did not check the limit above; the agent's reads were not audited.

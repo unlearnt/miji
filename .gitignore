@@ -4,6 +4,6 @@ __pycache__/
 
 # the trial project built by experiments/run.sh
 experiments/run/
-# kept copies of finished trials (they hold other people's skills, so they are not committed)
+# kept copies of finished trials (not committed; the one published result is experiments/result/)
 experiments/run-*/
 
