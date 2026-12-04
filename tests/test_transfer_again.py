@@ -1,7 +1,8 @@
 """A folder outside the project transferred again by hand, and folded into its skill as an improvement, replaces the
-origin it was taken from: an outside origin is the same place by its kind of place and folder name, never by the
-key this machine keeps its path under (a new one on every transfer). Also when the transfer again is what `updates
-take` asks for, for an origin transferred on another machine."""
+origin it was taken from: an outside origin is the same place by its kind of place and folder name (and, where this
+machine keeps its path, by the folder that path resolves to); the folder keeps one key however often it is
+transferred. Also when the transfer again is what `updates take` asks for, for an origin transferred on another
+machine."""
 from support import in_layouts
 from test_updates import UpdatesFlow
 

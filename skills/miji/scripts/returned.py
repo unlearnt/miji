@@ -34,7 +34,7 @@ def removals(home):
         found.pop(added, None)
         if r["kind"] not in DECISIONS:
             continue
-        repeated = {x.get("skill") for x in (r.get("approval") or {}).get("returned", []) if isinstance(x, dict)}
+        repeated = repeated_in(entry, r)
         for name, copy in [*((n, f"before/skills/{n}") for n in r.get("removed", [])),
                            *((n, f"before/inbox/{n}") for n in r.get("inbox", []))]:
             digest = r.get("skills_before", {}).get(name) or inbox_digest(entry, copy)
@@ -45,6 +45,17 @@ def removals(home):
                 {"entry": entry.name, "decision": DECISIONS[r["kind"]].format(added), "into": added}
             found[name] = {**first, **last}
     return found
+
+def repeated_in(entry, r):
+    """The skills an entry's approval says it removed again as returned. ENTRY.json is committed, so anyone may have
+    edited it: an approval of another shape stops the command, naming the file."""
+    approval = r.get("approval")
+    found = approval.get("returned", []) if isinstance(approval, dict) else [] if approval is None else None
+    if not isinstance(found, list) or not all(isinstance(x.get("skill"), (str, type(None)))
+                                              for x in found if isinstance(x, dict)):
+        sys.exit(f"{entry / h.ENTRY_FILE}: \"approval\" is an object whose \"returned\" lists {{\"skill\": <name>, ...}}; "
+                 "it holds something else. It is committed: put back the last good version from git.")
+    return {x.get("skill") for x in found if isinstance(x, dict)}
 
 def known_digests(home, name, r):
     """The version last taken out, and each earlier version of it that a unit's edit replaced while it was pending

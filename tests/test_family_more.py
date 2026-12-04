@@ -366,6 +366,47 @@ class Resume(FamilyFlow):
             self.assertIn(needle, p.stderr)
         self.assertNotIn("No staging folder", p.stderr)
 
+    def test_a_batch_stopped_at_its_second_member_has_the_first_on_the_page(self):
+        message = self.apply_in_process_failing_on(2)
+
+        self.assertIn("disk full", message)
+        page = (self.home / "CATALOG.md").read_text(encoding="utf-8")
+        self.assertIn("### fa-alpha-one\n", page)
+        self.assertNotIn("### fa-beta-two\n", page)
+
+    def test_a_render_failure_on_a_stopped_batch_is_reported_and_the_stop_stands(self):
+        (self.home / "CATALOG.md").unlink()  # written by the adoption the family set-up made
+        (self.home / "CATALOG.md").mkdir()
+
+        message = self.apply_in_process_failing_on(2)
+
+        self.assertIn("disk full", message)
+        self.assertIn("The catalog was not written", message)
+        self.assertIn("apply --batch", message)
+        applied = [self.record(e) for e in self.entries() if self.record(e).get("batch") == "fam"]
+        self.assertEqual([(r["added"], r["state"]) for r in applied], [("fa-alpha-one", "complete")])
+
+    def test_malformed_notes_on_a_stopped_batch_are_reported_and_the_stop_stands(self):
+        # Arrange: notes that cannot be read, and the stop message as the batch makes it before any render
+        (self.home / "catalog-notes.json").write_text("{not json", encoding="utf-8")
+        sys.path.insert(0, str(SCRIPTS))
+        import batch as bt
+        made, real = [], bt.stopped
+        spy = lambda *args: made.append(real(*args)) or made[-1]
+
+        # Act
+        with mock.patch.object(bt, "stopped", spy):
+            message = self.apply_in_process_failing_on(2)
+
+        # Assert: the same stop, a string (exit status 1), then the render error on a line of its own
+        self.assertEqual(len(made), 1)
+        stop, _, rest = message.partition("\n" + "The catalog was not written")
+        self.assertEqual(stop, made[0])
+        self.assertIn("disk full", stop)
+        self.assertIn("catalog-notes.json", rest)
+        applied = [self.record(e) for e in self.entries() if self.record(e).get("batch") == "fam"]
+        self.assertEqual([(r["added"], r["state"]) for r in applied], [("fa-alpha-one", "complete")])
+
     def test_members_applied_under_another_approval_are_not_skipped(self):
         self.apply_in_process_failing_on(2)
         entry = next(e for e in self.entries() if self.record(e).get("id") == "fam-fa-alpha-one")

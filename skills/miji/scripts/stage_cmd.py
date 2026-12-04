@@ -61,21 +61,40 @@ def same_as_copy(src, dest, name, mapping=None):
     finally:
         shutil.rmtree(probe, ignore_errors=True)
 
-FIRST = "staged.json"  # callers.STAGED_RECORD; in callers/: an inbox item staged under its own name, as `stage` made it
+FIRST = "staged.json"  # callers.STAGED_RECORD; in callers/: a skill staged under its own name, as `stage` made it
 
-def record_first(stage, src, dest):
+def record_first(stage, src, dest, since=True):
     """The source and the copy, by digest, and which history entries were complete then (as copy.json keeps them for
-    a rename's copy)."""
+    a rename's copy). A skill staged from LIVE (an improvement) is recorded without that moment, so it is never
+    checked for calls renamed since (callers.staged_since)."""
     import caller_edits as ce
     import history as h
     ce.folder(stage).mkdir(parents=True, exist_ok=True)
+    moment = {"since": h.complete_names(Path(stage).parent.parent)} if since else {}
     (ce.folder(stage) / FIRST).write_text(json.dumps({
-        "source_digest": o.skill_digest(src), "copy_digest": o.skill_digest(dest),
-        "since": h.complete_names(Path(stage).parent.parent)}, indent=1), encoding="utf-8")
+        "source_digest": o.skill_digest(src), "copy_digest": o.skill_digest(dest), **moment}, indent=1),
+        encoding="utf-8")
 
-def untouched(stage, src, dest):
-    """True when the source and the staged copy are both as `stage` left them: then a difference from a copy made
-    now comes from the history alone (a skill it calls renamed since), and the copy may be made again."""
+def renamed_only(src, dest, mapping):
+    """True when the staged copy, with the rule's rewrites of `mapping` (the names the history renamed), is what
+    staging `src` makes now: the source changed since only by those renames (a caller edit of a unit applied since)."""
+    if not mapping:
+        return False
+    probe = Path(tempfile.mkdtemp(prefix=".compare-", dir=dest.parent))
+    try:
+        import family as fm
+        import renames as rn
+        shutil.copytree(dest, probe / "then")
+        fm.rewrite_copy(probe / "then", dest.name, None, rn.substitution(mapping), set(mapping))
+        copy_into(src, probe / "now", None, mapping)  # a skill kept under its name: no --as
+        return o.skill_digest(probe / "then") == o.skill_digest(probe / "now")
+    finally:
+        shutil.rmtree(probe, ignore_errors=True)
+
+def untouched(stage, src, dest, mapping=None):
+    """True when the staged copy is as `stage` left it and its source too, or changed since only by the history's
+    renames (`mapping`): then a difference from a copy made now comes from the history alone (a skill it calls
+    renamed since), and the copy may be made again."""
     import caller_edits as ce
     for name in (FIRST, ce.COPY):  # copy.json: a rename's copy, made again since (refresh_copy) or staged earlier
         try:
@@ -87,7 +106,9 @@ def untouched(stage, src, dest):
         same_source = (rec.get("source_digest") == o.skill_digest(src) if name == FIRST else
                        (ce.folder(stage) / ce.SOURCE).is_dir()
                        and ce.contents(src) == ce.contents(ce.folder(stage) / ce.SOURCE))
-        if same_source and rec.get("copy_digest") == o.skill_digest(dest):
+        if rec.get("copy_digest") != o.skill_digest(dest):
+            continue
+        if same_source or (name == FIRST and renamed_only(src, dest, mapping)):
             return True
     return False
 
@@ -170,11 +191,11 @@ def cmd_stage(a):
     refuse_set_aside(home / "staging" / unit)
     refuse_member(home / "staging" / unit)
     mapping = renaming(home, live, skill, name, a.inbox)
-    every = ce.with_history(home, mapping)  # and the names the history renamed: a call to one goes to the live name
+    every = ce.with_history(home, mapping, set() if a.inbox else set(mapping))  # and the names the history renamed: a call to one goes to the live name
     if dest.exists():
         ce.refresh_copy(home / "staging" / unit)  # an untouched copy whose source changed is made again
         same, rewritten = same_as_copy(src, dest, a.as_name, every)
-        copied = not same and untouched(home / "staging" / unit, src, dest)
+        copied = not same and untouched(home / "staging" / unit, src, dest, every)
         if not same and not copied:
             sys.exit(f"{dest} is already staged and differs from {src}: staged work is never overwritten. Carry on "
                      "with it, or remove the unit and start again.")
@@ -186,12 +207,12 @@ def cmd_stage(a):
         copied = True
     if copied and mapping:
         ce.record_copy(home / "staging" / unit, dest, src, mapping)
-    elif copied and a.inbox:  # an inbox item kept under its name: what it was staged from, for `stage` again
-        record_first(home / "staging" / unit, src, dest)
+    elif copied:  # a skill kept under its name (an inbox item, or an improvement): what it was staged from
+        record_first(home / "staging" / unit, src, dest, since=a.inbox)
     import cases
     out = {"staged": str(dest), "copied": copied, **({"leftovers": found} if (found := cases.leftovers(dest)) else {}),
            **({"rewritten": rewritten} if rewritten and not mapping else {}),
-           **({"calls_to_gone": gone} if (gone := ce.calls_to_gone(home, dest, dest.name)) else {})}
+           **({"calls_to_gone": gone} if (gone := ce.calls_to_gone(home, dest, dest.name, {dest.name})) else {})}
     if mapping:  # a rename: its callers are rewritten as edits of this unit, as a family's are
         out = {**out, **callers_of_rename(home, live, unit, mapping, [] if a.inbox else [skill], dest, rewritten)}
     print(json.dumps(out, indent=1, ensure_ascii=False))

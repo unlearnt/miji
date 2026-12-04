@@ -12,7 +12,8 @@ A name is rewritten only where the mention is certainly the skill, by zone:
   cd, folder, ...) on the line, bare or alone in backticks, after a word that invokes it (run, use, type, call,
   invoke, try, via, optionally "the"; or used, called, invoked or run by; a list such as "use /a, `/b` or /c"
   counts whole) and then followed by the end of the sentence, punctuation or a word such as "to", "and" or
-  "first"; in backticks also as the whole of a list item, heading or table cell, in bold at the start of one
+  "first"; in backticks also as the whole of a list item, heading or table cell (sentence punctuation other than a
+  colon after it allowed), in bold at the start of one
   (`- **`/name`** does ...`), or named a command or skill ("the `/name` command"); a name of several parts alone
   in backticks anywhere unless a route word (at, page, route, endpoint, URL, browser) is next to it; "the <name> skill" and
   "`<name>` skill"; for a name of several parts, "`<name>`"; a name in quotes or backticks given to the Skill
@@ -58,6 +59,8 @@ NOT_AFTER_COMMAND = re.compile(r"[/{=\w-]|\.\w|:(?!\s|$)")  # a path, a file nam
 # a backticked `/name` that is the whole of a list item, a heading or a table cell; or named a command on the line
 WHOLE_ITEM = re.compile(r"\s*(?:[-*+]|\d+[.)]|#+)\s+`/$")
 CELL_START = re.compile(r"(?:^|\|)\s*`/$")
+CLOSES = r"[.,;!?)\]\"']*"  # sentence punctuation that may end such an item or cell, as a space may; never a
+# colon, which is how routes and paths are listed ("- `/build`: the output folder")
 BOLD_START = re.compile(r"\s*(?:(?:[-*+]|\d+[.)])\s+|\|\s*)\*\*`/$")  # - **`/name`** goes on to say what it does
 NAMED_COMMAND_BEFORE = re.compile(r"(?i)\bcommand\s+`/$")
 NAMED_COMMAND_AFTER = re.compile(r"(?i)`\s+(?:command|skill)\b")
@@ -130,8 +133,8 @@ def ticked_command(before, after):
     it (followed as a bare form is), the whole of a list item, heading or table cell, or named a command."""
     rest = after[1:]
     return ((INVOKED.search(before) is not None and INVOKED_END.match(rest) is not None)
-            or (WHOLE_ITEM.fullmatch(before) is not None and not rest.strip())
-            or (CELL_START.fullmatch(before) is not None and re.match(r"\s*\|", rest) is not None)
+            or (WHOLE_ITEM.fullmatch(before) is not None and re.fullmatch(CLOSES + r"\s*", rest) is not None)
+            or (CELL_START.fullmatch(before) is not None and re.match(CLOSES + r"\s*\|", rest) is not None)
             or (BOLD_START.fullmatch(before) is not None and rest.startswith("**"))
             or NAMED_COMMAND_BEFORE.search(before) is not None or NAMED_COMMAND_AFTER.match(after) is not None)
 

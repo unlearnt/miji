@@ -94,3 +94,16 @@ class NoAbsolutePaths(Sandbox):
         checked = self.ok("updates", "check", "--home", self.home, "--live", self.live)["local"]
         self.assertEqual({r["skill"]: r["status"] for r in checked},
                          {"fa-tdd": "unchanged", "fa-lint": "unchanged", "fa-mine": "unchanged"})
+
+    def test_an_origin_given_as_text_that_names_a_folder_here_is_refused(self):
+        # Arrange
+        write(self.root / "elsewhere" / "lint" / "SKILL.md", skill_md("lint", "Lint it.\n"))
+
+        # Act
+        p = self.tool("transfer", "--home", self.home, "--source", self.root / "elsewhere" / "lint",
+                      "--origin", f"copied from {self.fake_home}/Downloads/lint")
+
+        # Assert
+        self.assertNotEqual(p.returncode, 0)
+        self.assertFalse((self.home / "inbox").exists())
+        self.assert_clean()

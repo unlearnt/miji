@@ -115,22 +115,23 @@ def first_word(line):
         return None
     return w if PROGRAM.match(w) and not FILE_LIKE.search(w) else None
 
-def commands_in(line, trusted):
+def commands_in(line, trusted, look_on_path=True):
     """The program each command of a line starts with. A line from a shell code fence is a command line; one
-    from a code span or an unlabelled fence counts only where it looks like a command or names an installed
-    program that is not also an ordinary word."""
+    from a code span or an unlabelled fence counts only where it looks like a command or, with LOOK_ON_PATH, names
+    an installed program that is not also an ordinary word."""
     found = set()
     for segment in SEGMENTS.split(line):
         w = first_word(segment)
         if w and (trusted or COMMAND_SHAPED.search(segment.strip()) or
-                  (shutil.which(w) and w not in PROSE_WORDS)):
+                  (look_on_path and shutil.which(w) and w not in PROSE_WORDS)):
             found.add(w)
     return found
 
-def requires_of(skill):
+def requires_of(skill, look_on_path=True):
     """Outside programs a skill appears to call: `allowed-tools: Bash(x...)` and `compatibility:` in its
     frontmatter, and the first word of command lines in code spans and shell code fences, without shell built-ins
-    and the skill's own scripts. A heuristic: detected, check each."""
+    and the skill's own scripts. A heuristic: detected, check each. Without LOOK_ON_PATH, nothing depends on what
+    is installed on this machine."""
     found = set()
     for p in (q for q in o.unlinked_files_of(skill) if q.suffix.lower() == ".md"):
         text = p.read_text(encoding="utf-8", errors="replace")
@@ -139,10 +140,10 @@ def requires_of(skill):
         found |= {w for w in re.findall(r"`([A-Za-z][\w.+-]*)`", str(meta.get("compatibility", ""))) if PROGRAM.match(w)}
         for lang, block in re.findall(r"```([\w-]*)\n(.*?)```", text, re.S):
             if lang.lower() in SHELL_FENCES:
-                found |= {w for line in block.splitlines() for w in commands_in(line, trusted=bool(lang))}
+                found |= {w for line in block.splitlines() for w in commands_in(line, bool(lang), look_on_path)}
         for span in re.findall(r"(?<!`)`([^`\n]+)`(?!`)", re.sub(r"```.*?```", "", text, flags=re.S)):
             if " " in span.strip():
-                found |= commands_in(span, trusted=False)
+                found |= commands_in(span, False, look_on_path)
     return sorted(found)
 
 def cmd_requires(a):

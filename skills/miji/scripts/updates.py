@@ -268,7 +268,7 @@ def take_local(home, origin):
     o.refuse_source_paths(home, [found])
     dest = home / "inbox" / origin["item"]
     dest.parent.mkdir(parents=True, exist_ok=True)
-    t.build_transfer(found, dest, t.origin_record(o.LOCAL_ORIGIN, given, found, home))
+    t.build_transfer(found, dest, *t.origin_record(o.LOCAL_ORIGIN, given, found, home))
     return ""
 
 def cmd_take(a):

@@ -34,7 +34,7 @@ These hold here and in every companion.
 
 Count only an answer the person actually gave; never infer approval from silence. `apply` checks the approvals and files it can see (listed in `references/review-and-apply.md`, Apply). What it cannot see is yours to hold: that a yes was really given, and to what; the overlap verdict; and the risk screen. If it refuses, fix what its message names; never do its steps by hand.
 
-**3. The manual stays readable.** The catalog is how the person knows what their manual contains. A run is not finished until the catalog and the changelog show what changed and you have told the person where to read them.
+**3. The manual stays readable.** The catalog is how the person knows what their manual contains. miji writes the catalog; a run is not finished until every skill there has its lines, the changelog shows what changed, and you have told the person where to read them.
 
 ## Words used here
 
@@ -68,21 +68,21 @@ Never create, change or delete anything under `~/.claude/`, `~/.config/opencode/
 
 ## A quick question is not a run
 
-When the person only asks what skills the project has, or what one is for, answer from `MIJIDIR/CATALOG.md` (or the scan) and stop.
+When the person only asks what skills the project has, or what one is for, run `PY TOOL catalog --home MIJIDIR --live LIVE`, answer from the page it writes (or the scan), and stop.
 
 ## What a run does
 
 A run rechecks what changed since the last record, proposes units, and does the ones the person picks.
 
 1. **Report** briefly: two or three lines of what was found (numbers from `counts`), then the groups (step 3) as a short list, then one question with your recommendation. Detail on a group only when the person asks or picks it. The first time you use one of miji's words with the person, say what it means in plain words (the manual: the skills you have reviewed and adopted through miji; pending: in the project but not reviewed yet; a unit: one change you approve as a whole; the `fa-` prefix: the start of every name in your manual, so it never clashes with a same-named skill in another folder; the flow: the stages your work goes through, with the skill that does each; an observation: a one-line note, kept on this machine, that a skill did badly), and prefer plain descriptions to internal names such as "full path" or "risk screen". If nothing is pending and nothing changed, say so, point to the catalog, and stop.
-2. **Sort the candidates from names and descriptions only**, by the stage of the flow each belongs to and the job it does, never by how few references it has. A new skill is placed on the flow before anything else is decided about it. A pending skill is checked the first time it is proposed and again whenever it changes; one with no "checked <date>" note in the catalog's Pending section counts as not yet checked; so is a manual skill that changed. Compare each against the manual and against the other pending skills, and group them: "these name each other", "these look alike", "these look simple". The manual's skills against each other only when the person asks for a full check, or states a goal for the whole manual (such as "one flow"): then run the whole-manual check (`references/flow.md`) without being asked again.
+2. **Sort the candidates from names and descriptions only**, by the stage of the flow each belongs to and the job it does, never by how few references it has. A new skill is placed on the flow before anything else is decided about it. A pending skill is checked the first time it is proposed and again whenever it changes; one that `catalog` lists under `not_checked` counts as not yet checked; so is a manual skill that changed. Compare each against the manual and against the other pending skills, and group them: "these name each other", "these look alike", "these look simple". The manual's skills against each other only when the person asks for a full check, or states a goal for the whole manual (such as "one flow"): then run the whole-manual check (`references/flow.md`) without being asked again.
 3. **Show the groups**, saying they are a guess from names and descriptions: no verdict, no unit, nothing about what is renamed or removed. The person picks a group.
 4. **Gather the evidence** for that group (Overlap check), then give the verdicts and propose the units they lead to, each with what it renames or removes and which names the person types change. When a proposed change is large, or the skill has open observations, you may say in one sentence that `miji-refine` can test it before and after if they ask; never start it, and never ask about tests otherwise. Pending skills that name each other and stay apart are adopted together, as one family on one page (`references/family.md`). For each picked skill outside the manual, run `PY TOOL shape --skill <folder>` first; one out of shape goes to `miji-transform` before anything else, except a family: adopt it by rename first, then transform each member as an improvement. Run the risk screen; if a pick turns out not to be simple, say so and offer the full path or leaving it pending. Take each chosen unit through its path, one at a time. The rest stays pending, listed in the catalog.
-5. **Update the catalog and the changelog, and record** (rule 3).
+5. **Write the catalog's lines and the changelog, and record** (rule 3).
 
 Special cases:
 - A pending skill that is not `editable` (a `link_kind`: a symbolic link, a submodule, a skill inside another repository) cannot be edited in place: `references/simple-adoption.md`, Linked skills, says what to do with each kind and what to tell the person.
-- A manual skill that was changed by hand (`changed`) or has gone (`removed`, `in_manual: true`): record it with `PY TOOL observe --home MIJIDIR --live LIVE --skill <name>`, which adds an `observed` entry to the history. Then check it still meets the standard (out of shape: `miji-transform`), update the catalog, write a changelog file named after the entry, and propose a unit if the edit created an overlap or broke a must-fix rule.
+- A manual skill that was changed by hand (`changed`) or has gone (`removed`, `in_manual: true`): record it with `PY TOOL observe --home MIJIDIR --live LIVE --skill <name>`, which adds an `observed` entry to the history. Then check it still meets the standard (out of shape: `miji-transform`), write the catalog lines it asks for, write a changelog file named after the entry, and propose a unit if the edit created an overlap or broke a must-fix rule.
 - Restore: nothing is undone; what comes back is a new unit of kind `restore`, on a yes if it is a whole skill exactly as an approved unit left it, otherwise through both reviews (`references/restore.md`).
 - Usage logging: each editable live skill other than miji's own carries one marked line after its frontmatter that logs each use and says when to record an observation. Keep it when rewriting a skill. When an editable live skill lacks it while others have it, run `PY TOOL stamp --live LIVE`; if `stamp` skips the skill, tell the person why once. miji's own seven are not stamped, but when one does badly, record it by hand as `references/observations.md` says: problems with miji itself are worth recording too.
 - Updates: a run never checks origins for something newer; only when the person asks, `PY TOOL updates check --home MIJIDIR --live LIVE` says which origins have, and `updates take` brings one into the inbox. An update is transformed, the person sees what its author changed, and it is folded into the skill as an improvement; each origin of a merged skill is checked and taken separately (`references/updates.md`).
@@ -108,7 +108,7 @@ For the skills of the picked group, against each other and against the two or th
 - Nothing in it contradicts the project's instructions files or another skill in the manual.
 - Its paths, commands and file names exist in this project.
 
-**Note as a suggestion, do not change** (list them in the catalog or spec): a description much over a hundred words (unless it is long because it carries instructions, which is a risk below); a body well over about 500 lines without `references/`; instructions that shout MUST instead of giving the reason; repetition of what another skill already says. Change only what this standard or the person's decisions call for; do not rewrite a skill's voice or approach for taste.
+**Note as a suggestion, do not change** (list them in the spec, or in a pending skill's check note): a description much over a hundred words (unless it is long because it carries instructions, which is a risk below); a body well over about 500 lines without `references/`; instructions that shout MUST instead of giving the reason; repetition of what another skill already says. Change only what this standard or the person's decisions call for; do not rewrite a skill's voice or approach for taste.
 
 ## Simple adoption
 
@@ -138,7 +138,7 @@ For a merge, an improvement, an adoption with changes, a new skill, or a restore
 
 ## Catalog, changelog, recording
 
-`MIJIDIR/CATALOG.md` answers, in plain language, "what do I have and what is it for?"; `MIJIDIR/changelog/` holds one readable file per history entry (a simple adoption gets one line in its index instead). Read `references/records.md` before writing either; take each entry's facts from `PY TOOL catalog-data --home MIJIDIR --live LIVE`.
+`MIJIDIR/CATALOG.md` answers, in plain language, "what do I have and what is it for?"; miji writes it, and you give each skill its lines. `MIJIDIR/changelog/` holds one readable file per history entry (a simple adoption gets one line in its index instead). Read `references/records.md` before writing either.
 
 After every applied unit, record the state so the next run reports only what changed since (never while a unit is half applied):
 
@@ -146,7 +146,7 @@ After every applied unit, record the state so the next run reports only what cha
 PY TOOL scan --home MIJIDIR --live LIVE --record
 ```
 
-In a shared repository, what is committed is `FORMAT`, `sources.json`, `flow.json`, `standing.json`, `targets.json`, the history, the catalog, the changelog and the inbox. The rest ignores itself: `local/` (the usage log, observations, the cache), `reviews/` and `staging/` each hold their own `.gitignore`. Commit only if the person asks. Without git, the history in MIJIDIR is the only record; say so.
+In a shared repository, what is committed is `FORMAT`, `sources.json`, `flow.json`, `standing.json`, `targets.json`, `catalog-notes.json`, the history, the catalog, the changelog and the inbox. The rest ignores itself: `local/` (the usage log, observations, the cache), `reviews/` and `staging/` each hold their own `.gitignore`. Commit only if the person asks. Without git, the history in MIJIDIR is the only record; say so.
 
 ## Finishing a run
 
@@ -158,7 +158,7 @@ Then, if `logging.asked` is false, ask about usage logging, once per machine, as
 
 | File | What it is |
 | --- | --- |
-| `scripts/organizer.py` | TOOL. Commands: `scan`, `review`, `feedback`, `apply`, `history`, `restore`, `observe`, `migrate`, `discover`, `transfer`, `stamp`, `logging`, `usage`, `observations`, `rubric`, `candidates`, `reviews`, `catalog-data`, `origins`, `updates`, `target`, `source`, `original-diff`, `shape`, `requires`, `flow`, `standing`, `family`, `callers` (the other scripts beside it hold most of them) |
+| `scripts/organizer.py` | TOOL. Commands: `scan`, `review`, `feedback`, `apply`, `history`, `restore`, `observe`, `migrate`, `discover`, `transfer`, `stamp`, `logging`, `usage`, `observations`, `rubric`, `candidates`, `reviews`, `catalog`, `catalog-note`, `catalog-data`, `origins`, `updates`, `target`, `source`, `original-diff`, `shape`, `requires`, `flow`, `standing`, `family`, `callers` (the other scripts beside it hold most of them) |
 | `scripts/log_use.py` | Appends one line to the usage log, or with `--note` one observation; run by the logging line |
 | `references/observations.md` | Asking about usage logging; observations: reporting them, addressing them in an improvement. Read before asking about logging, or when a skill has observations |
 | `references/review-and-apply.md`, `restore.md` | The spec, the review pages and applying, read when a unit reaches a review; a restore |

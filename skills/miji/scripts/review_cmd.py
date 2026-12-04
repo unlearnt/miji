@@ -1,7 +1,7 @@
 """miji review: build one review page, and optionally serve it until the person answers. Python 3 stdlib only.
 
 Imported by organizer.py, which provides the `review` command. Each page records the sha256 of every file it
-showed, so `apply` can tell whether anything changed after the person saw it.
+showed, and which of them are executable, so `apply` can tell whether anything changed after the person saw it.
 """
 import argparse, difflib, json, os, secrets, sys, time, webbrowser
 from datetime import datetime, timezone
@@ -9,8 +9,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from organizer import (DEFAULT_WAIT_SECONDS, IDLE_SOCKET_SECONDS, MAX_FEEDBACK_BYTES, NONCE_BYTES,
-                       SECONDS_PER_MINUTE, file_sha, is_under, note_times, now_stamp, project_of, record_path,
-                       refuse_source_paths, render, review_dir, review_id, round_number, same_folder)
+                       SECONDS_PER_MINUTE, file_sha, is_executable, is_under, note_times, now_stamp, project_of,
+                       record_path, refuse_source_paths, render, review_dir, review_id, round_number, same_folder)
 
 class ReviewItem(argparse.Action):
     """Collect --doc/--diff/--added/--removed in command-line order, tagged with their kind (the option's const)."""
@@ -48,16 +48,17 @@ RENDER = {"doc": lambda t: plain_lines(t[0]), "diff": lambda t: diff_lines(t[0],
           "added": lambda t: diff_lines("", t[0]), "removed": lambda t: diff_lines(t[0], "")}
 
 def build_docs(items, project):
-    """The page's documents, the sha256 of every file shown, so apply can tell if one changed afterwards, and
-    each pair shown as a diff (old, new)."""
-    docs, shown, diffs = [], {}, []
+    """The page's documents, the sha256 of every file shown and which of them are executable, so apply can tell if
+    one changed afterwards, and each pair shown as a diff (old, new)."""
+    docs, shown, executable, diffs = [], {}, set(), []
     for kind, label, *paths in items:
         files = [must_exist(p, f"--{kind}") for p in paths]
         shown.update({record_path(f, project): file_sha(f) for f in files})
+        executable.update(record_path(f, project) for f in files if is_executable(f))
         docs.append({"label": label, "lines": RENDER[kind]([file_text(f) for f in files])})
         if kind == "diff":
             diffs.append([record_path(f, project) for f in files])
-    return docs, shown, diffs
+    return docs, shown, sorted(executable), diffs
 
 def announce(url, timeout, should_open):
     print(f"Review page, waiting up to {timeout // SECONDS_PER_MINUTE} min for the person to submit: {url}", flush=True)
@@ -211,7 +212,7 @@ def cmd_review(a):
     shown_paths = [p for _, _, *paths in a.items or [] for p in paths] + ([a.changes] if a.changes else [])
     refuse_source_paths(home, shown_paths)
     refuse_linked_paths(shown_paths, home)
-    docs, shown, diffs = build_docs(a.items or [], project_of(home))
+    docs, shown, executable, diffs = build_docs(a.items or [], project_of(home))
     changes = []
     if a.changes:
         try:
@@ -225,8 +226,8 @@ def cmd_review(a):
     out.parent.mkdir(parents=True, exist_ok=True)
     out.with_suffix(".feedback.txt").unlink(missing_ok=True)  # feedback on an earlier build of this round is void
     out.write_text(render(data), encoding="utf-8")
-    record = {"id": rid, "round": a.round, "nonce": nonce, "files": shown, "diffs": diffs, "title": a.title,
-              "built": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    record = {"id": rid, "round": a.round, "nonce": nonce, "files": shown, "executable": executable, "diffs": diffs,
+              "title": a.title, "built": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
               **({"batch": a.batch} if a.batch else {}), **({"ignored_notice": ignored} if ignored else {})}
     out.with_suffix(".json").write_text(json.dumps(record, indent=1), encoding="utf-8")
     import shown_results as sr

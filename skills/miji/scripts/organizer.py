@@ -234,6 +234,10 @@ def now_stamp():
 def file_sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
 
+def is_executable(path):
+    """The one mode bit git keeps (the owner's execute bit); the others differ between machines."""
+    return path.is_file() and bool(path.stat().st_mode & stat.S_IXUSR)
+
 def digest(folder):
     h = hashlib.sha256()
     for p in files_of(folder):

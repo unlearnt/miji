@@ -5,7 +5,8 @@ the inbox items it used up with their origin records, and the skills it took out
 A skill's origins are one per skill that went into it:
   source      a skill taken from a source: its name, address, path in it, the commit taken, the license's first line
   local       a folder on this machine it was transferred from, with the digest of that folder when it was taken:
-              inside the project by its path, outside it by the kind of place and the folder's name only
+              inside the project by its path, outside it by the kind of place and the folder's name only (its
+              path is kept on this machine alone, under one key per folder however often it is transferred)
   draft       written with the person (miji-forge)
   in-project  a skill already in the project, adopted where it was
   other       an origin record that names something else (a `--origin` text), or no record at all
@@ -76,8 +77,8 @@ def identity(origin):
 
 def same_place(home, a, b):
     """Two origins are the same place by identity; two folders outside the project whose paths this machine keeps
-    (both keys known here) only when those paths are equal too. A key this machine does not know is a teammate's
-    transfer: the kind of place and folder name are all there is."""
+    (both keys known here) only when they resolve to the same folder too, whatever link each was given through. A
+    key this machine does not know is a teammate's transfer: the kind of place and folder name are all there is."""
     key = identity(a)
     if key is None or identity(b) != key:
         return False
@@ -85,7 +86,7 @@ def same_place(home, a, b):
         return True
     import transfer as t
     kept = [t.local_place(home, x["local_key"]) for x in (a, b)]
-    return None in kept or kept[0] == kept[1]
+    return None in kept or kept[0][0] == kept[1][0]  # the resolved folder; the path as given may be another link
 
 def with_update(home, origins, new):
     """`origins` with `new` in place of the one origin it updates: the one it names as replaced, else the first of

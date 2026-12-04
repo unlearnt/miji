@@ -35,60 +35,16 @@ To see what the history holds, `PY TOOL history --home MIJIDIR` lists entries ne
 
 ## The catalog
 
-`MIJIDIR/CATALOG.md` is for a person skimming to answer "what do I have and what is it for?". The agent already gets every skill's description at startup, so the catalog adds nothing for it; write for the human, in plain language, not by pasting descriptions.
+`MIJIDIR/CATALOG.md` answers, for a person skimming, "what do I have and what is it for?". `apply` writes it whole after every unit and batch (one that stops part way too), and `observe` after recording a hand change, from the history, the live files, the flow and `MIJIDIR/catalog-notes.json` (committed); `PY TOOL catalog --home MIJIDIR --live LIVE` writes it again. You never edit the page: a hand edit is overwritten by the next render. A skill whose folder was removed by hand and not yet recorded shows a "Missing" line in its entry, in place of what it includes, and is left out of the header's count.
 
-A simple adoption gets one line in the changelog index (`changelog/README.md`) and a catalog entry with the skill's name, one sentence on what it is for, two requests that bring it in, and where it came from. Update only the catalog entries that changed, and keep its groups stable.
+You supply only the words a script cannot know, with `catalog-note`, which renders the page again. Write for the person, in plain language, not by pasting descriptions. Act on what `apply` and `observe` print under `catalog` (and `catalog` or `catalog-note` print):
 
-Its facts come from the tool, never from memory: run `PY TOOL catalog-data --home MIJIDIR --live LIVE`, which prints for each skill in the manual what it was adopted or merged from, its recorded origin, its history entry, when it last changed, which other skills it names, and any name it uses as a name (marked as one, as a rename reads it) that no longer exists, listed as possibly stale. Take **Origin**, **Last changed** and the cross-references from it, check each possibly stale name, and fix those that are (in the skill through a unit, or in the catalog). Write only the **For** and **Use it by saying** lines yourself.
+- `needs_lines` (a new skill) and `reread` (changed since its note): read the skill, then `PY TOOL catalog-note --home MIJIDIR --live LIVE --skill <name> --for "<one sentence on what it does for you>" --say "<two or three requests that bring it in>" --group "<group>"`. Choose groups from what the skills do and keep them stable; `--groups <group> …` sets their order.
+- `not_checked`: pending skills not checked since they last changed. Once a run has proposed one, note what you found: `--pending <name> --checked "likely simple"` (or `"overlaps <name>"`, plus any suggestion).
+- `possibly_stale`: names a skill uses that no longer exist. Check each, and fix one that is through a unit.
+- `error`: the page was not written; fix what it names and run `catalog`.
 
-```markdown
-# Skills catalog
-Updated YYYY-MM-DD · N skills in your manual · pending: P · archived: K   (numbers from the scan's `counts`; miji's own tools are not counted)
-
-How to change this manual: install or copy a skill into `<LIVE, e.g. .claude/skills/>` and call the miji skill the way your tool calls skills (`/miji` in Claude Code, `@miji` in OpenCode); ask to "transfer a skill from my personal skills" (miji-transfer); ask to "create a new skill" (miji-forge); ask to "cleanse unused skills" (miji-cleanse); or ask to "cultivate my most-used skills" (miji-cultivate). Every change is listed in `changelog/README.md`.
-
-## <Group, e.g. Writing>
-### fa-skill-name
-- **For:** one sentence on what it does for you
-- **Use it by saying:** two or three example requests that trigger it
-- **Includes:** scripts or reference files worth knowing about, or "instructions only"
-- **Origin:** adopted from <old name>, installed from <where> / transferred from your personal `<name>` / taken from <address> at <commit>, first line of the license file: <license_line, or "no license file"> / merged from A + B / improved with <URL> / written with you through miji-forge (see changelog <entry name>)
-- **Last changed:** YYYY-MM-DD
-- **Note:** only for a skill adopted with a risk the person accepted: the risk, as named in the question
-
-## Flow
-The stages in order, from catalog-data's `flow` (never by hand): for each stage its name, the line on what happens there, and the skill that does it; a stage kept with two skills, with the person's reason; a stage with none, marked as a gap. Then the skills on `support`. Leave the section out while the project has no flow.
-
-| Stage | What happens | Skill |
-| --- | --- | --- |
-| Plan | Agree what to build | fa-plan |
-| Build | Write the code test-first | fa-tdd |
-| Review | — (gap) | |
-
-Support: fa-git-guard
-
-## Overlaps to watch
-Pairs that are close but deliberately kept separate, with the reason.
-
-## Pending
-Skills in the project that have not been through miji, live or in the inbox, whether each is active, and the suggestions noted for any of them. Each carries the note `checked <date>: likely simple | overlaps <name>` once a run has proposed it; one without a note has not been checked yet. Pending is a normal state; list them, do not chase them. Include a warning for any with a same-name entry that the person's tool loads instead (see `platforms.md`).
-
-## Not adopted
-Linked skills the person chose to keep following their original, and git submodules, with the reason. Also a regenerated set left pending on purpose, with the reason.
-
-## Archived
-Each skill taken out of use: when, why (merged away, cleansed as unused, replaced), and the history entry to restore it from.
-
-## Not managed here
-Skills in the project's other skills folders (`elsewhere_in_project`), listed by name only.
-
-## Requires
-<each outside program in catalog-data's top-level `requires` (detected, check each)>: needed by <its `skills`>; installed here: <its `installed`, yes / no>
-## miji's own tools
-`miji`, `miji-transfer`, `miji-transform`, `miji-forge`, `miji-cultivate`, `miji-cleanse`, `miji-refine`: the skills that keep this catalog. Not part of your manual.
-```
-
-Choose groups from what the skills actually do, and keep them stable between runs so the doc does not reshuffle every time. Update only the entries that changed.
+When they arise: `--overlap <skill> <skill> --reason "<why they stay apart>"`; `--archived <name> --reason "<why>"` when "archived" or "merged into" is not the whole reason; `--not-adopted <name> --reason "<why>"` for a pending skill kept out on purpose (a linked skill following its original, a git submodule, a regenerated set left pending).
 
 ## Changelog
 

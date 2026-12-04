@@ -163,14 +163,15 @@ def checked_plans(home, plans):
     """The units the check applies to: all but an archive of skills the history shows came back."""
     return [p for p in plans if not really_returned(home, p)]
 
-def refusal(must, mapping, where):
+def refusal(must, mapping, where, stage):
     instead = lambda n: f"now {mapping[n]}" if mapping[n] else "gone"
     names = ", ".join(f"{n} ({instead(n)})" for n in sorted({c["name"] for c in must}))
     lines = [f"  {c['file']} line {c['line']}: {c.get('text', '')} ({c['name']})" for c in must[:SHOWN]]
     more = [f"  and {len(must) - SHOWN} more"] if len(must) > SHOWN else []
     renamed = any(mapping[c["name"]] for c in must)
-    how = (f"Run `callers --id {where}`, which rewrites each call to the name that replaces it, and show the edits. "
-           if renamed else "")
+    import caller_edits as ce
+    how = (ce.callers_step(stage, f"Run `callers --id {where}`, which rewrites each call to the name that replaces "
+                           "it, and show the edits.") + " " if renamed else "")
     return "\n".join([f"{where} takes away the name {names}, and these lines would still call it:", *lines, *more,
                       f"{how}For a name nothing replaces (an archive), stage an edit at that path under the unit's "
                       "edits/ that calls the skill to use instead, or change the staged skill. If the person accepts "
@@ -269,14 +270,17 @@ def check(home, live_dir, project, plans, where):
     these units take away is left and not accepted; otherwise {"accepted": [...], "left": [listed lines]} for the
     history entry ({} when there is nothing to record)."""
     refuse_stale(home, plans, project, where)
+    import caller_edits as ce
+    stage = plans[0]["stage"]  # a family's members name one batch
     plans = checked_plans(home, plans)
     gone = gone_names(home, live_dir) - {p["new"].name for p in plans if p["new"]}  # a name a unit puts live again
     back = gained(plans, {n: None for n in gone}, live_dir) if gone else []
     if back:
         sys.exit(f"{where} would bring back calls to names a unit took away: "
                  + "; ".join(f"{name} in {path}" for path, name in back)
-                 + f". Run `callers --id {where}` to stage a rename's rewrites again from the live files; an edit you "
-                 "staged by hand, write again from the live file. Then show the new edits.")
+                 + ". " + ce.callers_step(stage, f"Run `callers --id {where}` to stage a rename's rewrites again from "
+                                          "the live files; an edit you staged by hand, write again from the live "
+                                          "file. Then show the new edits."))
     mapping = vanished(live_dir, plans) if plans else {}
     accepted = accepted_of(plans)
     stray = sorted({x["name"] for x in accepted} - set(mapping))
@@ -289,7 +293,7 @@ def check(home, live_dir, project, plans, where):
     names = {x["name"] for x in accepted}
     must = [c for c in calls if c["why"] is None and c["name"] not in names]
     if must:
-        sys.exit(refusal(must, mapping, where))
+        sys.exit(refusal(must, mapping, where, stage))
     listed = [c for c in calls if c["why"] is not None]
     return {k: v for k, v in (("accepted", accepted), ("left", listed)) if v}
 

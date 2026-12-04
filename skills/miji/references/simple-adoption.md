@@ -17,7 +17,7 @@ The verdict follows from the evidence (three requests each skill answers, with t
 
 When neither skill of a pair is in the manual yet, the same table applies: pending skills that are `partial` or `supersedes` become one new skill through a merge of both, not two adoptions.
 
-A merge must not change what a skill does for callers outside the unit. When it would (other skills call the one being merged and rely on what it does now), do not merge: adopt both and say why. If the two sit on one stage of the flow, the person's reason for keeping both is asked and recorded as `flow.md` says (`flow keep-two`), and that records the overlap; otherwise a note in the catalog does. When a unit renames or removes skills, tell the person which names they type change or go away, and what to type instead.
+A merge must not change what a skill does for callers outside the unit. When it would (other skills call the one being merged and rely on what it does now), do not merge: adopt both and say why. If the two sit on one stage of the flow, the person's reason for keeping both is asked and recorded as `flow.md` says (`flow keep-two`), and that records the overlap; otherwise `catalog-note --overlap` does. When a unit renames or removes skills, tell the person which names they type change or go away, and what to type instead.
 
 ## Overlap evidence
 
@@ -48,7 +48,7 @@ Then run:
 PY TOOL apply --home MIJIDIR --live LIVE --id adopt-<name> --approved-in-chat "<the person's words>"
 ```
 
-The tool decides what counts as only a rename; if it refuses, take the full path. The yes covers the skill and the rewrites `stage` made. Any other edit (one you add for a likely line, or to another file) goes under `MIJIDIR/staging/adopt-<name>/edits/` at its project path, in this order: write the edits of files `stage` did not edit, run `PY TOOL callers --home MIJIDIR --live LIVE --id adopt-<name>`, which records them and prints their lines, and only then add your rewrites to the edits `stage` made. Do not run `callers` again unless a message says to; if you do, follow what it lists under `not_restaged` and add your rewrites again to any edit you removed. Show the lines, and add the person's separate yes as `--edits-approved-in-chat "<their words>"`, or, into a skill of the manual, put the unit on a page. Afterwards: run `stamp` if logging is on, add one line to the changelog index, update the catalog, and record the state (`scan --record`).
+The tool decides what counts as only a rename; if it refuses, take the full path. The yes covers the skill and the rewrites `stage` made. Any other edit (one you add for a likely line, or to another file) goes under `MIJIDIR/staging/adopt-<name>/edits/` at its project path, in this order: write the edits of files `stage` did not edit, run `PY TOOL callers --home MIJIDIR --live LIVE --id adopt-<name>`, which records them and prints their lines, and only then add your rewrites to the edits `stage` made. Do not run `callers` again unless a message says to; if you do, follow what it lists under `not_restaged` and add your rewrites again to any edit you removed. Show the lines, and add the person's separate yes as `--edits-approved-in-chat "<their words>"`, or, into a skill of the manual, put the unit on a page. Afterwards: run `stamp` if logging is on, add one line to the changelog index, write the catalog lines `apply` asks for, and record the state (`scan --record`).
 
 ## Risk screen
 
@@ -69,7 +69,7 @@ The description is the skill author's own text, so each sign is judged against w
 Outcomes:
 - **Nothing found:** simple.
 - **An outward action that fits the stated job** (a deploy skill's `scripts/deploy.sh` that calls a host, a setup skill that installs): still simple, but name each one in the yes question ("it runs `scripts/deploy.sh`, which calls <host>; adopt?").
-- **A risk, in a skill whose adoption changes nothing but its name:** one question in chat that names the action ("it deletes `tmp/` without asking; adopt it as it is?"), not two pages. On a yes, apply with both the risk and the person's words; the entry stores both, and the skill's catalog entry carries a note naming the risk:
+- **A risk, in a skill whose adoption changes nothing but its name:** one question in chat that names the action ("it deletes `tmp/` without asking; adopt it as it is?"), not two pages. On a yes, apply with both the risk and the person's words; the entry stores both, and the catalog notes the risk:
 
   ```bash
   PY TOOL apply --home MIJIDIR --live LIVE --id adopt-<name> --approved-in-chat "<their yes>" \
@@ -88,6 +88,6 @@ A pending skill with a `link_kind` cannot be edited in place: the edit would wri
 | --- | --- |
 | `symlink` (usually an installer's link to a shared copy) | Give the project its own copy: `PY TOOL stage --home MIJIDIR --live LIVE --id adopt-<name> --skill <name> --as fa-<name> --resolve-link` copies what the link leads to as plain files (refused when that is outside the project: then transfer it from there as a source), then take it through the normal path, which can be simple; `apply` takes the link out and leaves what it led to |
 | `git-repo` (the folder is its own repository) | The same |
-| `submodule` | Leave it alone; list it under "Not adopted" |
+| `submodule` | Leave it alone; record why with `catalog-note --not-adopted <name> --reason "<why>"` |
 
-A page shows such a skill's files at `LIVE/<name>/...`, through its link; a link inside it is refused, and the refusal names its real path. When asking, state the trade: the project copy no longer follows the original, including an installer's update command. A newer version from the same origin later arrives in the inbox and is an improvement of `fa-<name>` (`{"kind": "improvement", "remove": ["fa-<name>"], "inbox": ["fa-<name>"]}`); a different skill doing the same job is a merge. If other tools use the shared copy, it stays where it is for them. Never change a link's target or anything outside PROJECT. If the person prefers to keep following the original, list the skill under "Not adopted" with that reason.
+A page shows such a skill's files at `LIVE/<name>/...`, through its link; a link inside it is refused, and the refusal names its real path. When asking, state the trade: the project copy no longer follows the original, including an installer's update command. A newer version from the same origin later arrives in the inbox and is an improvement of `fa-<name>` (`{"kind": "improvement", "remove": ["fa-<name>"], "inbox": ["fa-<name>"]}`); a different skill doing the same job is a merge. If other tools use the shared copy, it stays where it is for them. Never change a link's target or anything outside PROJECT. If the person prefers to keep following the original, record that reason with `catalog-note --not-adopted`.

@@ -40,8 +40,9 @@ def check_renames(plan, allowed):
     """The names the staged rewrites cover are the unit's own ({old: new} it renames), each to its own new name."""
     bad = sorted(k for k, v in renames_of(plan["stage"]).items() if allowed.get(k) != v)
     if bad:
-        sys.exit(f"{plan['id']}: {FOLDER}/{RENAMES} names {', '.join(bad)}, which this unit does not rename so. Run "
-                 f"`callers --id {plan['id']}` to stage its rewrites again from the live files.")
+        sys.exit(f"{plan['id']}: {FOLDER}/{RENAMES} names {', '.join(bad)}, which this unit does not rename so. "
+                 + callers_step(plan["stage"], f"Run `callers --id {plan['id']}` to stage its rewrites again from the "
+                                "live files."))
 
 def renames_of(stage):
     path = folder(stage) / RENAMES
@@ -141,8 +142,8 @@ def record_targets(stage, project):
         if mine and rel in known and known[rel] != now and shown.get(rel) == digest:
             stale.append({"path": rel, "why": f"{rel} has changed since this hand-written edit was recorded, and the "
                           "edit still holds the old file's lines, so its record was left as it was and `apply` "
-                          f"refuses it. Write the edit again from the live file, then run `callers --id "
-                          f"{Path(stage).name}` and show it."})
+                          "refuses it. " + callers_step(stage, "Write the edit again from the live file, then run "
+                                                       f"`callers --id {Path(stage).name}` and show it.")})
             now = known[rel]
         targets[rel] = now
         if mine:
@@ -163,13 +164,15 @@ def check_chat_targets(plan):
             continue
         rel = base_rel(e)
         if rel not in known:
-            sys.exit(f"{plan['id']}: the edit of {rel} was not recorded when the lines were shown. Run `callers --id "
-                     f"{plan['id']}` and show the lines it prints, then ask again. Nothing was written.")
+            sys.exit(f"{plan['id']}: the edit of {rel} was not recorded when the lines were shown. "
+                     + callers_step(plan["stage"], f"Run `callers --id {plan['id']}` and show the lines it prints, "
+                                    "then ask again.") + " Nothing was written.")
         now = o.file_sha(e["target"]) if Path(e["target"]).is_file() else None
         if now != known[rel]:
             sys.exit(f"{plan['id']}: {rel} has changed since the edit's lines were shown, so applying it would undo "
-                     f"the change. Write it again from the live file, run `callers --id {plan['id']}`, show it, and ask "
-                     "again. Nothing was written.")
+                     "the change. " + callers_step(plan["stage"], f"Write it again from the live file, run `callers "
+                                                   f"--id {plan['id']}`, show it, and ask again.")
+                     + " Nothing was written.")
 
 def settle(plan, allowed=None, in_chat=False):
     """The plan with each pure rename edit whose base has changed made again from the live file (an edit that then
@@ -189,9 +192,10 @@ def settle(plan, allowed=None, in_chat=False):
             continue
         if not pure_rename(plan, e):
             sys.exit(f"{plan['id']}: the edit of {e['path']} was staged against a version that has changed since, and "
-                     f"it holds more than the rename's rewrites. Remove it from edits/, run `callers --id {plan['id']}`, "
-                     "which stages the rewrites again from the live file, then make your change on top and show the "
-                     "new edit. Nothing was written.")
+                     "it holds more than the rename's rewrites. "
+                     + callers_step(plan["stage"], f"Remove it from edits/, run `callers --id {plan['id']}`, which "
+                                    "stages the rewrites again from the live file, then make your change on top and "
+                                    "show the new edit.") + " Nothing was written.")
         live = text(e["target"])
         new = rewritten(live, e["path"], renames_of(plan["stage"]), plan["live_dir"])
         if live is None or new == live:
@@ -305,16 +309,30 @@ def history_renames(home):
             out[name] = end
     return out, sorted(lost)
 
-def with_history(home, mapping):
-    """A rename's {old: new} with the history's renames under it: the copy's own names win."""
-    return {**history_renames(home)[0], **mapping}
+def with_history(home, mapping, removed):
+    """A rename's {old: new} with the history's renames under it: the copy's own names win, and a name the history
+    renamed to one this unit takes out of the live skills folder (`removed`) goes on to its new name; to a name that
+    stays live, it stays (the rewrite is one pass, never followed)."""
+    return {**{k: mapping[v] if v in removed and v in mapping else v for k, v in history_renames(home)[0].items()},
+            **mapping}
 
-def calls_to_gone(home, folder, label):
-    """The certain calls left in a staged copy to names whose chain ends where nothing is live, each
-    {file, line, name, text}."""
+def archived(home):
+    """Names an archive unit took out directly and that no live skill, nor one of miji's own, answers to now."""
     import callers
-    lost = history_renames(home)[1]
-    return callers.skill_calls(folder, label, {n: None for n in lost}) if lost else []
+    import history as h
+    import organizer as o
+    live = callers.live_names(Path(home).parent / "skills")
+    return {n for _, r in h.complete_entries(home) if r["kind"] == "archive" for n in r.get("removed", [])} \
+        - live - o.OWN_SKILLS
+
+def calls_to_gone(home, folder, label, staging):
+    """The certain calls left in a staged copy to names that no longer exist: a chain that ends where nothing is
+    live, or a skill archived directly; each {file, line, name, text}. The names the unit is staging (`staging`) are
+    never gone, though an earlier unit archived them."""
+    import callers
+    renamed, lost = history_renames(home)
+    gone = (set(lost) | (archived(home) - set(renamed))) - set(staging)
+    return callers.skill_calls(folder, label, {n: None for n in sorted(gone)}) if gone else []
 
 def contents(folder):
     import organizer as o
@@ -334,14 +352,28 @@ def expected(base, mapping):
         out[rel] = new.encode("utf-8")
     return out
 
-def again(stage):
-    """How to stage a unit again whose source changed: a family member by abandoning its batch and staging the
-    family again."""
+def batch_of(stage):
+    """The batch a unit's UNIT.json names (a family member), or None."""
     try:
         batch = json.loads((Path(stage) / "UNIT.json").read_text(encoding="utf-8")).get("batch")
     except (OSError, ValueError, AttributeError):
-        batch = None
-    if isinstance(batch, str) and batch:
+        return None
+    return batch if isinstance(batch, str) and batch else None
+
+def callers_step(stage, step):
+    """`step`, an instruction that runs `callers --id`, for a unit staged on its own; for a family member, on which
+    `callers --id` is refused, the family's remedy instead."""
+    batch = batch_of(stage)
+    if batch is None:
+        return step
+    import family as fm
+    return fm.restage_remedy(Path(stage).parent.parent, batch)
+
+def again(stage):
+    """How to stage a unit again whose source changed: a family member by abandoning its batch and staging the
+    family again."""
+    batch = batch_of(stage)
+    if batch is not None:
         import family as fm
         return fm.restage_remedy(Path(stage).parent.parent, batch)
     return (f"With the person's yes, abandon the unit (`abandon --home MIJIDIR --live LIVE --id {Path(stage).name} "
@@ -378,7 +410,8 @@ def refresh_copy(stage):
     tmp = Path(stage) / f".{rec['name']}.again"
     shutil.rmtree(tmp, ignore_errors=True)
     shutil.copytree(src, tmp, ignore=shutil.ignore_patterns(*o.SKIP, "*.pyc"))
-    mapping = with_history(home, rec["mapping"])
+    from_inbox = src.parent.resolve() == (home / "inbox").resolve()  # an inbox item takes nothing out of live
+    mapping = with_history(home, rec["mapping"], set() if from_inbox else set(rec["mapping"]))
     fm.rewrite_copy(tmp, rec["name"], rec["name"], rn.substitution(mapping), set(mapping))
     shutil.rmtree(dest)
     tmp.rename(dest)

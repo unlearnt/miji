@@ -366,10 +366,16 @@ def apply_batch(a, home, live_dir, project):
                                {"batch": a.batch, **({"flow_stage": stage} if stage else {}),
                                 **({"callers": called} if called else {})})
         except (SystemExit, OSError) as e:
-            sys.exit(stopped(home, live_dir, approval, plan, getattr(e, "code", None) or e, live_now))
+            message = stopped(home, live_dir, approval, plan, getattr(e, "code", None) or e, live_now)
+            import catalog  # the members applied already are on the page; a failure to write it is only reported
+            written = catalog.render_after(home, Path(os.path.abspath(Path(a.live).expanduser())))
+            sys.exit(message + (f"\n{written['error']}" if "error" in written else ""))
         applied.append(record)
         live_now.append(record["added"])
     shutil.rmtree(review, ignore_errors=True)
     shutil.rmtree(folder, ignore_errors=True)
-    json.dump({"batch": a.batch, "applied": applied, "skipped": [m for m in ids if m in done]}, sys.stdout, indent=1)
+    import catalog  # every member's entry is complete: the catalog is written whole; a failure is only reported
+    written = catalog.render_after(home, Path(os.path.abspath(Path(a.live).expanduser())))
+    json.dump({"batch": a.batch, "applied": applied, "skipped": [m for m in ids if m in done], "catalog": written},
+              sys.stdout, indent=1)
     print()

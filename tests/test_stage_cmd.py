@@ -92,7 +92,8 @@ class Stage(Sandbox):
         staged = self.home / "staging" / "improve-notes" / "fa-notes"
         self.assertEqual((staged / "references" / "r.md").read_text(), "detail\n")
         self.assertFalse((staged / "__pycache__").exists())
-        self.assertEqual(sorted(p.name for p in staged.parent.iterdir()), ["fa-notes"])  # nothing half-made beside it
+        # nothing half-made beside it; callers/ is the record of what it was staged from
+        self.assertEqual(sorted(p.name for p in staged.parent.iterdir()), ["callers", "fa-notes"])
 
     def test_the_same_copy_again_changes_nothing_and_a_different_one_is_refused(self):
         write(self.live / "fa-notes" / "SKILL.md", skill_md("fa-notes"))

@@ -347,11 +347,15 @@ def shown_on(record, path, project):
     return o.record_path(path, project) in files or str(Path(path).resolve()) in files
 
 def check_shown(record, n, must_show, rid, project, may_change=()):
-    """Every file on the page is still as shown, and every file in `must_show` was on the page. `may_change` are
-    files a pure rename edit rewrites, which apply makes again from what is live (caller_edits)."""
+    """Every file on the page is still as shown (its content and its executable bit), and every file in `must_show`
+    was on the page. `may_change` are files a pure rename edit rewrites, which apply makes again from what is live
+    (caller_edits)."""
+    listed = record.get("executable", [])  # edited by hand into anything but a list of names: none is executable
     shown = record.get("files", {})
-    changed = sorted(p for p, h in shown.items()
-                     if p not in may_change and o.file_sha(o.recorded_path(p, project)) != h)
+    executable = set(listed) if isinstance(listed, list) and all(isinstance(p, str) for p in listed) else set()
+    differs = lambda p, h: (o.file_sha(o.recorded_path(p, project)) != h
+                            or (p in executable) != o.is_executable(o.recorded_path(p, project)))
+    changed = sorted(p for p, h in shown.items() if p not in may_change and differs(p, h))
     if changed:
         sys.exit(f"Changed since review '{rid}' round {n} was built: " + ", ".join(changed) +
                  f". Build a new round of '{rid}' (--round {n + 1}) so the person sees what will really be applied.")
@@ -727,6 +731,8 @@ def cmd_apply(a):
     obs.mark_addressed(home, addressed, record["entry"])
     if standing:
         record = {**record, "report": returned.standing_report(approval)}
+    import catalog  # the entry is complete: the catalog is written whole, and a failure to write it is only reported
+    record = {**record, "catalog": catalog.render_after(home, Path(os.path.abspath(Path(a.live).expanduser())))}
     json.dump(record, sys.stdout, indent=1)
     print()
 

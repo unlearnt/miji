@@ -1,6 +1,6 @@
 ---
 name: miji-cultivate
-description: Improve, change or fix a skill this project already has, with the user, and land the change through miji's review - because they asked for it, from the skill's own observations (what went wrong in real use), from an update to where it came from, or from a well-regarded skill found outside that does the same job. Use when the user wants to improve, change, fix, refine the wording of, cultivate or level up a project skill, or a skill the project has keeps getting something wrong, act on its observations, check it for updates, or find better versions of skills they rely on (修炼). Not for writing a new skill (miji-forge), editing a skill by hand without review, or fetching a link they already have (miji-transfer).
+description: Improve, change or fix a skill this project already has, with the user, and land the change through miji's review - because they asked, from the skill's own observations (what went wrong in real use), from an update to where it came from, or from a well-regarded skill found outside that does the same job. Use when the user wants to improve, change, fix, refine, polish, tighten, cultivate or level up a project skill, or a skill the project has keeps getting something wrong, act on its observations, check it for updates, or find better versions of skills they rely on (修炼). Not for writing a new skill (miji-forge), editing a skill by hand without review, or fetching a link they already have (miji-transfer).
 ---
 
 # miji-cultivate (修炼)

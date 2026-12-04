@@ -352,7 +352,7 @@ def stage_edits(project, home, live, mapping, sources, touched, unit, skipped, s
         rel = "/".join(parts)
         by_hand = rel in staged and ce.base_of(stage, rel) is None
         if rel in staged and not by_hand and holds_more(stage, rel, staged[rel], mapping, live):
-            kept_edits.append({"path": rel, "why": kept_why(rel, unit)})
+            kept_edits.append({"path": rel, "why": kept_why(rel, unit, stage)})
             made.add(rel)  # left as it is: never removed below
             continue
         text = text_of(staged[rel] if by_hand else path)
@@ -387,10 +387,12 @@ def holds_more(stage, rel, staged_path, mapping, live):
     import caller_edits as ce
     return not ce.pure(ce.text(ce.base_of(stage, rel)), ce.text(staged_path), rel, mapping, live)
 
-def kept_why(rel, unit):
+def kept_why(rel, unit, stage):
+    import caller_edits as ce
     return (f"{rel}: the staged edit holds more than the rule's rewrites of the file it was made from (a rewrite added "
-            f"by hand), so `callers --id` left it as it is. If its live file has changed since, `apply` refuses it: "
-            f"remove it from edits/, run `callers --id {unit}`, then add your rewrites again.")
+            f"by hand), so it was left as it is. If its live file has changed since, `apply` refuses it. "
+            + ce.callers_step(stage, f"Then remove it from edits/, run `callers --id {unit}`, and add your rewrites "
+                              "again."))
 
 def not_changed(calls):
     """The calls miji does not change (callers.survey), by file: path, why, lines; never a git-ignored file's text."""
@@ -462,14 +464,15 @@ def planned_members(home, live, names, manual, batch):
 
 def stage_all(home, live, project, manual, members, ids, batch):
     import caller_edits as ce
-    sub = rn.substitution(ce.with_history(home, name_map(members)))  # a call to a name the history renamed: live name
+    removed = {n for src, where, _ in members if where == "remove" for n in old_names(src, where)}
+    sub = rn.substitution(ce.with_history(home, name_map(members), removed))  # a call to a name the history renamed: live name
     names = {n for src, where, _ in members for n in old_names(src, where)}
     out, left, unread, skipped = [], [], [], []
     for (src, where, new), mid in zip(members, ids):
         (staging(home) / mid).mkdir(parents=True)
         rewritten, kept, missed = stage_member(staging(home) / mid, src, new, where, batch, sub, names,
                                                name_map(members))
-        gone = ce.calls_to_gone(home, staging(home) / mid / new, src.name)
+        gone = ce.calls_to_gone(home, staging(home) / mid / new, src.name, {n for _, _, n in members})
         out.append({"unit": mid, "from": src.name, "to": new, "rewritten": rewritten,
                     **({"calls_to_gone": gone} if gone else {})})
         left, unread = left + kept, unread + missed

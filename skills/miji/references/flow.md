@@ -51,4 +51,4 @@ PY TOOL standing <list|remove> --home MIJIDIR --live LIVE [--skill <name>]
 
 From then on, stage the archive as above and apply it with `--standing` instead of a question; afterwards tell the person the `report` line it prints, which names what was removed and `standing remove`, so they can undo the answer if they had put a skill back on purpose. The entry records the answer it relied on. A standing answer never covers a changed skill: `apply` refuses it, and the changed copy is an update. `MIJIDIR/standing.json` is committed.
 
-Leaving a regenerated set pending on purpose stays possible, for a project that wants that tool's own flow; it is the fallback, not the default. Record why in the catalog.
+Leaving a regenerated set pending on purpose stays possible, for a project that wants that tool's own flow; it is the fallback, not the default. Record why with `catalog-note --not-adopted` (`records.md`, The catalog).

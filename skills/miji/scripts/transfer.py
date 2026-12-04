@@ -141,7 +141,26 @@ def transfer_name(rename, old):
                  f"at most {MAX_SKILL_NAME} characters). Pass --as NAME to choose one.")
     return new
 
+# A path that names someone's machine: under a home folder or a drive letter, at the start of the text or of a word.
+MACHINE_PATH = re.compile(r"(?:^|[\s\"'(\[<=,;])(?:/Users/|/home/|[A-Za-z]:[\\/])")
+NO_MACHINE_PATH = ("A path on this machine is not kept in the project, so --origin cannot hold one: describe where "
+                   "the skill came from in words (for example \"my personal skills folder\"), or transfer the folder "
+                   f"itself with miji-transfer (--source <the folder> --origin {LOCAL_ORIGIN}), which records a "
+                   "folder outside the project without its path.")
+
+def machine_path_in(text, project):
+    """Whether free origin text holds a path on this machine; it is committed as typed, so it must not."""
+    places = {str(f(p)) for p in (Path.home(), Path(project)) for f in (os.path.abspath, os.path.realpath)}
+    return (any(p in text for p in places if p != str(Path(p).anchor))
+            or "~/" in text or "~\\" in text or bool(MACHINE_PATH.search(text)))
+
+def refuse_machine_path(text, home):
+    """The one check for an origin given as text, made before anything is written; never echoes the path."""
+    if text and machine_path_in(text, o.project_of(home)):
+        sys.exit(NO_MACHINE_PATH)
+
 def origin_record(text, given, src, home):
+    """(the origin record, the key this call added under MIJIDIR/local/ or None): a failed build removes that key."""
     if not text and not in_local_skill_folder(given, home):
         sys.exit("Pass --origin to say where this skill came from: for a fetched skill the repository URL, path, "
                  f"commit and license; for a folder already on this machine, --origin {LOCAL_ORIGIN}. Only the "
@@ -150,12 +169,13 @@ def origin_record(text, given, src, home):
     project = o.project_of(home)
     found, as_given = o.record_path(src, project), given_path(given, project)
     if any(p.startswith(("~/", "/")) for p in (found, as_given)):  # outside the project: never a machine path
-        where = {"place": place_of(given), "folder_name": Path(os.path.abspath(given)).name,
-                 "local_key": keep_local_place(home, given, src)}
+        key, is_new = keep_local_place(home, given, src)
+        where = {"place": place_of(given), "folder_name": Path(os.path.abspath(given)).name, "local_key": key}
+        added = key if is_new else None
     else:
-        where = {"source": found, **({"given": as_given} if as_given != found else {})}
+        where, added = {"source": found, **({"given": as_given} if as_given != found else {})}, None
     return {"origin": text, "is_local": text == LOCAL_ORIGIN, **where,
-            "transferred": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+            "transferred": datetime.now(timezone.utc).isoformat(timespec="seconds")}, added
 
 # The origin record is committed, so a folder outside the project is named there only by the kind of place and its
 # folder name; the full path is kept on this machine alone, in MIJIDIR/local/, under a key the record holds.
@@ -174,15 +194,35 @@ def local_places(home):
     return found if isinstance(found, dict) else {}
 
 def keep_local_place(home, given, src):
-    """Keep, on this machine only, the folder a skill was transferred from; returns the key the record holds. A folder
-    already kept keeps its key, so a transfer again or an `updates take` adds none: one key per folder."""
+    """Keep, on this machine only, the folder a skill was transferred from; returns (the key the record holds,
+    whether this call added it). A folder already kept keeps its key, so a transfer again or an `updates take` adds
+    none: one key per folder."""
     import secrets
     place = {"source": str(src), "given": os.path.abspath(given)}
     known = local_places(home)
-    key = next((k for k, v in known.items() if v == place), None) or secrets.token_hex(8)
-    places = {**known, key: place}
-    (o.local_dir(Path(home)) / LOCAL_PLACES).write_text(json.dumps(places, indent=1), encoding="utf-8")
-    return key
+    found = next((k for k, v in known.items() if v == place), None)
+    key = found or secrets.token_hex(8)
+    write_local_places(home, {**known, key: place})
+    return key, found is None
+
+def forget_local_place(home, key):
+    """Remove a key this machine kept, when the transfer that added it failed."""
+    known = local_places(home)
+    if key in known:
+        write_local_places(home, {k: v for k, v in known.items() if k != key})
+
+def write_local_places(home, places):
+    """Write MIJIDIR/local/origins.json whole through a temporary file beside it, then rename: a write that fails
+    part way (a full disk) leaves the previous file as it was. Raises the OSError."""
+    path = o.local_dir(Path(home)) / LOCAL_PLACES
+    fd, tmp = tempfile.mkstemp(prefix=f".{LOCAL_PLACES}-", suffix=".tmp", dir=path.parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(json.dumps(places, indent=1))
+        os.replace(tmp, path)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
 
 def local_place(home, key):
     """(the folder, the folder as the person gave it) this machine kept for an origin's key; None when it has none
@@ -203,13 +243,31 @@ def given_path(given, project):
             continue
     return p.as_posix()
 
-def build_transfer(src, dest, origin):
-    """Copy and rename in a temporary folder inside MIJIDIR, then move into the inbox; on failure leave nothing.
-    The origin record gets the digest of the folder as it was copied, so a later check can tell it changed.
-    Returns (the old name, the renamed SKILL.md text, the origin record)."""
-    home, record = dest.parent.parent, origin_path(dest.parent, dest.name)
-    tmp = Path(tempfile.mkdtemp(prefix=".transfer-", dir=home))
+def left_behind(home, record, added_key):
+    """Remove what a failed transfer wrote outside its temporary folder (the origin record, the key it added); each
+    step that fails is named in a clause, inside MIJIDIR, never by its full path, so the failure is still said."""
+    kept = ""
     try:
+        record.unlink(missing_ok=True)
+    except OSError as err:
+        kept += (f". Its origin record {record.relative_to(home).as_posix()} in MIJIDIR could not be removed "
+                 f"({err.strerror or err}); remove it by hand")
+    if added_key:
+        try:
+            forget_local_place(home, added_key)
+        except OSError as err:
+            kept += (f". Its key {added_key} could not be removed from {o.LOCAL}/{LOCAL_PLACES} in MIJIDIR "
+                     f"({err.strerror or err}); it points to nothing and may be removed by hand")
+    return kept + "." if kept else ""
+
+def build_transfer(src, dest, origin, added_key=None):
+    """Copy and rename in a temporary folder inside MIJIDIR, then move into the inbox; on failure leave nothing, not
+    even `added_key`, the key the origin record added under MIJIDIR/local/ (origin_record). The origin record gets
+    the digest of the folder as it was copied, so a later check can tell it changed. Returns (the old name, the renamed SKILL.md text, the origin record)."""
+    home, record, tmp = dest.parent.parent, origin_path(dest.parent, dest.name), None
+    try:  # from the first step: whatever fails after the key was added removes it
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        tmp = Path(tempfile.mkdtemp(prefix=".transfer-", dir=home))
         work = tmp / dest.name
         shutil.copytree(src, work, ignore=shutil.ignore_patterns(*SKIP))
         origin = {**origin, "digest": o.digest(src)}
@@ -220,16 +278,21 @@ def build_transfer(src, dest, origin):
         os.replace(tmp / record.name, record)
         os.rename(work, dest)
         return frontmatter(text).get("name", src.name), renamed, origin
-    except OSError as e:
-        if not dest.exists():
-            record.unlink(missing_ok=True)
-        sys.exit(f"Transfer failed and nothing was left in the inbox: {e}")
+    except BaseException as e:
+        kept = "" if dest.exists() else left_behind(home, record, added_key)  # said after the failure, never in its place
+        if isinstance(e, OSError):
+            sys.exit(f"Transfer failed and nothing was left in the inbox: {e}{kept}")
+        if kept:
+            print(kept[2:], file=sys.stderr)
+        raise
     finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+        if tmp is not None:
+            shutil.rmtree(tmp, ignore_errors=True)
 
 def cmd_transfer(a):
     """Copy a skill from outside the project into the inbox as fa-<name>. The source is only read."""
     home = Path(a.home).expanduser()
+    refuse_machine_path(a.origin, home)
     given, src = transfer_source(a.source, home)
     o.refuse_source_paths(home, [src])
     refuse_the_skills_folder(given, src, home)
@@ -242,9 +305,8 @@ def cmd_transfer(a):
     dest = home / "inbox" / new
     if dest.exists() or dest.is_symlink():
         sys.exit(f"{dest} already exists. Process or archive that inbox item first.")
-    origin = origin_record(a.origin, given, src, home)  # last: it keeps a folder outside the project in local/
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    old_name, renamed, origin = build_transfer(src, dest, origin)
+    origin, added_key = origin_record(a.origin, given, src, home)  # last: it keeps a folder outside the project in local/
+    old_name, renamed, origin = build_transfer(src, dest, origin, added_key)
     mentions = [i for i, line in enumerate(renamed.splitlines(), 1)
                 if re.search(rf"(?<![\w-]){re.escape(old_name)}(?![\w-])", line)]
     json.dump({"source": str(src), "old_name": old_name, "new_name": new, "inbox_path": str(dest),

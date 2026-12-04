@@ -397,6 +397,8 @@ def cmd_observe(a):
     if not exists:
         import flow
         flow.forget(home, [skill])
+    import catalog  # the entry is complete: the catalog is written whole, and a failure to write it is only reported
+    record = {**record, "catalog": catalog.render_after(home, live)}
     json.dump(record, sys.stdout, indent=1)
     print()
 

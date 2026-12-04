@@ -70,7 +70,7 @@ Logging starts when it is turned on. With no history, say when it is worth comin
    PY TOOL apply --home MIJIDIR --live LIVE --id cleanse-<date> --review cleanse-<date>
    ```
 
-   It keeps each skill whole in a new history entry, prints the entry's name, and only then takes the skills out. If it refuses, fix what its message names. A linked skill is only unlinked; tell the person where it really lives. Then write a changelog file named after the entry (type `archive`, the usage numbers as the reason), move each skill to the catalog's "Archived" section with the entry's name, and record:
+   It keeps each skill whole in a new history entry, prints the entry's name, and only then takes the skills out. If it refuses, fix what its message names. A linked skill is only unlinked; tell the person where it really lives. Then write a changelog file named after the entry (type `archive`, the usage numbers as the reason), give each skill that reason with `PY TOOL catalog-note --home MIJIDIR --live LIVE --archived <name> --reason "<unused since …>"`, and record:
 
    ```bash
    PY TOOL scan --home MIJIDIR --live LIVE --record
